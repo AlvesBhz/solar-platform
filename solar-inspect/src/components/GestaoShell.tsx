@@ -84,7 +84,7 @@ export default function GestaoShell({ titulo, eyebrow, acoes, children }: { titu
             <div key={m.to} className="contents">
               {GRUPOS[m.grupo].area !== (menu[k - 1] && GRUPOS[menu[k - 1].grupo].area) && (
                 // título da área: mais alto, claro e em negrito, com linha de separação; a área atual ganha fundo e barra de destaque
-                <span className={`mt-5 flex items-center gap-2.5 rounded-md border-t border-white/15 px-3 pb-2 pt-3.5 text-[0.75rem] font-semibold uppercase tracking-[0.2em] first:mt-0 first:border-t-0 first:pt-2 ${GRUPOS[m.grupo].area === area ? 'bg-white/10 text-white shadow-[inset_3px_0_0_0_var(--c-cream)]' : 'text-white/90'}`} data-grupo={GRUPOS[m.grupo].area}>
+                <span className={`mt-5 flex items-center gap-2.5 rounded-md border-t border-white/15 px-3 pb-2 pt-3.5 text-[0.75rem] font-semibold uppercase tracking-[0.2em] first:mt-0 first:border-t-0 first:pt-2 ${GRUPOS[m.grupo].area === area ? 'bg-white/10 text-white' : 'text-white/90'}`} data-grupo={GRUPOS[m.grupo].area}>
                   <Icon icon={AREAS[GRUPOS[m.grupo].area].icon} width={18} aria-hidden="true" />{AREAS[GRUPOS[m.grupo].area].nome}
                 </span>
               )}
