@@ -356,14 +356,14 @@ export function T23Vistorias() {
     } finally { setExportando(false); }
   }
   const total = c.dados?.total ?? 0;
-  const data = 'min-h-11 w-full rounded-md border border-line-2 bg-white px-3 text-fg-1';
+  const data = 'ui-campo';
   return (
     <GestaoShell eyebrow="Gestão" titulo="Vistorias" acoes={<button type="button" onClick={exportar} disabled={exportando || !total} className={`${btnSecondary} w-auto`}><Icon icon="solar:download-linear" width={18} aria-hidden="true" />{exportando ? 'Gerando…' : 'Exportar CSV'}</button>}>
       <Chips rotulo="Situação" valor={f.status ?? ''} onChange={(v) => mudar({ status: v as FiltroV['status'] })} opcoes={[{ valor: '', label: 'Todas' }, { valor: 'agendada', label: 'Agendadas' }, { valor: 'em_andamento', label: 'Em andamento' }, { valor: 'concluida', label: 'Concluídas' }, { valor: 'sinalizada', label: 'Sinalizadas' }, { valor: 'cancelada', label: 'Canceladas' }]} />
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <Seletor rotulo="Unidade" icone="solar:home-2-linear" valor={f.unidadeId ?? ''} onChange={(v) => mudar({ unidadeId: v })} opcoes={[{ valor: '', label: 'Todas as unidades' }, ...(us.dados ?? []).map((u) => ({ valor: u.id, label: u.nome }))]} />
-        <label className="flex flex-col gap-1 text-[0.75rem] text-fg-3">Agendada de<input type="date" className={data} value={f.de} max={f.ate || undefined} onChange={(e) => mudar({ de: e.target.value })} /></label>
-        <label className="flex flex-col gap-1 text-[0.75rem] text-fg-3">até<input type="date" className={data} value={f.ate} min={f.de || undefined} onChange={(e) => mudar({ ate: e.target.value })} /></label>
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="ui-rotulo">Unidade<Seletor rotulo="Unidade" icone="solar:home-2-linear" valor={f.unidadeId ?? ''} onChange={(v) => mudar({ unidadeId: v })} opcoes={[{ valor: '', label: 'Todas as unidades' }, ...(us.dados ?? []).map((u) => ({ valor: u.id, label: u.nome }))]} /></div>
+        <label className="ui-rotulo">Agendada de<input type="date" className={data} value={f.de} max={f.ate || undefined} onChange={(e) => mudar({ de: e.target.value })} /></label>
+        <label className="ui-rotulo">até<input type="date" className={data} value={f.ate} min={f.de || undefined} onChange={(e) => mudar({ ate: e.target.value })} /></label>
       </div>
       {c.erro ? <Falha tentar={c.carregar} /> : !c.dados ? <Carregando /> : c.dados.lista.length === 0 ? <p className="rounded-xl border border-dashed border-line-2 p-8 text-center text-[0.8125rem] text-fg-2">Nenhuma vistoria neste filtro.</p> : (
         <TabelaResp rows={c.dados.lista} cols={[

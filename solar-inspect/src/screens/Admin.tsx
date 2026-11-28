@@ -30,17 +30,17 @@ export function T34Auditoria() {
     listarAuditoria(f, pag, POR).then(setRes).catch(() => setErro(true));
   }, [perfil, f, pag]);
   const mudar = (p: Partial<typeof f>) => { setF({ ...f, ...p }); setPag(0); };
-  const data = 'min-h-11 w-full rounded-md border border-line-2 bg-white px-3 text-fg-1';
+  const data = 'ui-campo';
   const total = res?.total ?? 0;
 
   return (
     <GestaoShell eyebrow="Administração" titulo="Auditoria">
       <p className="text-[0.8125rem] text-fg-3">Cada mudança nas vistorias, unidades, checklists, usuários e preços fica registrada pelo banco com quem fez e o que mudou. CPF e código do QR nunca aparecem.</p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <label className="flex flex-col gap-1 text-[0.75rem] text-fg-3">De<input type="date" className={data} value={f.de} max={f.ate} onChange={(e) => e.target.value && mudar({ de: e.target.value })} /></label>
-        <label className="flex flex-col gap-1 text-[0.75rem] text-fg-3">Até<input type="date" className={data} value={f.ate} min={f.de} max={hoje()} onChange={(e) => e.target.value && mudar({ ate: e.target.value })} /></label>
-        <Seletor rotulo="Assunto" icone="solar:folder-linear" valor={f.tabela} onChange={(v) => mudar({ tabela: v })} opcoes={[{ valor: '', label: 'Todos os assuntos' }, ...Object.entries(TABELAS_AUDITADAS).map(([valor, label]) => ({ valor, label }))]} />
-        <Seletor rotulo="Usuário" icone="solar:user-rounded-linear" valor={f.usuario} onChange={(v) => mudar({ usuario: v })} opcoes={[{ valor: '', label: 'Todos os usuários' }, ...usuarios.map((u) => ({ valor: u.id, label: u.nome }))]} />
+      <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="ui-rotulo">De<input type="date" className={data} value={f.de} max={f.ate} onChange={(e) => e.target.value && mudar({ de: e.target.value })} /></label>
+        <label className="ui-rotulo">Até<input type="date" className={data} value={f.ate} min={f.de} max={hoje()} onChange={(e) => e.target.value && mudar({ ate: e.target.value })} /></label>
+        <div className="ui-rotulo">Assunto<Seletor rotulo="Assunto" icone="solar:folder-linear" valor={f.tabela} onChange={(v) => mudar({ tabela: v })} opcoes={[{ valor: '', label: 'Todos os assuntos' }, ...Object.entries(TABELAS_AUDITADAS).map(([valor, label]) => ({ valor, label }))]} /></div>
+        <div className="ui-rotulo">Usuário<Seletor rotulo="Usuário" icone="solar:user-rounded-linear" valor={f.usuario} onChange={(v) => mudar({ usuario: v })} opcoes={[{ valor: '', label: 'Todos os usuários' }, ...usuarios.map((u) => ({ valor: u.id, label: u.nome }))]} /></div>
       </div>
       {erro ? (
         <div role="alert" className={`${card} flex flex-col items-start gap-3 p-4 text-[0.8125rem] text-error`}>Não foi possível carregar a auditoria. Verifique a conexão e o período (até 1 ano).<button type="button" className={`${btnSecondary} w-auto`} onClick={() => setF({ ...f })}>Tentar de novo</button></div>
