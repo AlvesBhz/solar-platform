@@ -4,6 +4,7 @@ import { BrowserRouter, MemoryRouter, Navigate, Route, Routes, useLocation } fro
 import { addCollection } from '@iconify/react';
 import solar from './icons/solar-subset.json';
 import SimNav from './components/SimNav';
+import { NavegacaoPersistente } from './components/GestaoShell';
 import './index.css';
 import { marcarAtividade, sair, sessaoVencida } from './lib/acesso';
 
@@ -124,6 +125,7 @@ createRoot(document.getElementById('root')!).render(
     <Router basename={import.meta.env.MODE === 'artifact' ? undefined : import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
       {import.meta.env.MODE === 'artifact' && <SimNav />}
       <PreCarregarCampo />
+      <NavegacaoPersistente />
       <Suspense fallback={<div className="screen bg-cream" aria-busy="true" aria-label="Carregando" />}>
       <Routes>
         <Route path="/" element={<T01Inicializacao />} />

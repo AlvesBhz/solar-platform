@@ -2,7 +2,6 @@ import { Icon } from '@iconify/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AppHeader from '../components/AppHeader';
-import { BarraAreas } from '../components/GestaoShell';
 import { Seletor } from '../components/Filtros';
 import { useOnline } from '../components/NetworkBadge';
 import { btnSecondary } from '../components/ScreenShell';
@@ -150,7 +149,6 @@ export default function T05MinhasUnidades() {
           </ul>
         )}
       </main>
-      {gestao && <BarraAreas sempre />}
     </div>
   );
 }

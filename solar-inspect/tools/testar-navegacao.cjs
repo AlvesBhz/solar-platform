@@ -117,6 +117,12 @@ const NEGADAS = { ASSESSOR: ['/gestao', '/admin/auditoria', '/app/ocorrencias'],
         });
       });
       ok(alcancaveis, `${perfil}: em 1280×720, Trocar senha e Sair ficam dentro da barra lateral (rolando por dentro)`);
+      // o menu não pisca: é o mesmo elemento ao trocar de tela (marca no elemento e rolagem do menu preservadas)
+      await page.evaluate(() => { const a = document.querySelector('aside'); a.dataset.marca = 'mesmo'; });
+      await page.locator('nav[aria-label="Menu"] a[href="/gestao/unidades"]').click(); await page.waitForTimeout(900);
+      await page.locator('nav[aria-label="Menu"] a[href="/gestao/vistorias"]').click(); await page.waitForTimeout(900);
+      ok(await page.evaluate(() => document.querySelector('aside')?.dataset.marca) === 'mesmo', `${perfil}: o menu lateral continua o mesmo elemento ao trocar de tela (sem recarregar)`);
+      await page.goto(BASE + '/gestao'); await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(400);
       const links = await page.locator('nav[aria-label="Menu"] a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
       const ruins = [];
       for (const l of links) {

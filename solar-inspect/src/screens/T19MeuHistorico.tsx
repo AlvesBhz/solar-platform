@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import AppHeader from '../components/AppHeader';
-import { BarraAreas } from '../components/GestaoShell';
 import { ehGestao, perfilAtual } from '../lib/acesso';
 import { Seletor } from '../components/Filtros';
 import { historico, type Envio } from '../lib/fila';
@@ -35,7 +34,6 @@ export default function T19MeuHistorico() {
           <ul className="divide-y divide-line-1 overflow-hidden rounded-xl border border-line-1 bg-white">{lista.map((e) => <LinhaEnvio key={e.id} e={e} />)}</ul>
         )}
       </main>
-      {(() => { const p = perfilAtual(); return !!p && ehGestao(p); })() && <BarraAreas sempre />}
     </div>
   );
 }
