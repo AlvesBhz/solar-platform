@@ -2,7 +2,7 @@ import { Icon } from '@iconify/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { LockupHorizontal } from './Logo';
-import { MODO_DEMO, perfilAtual, sair } from '../lib/acesso';
+import { MODO_DEMO, ehGestao, perfilAtual, sair } from '../lib/acesso';
 import NetworkBadge from './NetworkBadge';
 import { contarPendencias } from '../lib/pendencias';
 
@@ -63,46 +63,68 @@ export function SeloArea({ area }: { area: Area }) {
   );
 }
 
-/** Moldura de gestão/admin: menu lateral no computador e no tablet; barra fixa embaixo no celular. */
-export default function GestaoShell({ titulo, eyebrow, acoes, children }: { titulo: string; eyebrow?: string; acoes?: ReactNode; children: ReactNode }) {
+const ehGestor = () => { const p = perfilAtual(); return p ? ehGestao(p) : MODO_DEMO; };
+
+/** Menu lateral e barra das áreas: montados uma vez só, fora da troca de tela (main.tsx). Trocar de tela não remonta o menu,
+ *  não perde a rolagem dele nem apaga o contador de pendências: só o conteúdo ao lado muda. */
+export function NavegacaoPersistente() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [pend, setPend] = useState<number | null>(null);
-  useEffect(() => { let vivo = true; void contarPendencias(pathname === '/gestao').then((n) => vivo && setPend(n)); return () => { vivo = false; }; }, [pathname]);
+  const [tick, reavaliar] = useState(0);
+  useEffect(() => { const f = () => reavaliar((n) => n + 1); addEventListener('inspect-acesso', f); return () => removeEventListener('inspect-acesso', f); }, []);   // perfil conhecido (ou saída): menu aparece (ou some)
+  useEffect(() => { let vivo = true; if (!ehGestor()) return; void contarPendencias(pathname === '/gestao').then((n) => vivo && setPend(n)); return () => { vivo = false; }; }, [pathname, tick]);
+  const naGestao = pathname.startsWith('/gestao') || pathname.startsWith('/admin');
+  const noCampo = pathname === '/app/unidades' || pathname === '/app/historico';
+  if (!ehGestor() || !(naGestao || noCampo)) return null;
   const menu = menuDo(perfilAtual());
   const area = areaDe(pathname);
   const link = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-11 shrink-0 items-center gap-2.5 rounded-md px-3 text-[0.8125rem] transition-colors duration-fast ${isActive ? 'bg-white/10 font-medium text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'}`;
   return (
-    <div className="screen bg-cream lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="on-dark hidden bg-pine-deep text-white print:hidden lg:sticky lg:top-0 lg:flex lg:h-[100svh] lg:flex-col lg:gap-6 lg:overflow-y-auto lg:p-4 lg:[scrollbar-width:thin]">
-        <div className="hidden px-2 pt-2 lg:block">
-          <LockupHorizontal size="1.25rem" claro />
-        </div>
-        <nav className="flex flex-col gap-1" aria-label="Menu">
-          {menu.map((m, k) => (
-            <div key={m.to} className="contents">
-              {GRUPOS[m.grupo].area !== (menu[k - 1] && GRUPOS[menu[k - 1].grupo].area) && (
-                // título da área: mais alto, claro e em negrito, com linha de separação; a área atual ganha fundo e barra de destaque
-                <span className={`mt-5 flex items-center gap-2.5 rounded-md border-t border-white/15 px-3 pb-2 pt-3.5 text-[0.75rem] font-semibold uppercase tracking-[0.2em] first:mt-0 first:border-t-0 first:pt-2 ${GRUPOS[m.grupo].area === area ? 'bg-white/10 text-white' : 'text-white/90'}`} data-grupo={GRUPOS[m.grupo].area}>
-                  <Icon icon={AREAS[GRUPOS[m.grupo].area].icon} width={18} aria-hidden="true" />{AREAS[GRUPOS[m.grupo].area].nome}
-                </span>
-              )}
-              {GRUPOS[m.grupo].nome && m.grupo !== menu[k - 1]?.grupo && <span className="px-3 pt-2 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white/60">{GRUPOS[m.grupo].nome}</span>}
-              <NavLink to={m.to} end={m.end} className={({ isActive }) => link({ isActive: isActive || !!m.ativo?.some((x) => pathname.startsWith(x)) })}>
-                <Icon icon={m.icon} width={18} aria-hidden="true" />{m.label}
-                {m.to === '/gestao' && !!pend && <span className="ml-auto rounded-full bg-error px-1.5 text-[0.6875rem] font-semibold text-white">{pend}<span className="sr-only"> pendências</span></span>}
-              </NavLink>
-            </div>
-          ))}
-        </nav>
-        <NavLink to="/conta/senha" className="mt-auto hidden min-h-11 items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-white/70 hover:text-white lg:flex">
-          <Icon icon="solar:lock-keyhole-linear" width={18} aria-hidden="true" /> Trocar senha
-        </NavLink>
-        <button type="button" onClick={async () => { await sair(); navigate('/login', { replace: true }); }} className="hidden min-h-11 items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-white/70 hover:text-white lg:flex">
-          <Icon icon="solar:logout-2-linear" width={18} aria-hidden="true" /> Sair
-        </button>
-      </aside>
+    <>
+      {naGestao && (
+        <aside className="on-dark hidden bg-pine-deep text-white print:hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-20 lg:flex lg:w-60 lg:flex-col lg:gap-6 lg:overflow-y-auto lg:p-4 lg:[scrollbar-width:thin]">
+          <div className="hidden px-2 pt-2 lg:block">
+            <LockupHorizontal size="1.25rem" claro />
+          </div>
+          <nav className="flex flex-col gap-1" aria-label="Menu">
+            {menu.map((m, k) => (
+              <div key={m.to} className="contents">
+                {GRUPOS[m.grupo].area !== (menu[k - 1] && GRUPOS[menu[k - 1].grupo].area) && (
+                  // título da área: mais alto, claro e em negrito, com linha de separação; a área atual ganha fundo
+                  <span className={`mt-5 flex items-center gap-2.5 rounded-md border-t border-white/15 px-3 pb-2 pt-3.5 text-[0.75rem] font-semibold uppercase tracking-[0.2em] first:mt-0 first:border-t-0 first:pt-2 ${GRUPOS[m.grupo].area === area ? 'bg-white/10 text-white' : 'text-white/90'}`} data-grupo={GRUPOS[m.grupo].area}>
+                    <Icon icon={AREAS[GRUPOS[m.grupo].area].icon} width={18} aria-hidden="true" />{AREAS[GRUPOS[m.grupo].area].nome}
+                  </span>
+                )}
+                {GRUPOS[m.grupo].nome && m.grupo !== menu[k - 1]?.grupo && <span className="px-3 pt-2 text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white/60">{GRUPOS[m.grupo].nome}</span>}
+                <NavLink to={m.to} end={m.end} className={({ isActive }) => link({ isActive: isActive || !!m.ativo?.some((x) => pathname.startsWith(x)) })}>
+                  <Icon icon={m.icon} width={18} aria-hidden="true" />{m.label}
+                  {m.to === '/gestao' && !!pend && <span className="ml-auto rounded-full bg-error px-1.5 text-[0.6875rem] font-semibold text-white">{pend}<span className="sr-only"> pendências</span></span>}
+                </NavLink>
+              </div>
+            ))}
+          </nav>
+          <NavLink to="/conta/senha" className="mt-auto hidden min-h-11 items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-white/70 hover:text-white lg:flex">
+            <Icon icon="solar:lock-keyhole-linear" width={18} aria-hidden="true" /> Trocar senha
+          </NavLink>
+          <button type="button" onClick={async () => { await sair(); navigate('/login', { replace: true }); }} className="hidden min-h-11 items-center gap-2.5 rounded-md px-3 text-[0.8125rem] text-white/70 hover:text-white lg:flex">
+            <Icon icon="solar:logout-2-linear" width={18} aria-hidden="true" /> Sair
+          </button>
+        </aside>
+      )}
+      <BarraAreas pend={pend} sempre={noCampo} />
+    </>
+  );
+}
+
+/** Moldura de gestão/admin: título e conteúdo. O menu lateral e a barra ficam em NavegacaoPersistente (não piscam ao trocar de tela). */
+export default function GestaoShell({ titulo, eyebrow, acoes, children }: { titulo: string; eyebrow?: string; acoes?: ReactNode; children: ReactNode }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const area = areaDe(pathname);
+  return (
+    <div className="screen bg-cream lg:pl-60">
       <div className="flex min-w-0 flex-col">
         <header className="flex flex-wrap items-end justify-between gap-3 print:hidden px-[max(1rem,env(safe-area-inset-left))] pb-4 pt-6 lg:px-8">
           <div className="flex min-w-0 flex-col gap-1">
@@ -120,7 +142,6 @@ export default function GestaoShell({ titulo, eyebrow, acoes, children }: { titu
         </header>
         <main className="flex flex-col gap-6 px-[max(1rem,env(safe-area-inset-left))] pb-28 lg:px-8 lg:pb-24">{children}</main>
       </div>
-      <BarraAreas pend={pend} />
     </div>
   );
 }
