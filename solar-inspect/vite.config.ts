@@ -47,7 +47,7 @@ self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('inspect-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
 if(e.request.method!=='GET'||u.origin!==location.origin||!u.pathname.startsWith(B)||FORA.some(p=>u.pathname.startsWith(B+p)))return;
-if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match(B)));return}
+if(e.request.mode==='navigate'){e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>caches.match(B)));return}   /* a página principal sempre confere com a rede: versão nova aparece na hora; sem sinal, usa a guardada */
 e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});`;
       (this as unknown as { emitFile: (f: { type: 'asset'; fileName: string; source: string }) => void }).emitFile({ type: 'asset', fileName: 'sw.js', source: codigo });
     },
