@@ -722,6 +722,23 @@ begin
 end;
 $$;
 
+-- checklist de uma vistoria: o do tipo no chalé ou, se a gestão escolheu itens ao agendar (VST_VISTORIA_ITEM,
+-- migracao_agenda.sql), só esses. Sem a tabela da agenda, sempre o checklist completo.
+create or replace function vst_checklist_vistoria(p_id_vistoria uuid)
+returns table (id_ambiente bigint, nm_ambiente text, ds_foto_referencia text, id_item bigint, nm_item text, ds_orientacao text,
+               sg_critico boolean, sg_foto_obrigatoria boolean, qtde_esperada smallint)
+language plpgsql stable security definer set search_path = "SE", extensions, pg_temp as $$
+declare v "VST_VISTORIA"%rowtype; v_itens bigint[];
+begin
+  select * into v from "VST_VISTORIA" where "ID_VISTORIA" = p_id_vistoria;
+  if not found then raise exception 'vistoria_inexistente' using errcode = 'P0001'; end if;
+  if to_regclass('"SE"."VST_VISTORIA_ITEM"') is not null then      -- consulta dinâmica: a tabela pode ainda não existir
+    execute 'select array_agg("ID_ITEM") from "SE"."VST_VISTORIA_ITEM" where "ID_VISTORIA" = $1' into v_itens using p_id_vistoria;
+  end if;
+  return query select k.* from "SE".vst_checklist(v."ID_UNIDADE", v."ID_TIPO_VISTORIA") k where v_itens is null or k.id_item = any(v_itens);
+end;
+$$;
+
 -- T07: tipos que o usuário pode fazer neste chalé, com a quantidade de itens do checklist e a vistoria a retomar:
 -- a minha EM_ANDAMENTO ou a AGENDADA mais recente até hoje (livre ou minha; a gestão vê também as de outros).
 create or replace function vst_tipos_unidade(p_id_unidade bigint)
@@ -925,10 +942,10 @@ begin
     raise exception 'item_duplicado' using errcode = 'P0001';
   end if;
   if exists (select 1 from jsonb_to_recordset(p_respostas) as x(id_item bigint)
-             where x.id_item is null or x.id_item not in (select k.id_item from "SE".vst_checklist(v."ID_UNIDADE", v."ID_TIPO_VISTORIA") k)) then
+             where x.id_item is null or x.id_item not in (select k.id_item from "SE".vst_checklist_vistoria(v."ID_VISTORIA") k)) then
     raise exception 'item_fora_do_checklist' using errcode = 'P0001';
   end if;
-  if exists (select 1 from "SE".vst_checklist(v."ID_UNIDADE", v."ID_TIPO_VISTORIA") k
+  if exists (select 1 from "SE".vst_checklist_vistoria(v."ID_VISTORIA") k
              where k.id_item not in (select x.id_item from jsonb_to_recordset(p_respostas) as x(id_item bigint))) then
     raise exception 'itens_pendentes' using errcode = 'P0001';
   end if;
@@ -940,7 +957,7 @@ begin
              where f.id_item is null or f.id_item not in (select x.id_item from jsonb_to_recordset(p_respostas) as x(id_item bigint))) then
     raise exception 'foto_de_item_nao_respondido' using errcode = 'P0001';
   end if;
-  if exists (select 1 from "SE".vst_checklist(v."ID_UNIDADE", v."ID_TIPO_VISTORIA") k
+  if exists (select 1 from "SE".vst_checklist_vistoria(v."ID_VISTORIA") k
              where k.sg_foto_obrigatoria and not exists (select 1 from jsonb_to_recordset(p_fotos) as f(id_item bigint) where f.id_item = k.id_item)
                and not exists (select 1 from jsonb_to_recordset(p_respostas) as x(id_item bigint, tp_resposta text)
                                where x.id_item = k.id_item and x.tp_resposta = 'NAO_SE_APLICA')) then   -- "não se aplica" dispensa a foto
@@ -1315,6 +1332,8 @@ begin
             when 'VST_RESPOSTA' then (v_reg ->> 'ID_VISTORIA') || '/' || (v_reg ->> 'ID_ITEM')
             when 'VST_USUARIO_PROPRIEDADE' then (v_reg ->> 'ID_USUARIO') || '/' || (v_reg ->> 'ID_PROPRIEDADE')
             when 'VST_USUARIO_UNIDADE' then (v_reg ->> 'ID_USUARIO') || '/' || (v_reg ->> 'ID_UNIDADE')
+            when 'VST_VISTORIA_ITEM' then (v_reg ->> 'ID_VISTORIA') || '/' || (v_reg ->> 'ID_ITEM')
+            when 'VST_RECORRENCIA_ITEM' then (v_reg ->> 'ID_RECORRENCIA') || '/' || (v_reg ->> 'ID_ITEM')
             when 'VST_TIPO_VISTORIA_ITEM' then (v_reg ->> 'ID_TIPO_VISTORIA') || '/' || (v_reg ->> 'ID_ITEM')
             else v_reg ->> ('ID_' || substr(tg_table_name, 5)) end,
           (v_reg ->> 'ID_UNIDADE')::bigint, v_dif);
@@ -1424,10 +1443,12 @@ do $$ declare f record; begin
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname in ('vst_perfil', 'vst_tem_acesso', 'vst_pode_gerir', 'vst_tem_acesso_unidade', 'vst_pode_gerir_unidade', 'vst_unidade_do_ambiente',
                      'vst_unidade_do_item', 'vst_pode_ver_usuario', 'vst_acesso_arquivo',
-                     'vst_unidades', 'vst_agenda', 'vst_checklist', 'vst_resolver_qr', 'vst_criar_vistoria', 'vst_atualizar_agenda',
+                     'vst_unidades', 'vst_agenda', 'vst_checklist', 'vst_checklist_vistoria', 'vst_resolver_qr', 'vst_criar_vistoria', 'vst_atualizar_agenda',
                      'vst_iniciar_vistoria', 'vst_concluir_vistoria', 'vst_registrar_foto', 'vst_resolver_ocorrencia',
                      'vst_bloquear_por_ocorrencia', 'vst_alterar_situacao_unidade', 'vst_obter_qr', 'vst_rotacionar_qr',
-                     'vst_registrar_aceite_lgpd', 'vst_propriedades', 'vst_senha_trocada', 'vst_tipos_unidade', 'vst_ocorrencias', 'vst_auditoria', 'vst_planejar_ocorrencia') then
+                     'vst_registrar_aceite_lgpd', 'vst_propriedades', 'vst_senha_trocada', 'vst_tipos_unidade', 'vst_ocorrencias', 'vst_auditoria', 'vst_planejar_ocorrencia',
+                     -- da agenda (migracao_agenda.sql): mantém o acesso se esta migração for rodada de novo
+                     'vst_gerar_agenda', 'vst_salvar_recorrencia', 'vst_recorrencias', 'vst_agendar_vistoria') then
       execute format('grant execute on function %s to authenticated', f.sig);
     end if;
   end loop;

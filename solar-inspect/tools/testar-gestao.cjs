@@ -61,6 +61,10 @@ function servidor(page, cen) {
         : json(200, [{ id_recorrencia: 9, id_unidade: 7, nm_unidade: 'Casa do Mirante', cd_tipo_vistoria: 'MANUTENCAO', nm_tipo_vistoria: 'Manutenção', id_usuario: null, nm_usuario: null,
           tp_repeticao: 'MENSAL', qtde_intervalo: 1, no_dias_semana: null, no_dia_mes: 10, dt_inicio: HOJE, dt_fim: null, sg_ativa: true, ds_instrucao: 'Limpar o filtro do ar-condicionado', dt_proxima: HOJE }]);
       if (rpc === 'vst_gerar_agenda') return json(200, 0);
+      if (rpc === 'vst_checklist') return json(200, [
+        { id_ambiente: 1, nm_ambiente: 'Banheiro', ds_foto_referencia: null, id_item: 101, nm_item: 'Chuveiro', ds_orientacao: null, sg_critico: true, sg_foto_obrigatoria: false, qtde_esperada: null },
+        { id_ambiente: 1, nm_ambiente: 'Banheiro', ds_foto_referencia: null, id_item: 102, nm_item: 'Torneira', ds_orientacao: null, sg_critico: false, sg_foto_obrigatoria: false, qtde_esperada: null },
+        { id_ambiente: 2, nm_ambiente: 'Quarto', ds_foto_referencia: null, id_item: 103, nm_item: 'Ar-condicionado', ds_orientacao: null, sg_critico: false, sg_foto_obrigatoria: false, qtde_esperada: null }]);
       if (rpc === 'vst_agendar_vistoria') return json(200, 'b0000000-0000-4000-8000-000000000002');
       if (rpc === 'vst_criar_vistoria') return json(200, 'b0000000-0000-4000-8000-000000000001');
       if (rpc === 'vst_salvar_recorrencia') return json(200, 10);
@@ -300,8 +304,13 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     await page.getByRole('option', { name: /Beto/ }).click();
     ok(await f.getByRole('button', { name: 'Agendar', exact: true }).isDisabled(), 'sem dizer o que deve ser feito não agenda');
     await f.getByLabel('O que deve ser feito').fill('Trocar a resistência do chuveiro');
+    ok(await ver(page, 'Todos (3)') && await f.getByRole('checkbox', { name: /^Chuveiro/ }).isChecked(), 'mostra os itens cadastrados do tipo no chalé, todos marcados');
+    await f.getByLabel('Todos os itens').uncheck();
+    ok(await f.getByRole('button', { name: 'Agendar', exact: true }).isDisabled() && await ver(page, 'Marque pelo menos um item'), 'sem nenhum item não agenda');
+    await f.getByRole('checkbox', { name: /^Chuveiro/ }).check();
+    ok(await ver(page, '1 de 3'), 'conta os itens escolhidos');
     await f.getByRole('button', { name: 'Agendar', exact: true }).click();
-    ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_usuario === 'u-beto' && cen.rpc.vst_agendar_vistoria[0].p_ds_instrucao === 'Trocar a resistência do chuveiro'), 'responsável e o que deve ser feito vão ao banco');
+    ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_usuario === 'u-beto' && cen.rpc.vst_agendar_vistoria[0].p_ds_instrucao === 'Trocar a resistência do chuveiro' && JSON.stringify(cen.rpc.vst_agendar_vistoria[0].p_itens) === '[101]'), 'responsável, o que deve ser feito e os itens escolhidos vão ao banco');
     ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_unidade === 8 && cen.rpc.vst_agendar_vistoria[0].p_cd_tipo_vistoria === 'MANUTENCAO' && cen.rpc.vst_agendar_vistoria[0].p_dt_agendada === HOJE),
       'agenda vistoria avulsa: chalé, tipo e dia vão ao banco');
     ok(await ver(page, 'Vistoria agendada para', { exact: false }), 'confirma o agendamento');
@@ -314,8 +323,8 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     await r.getByRole('button', { name: /^Responsável/ }).click(); await page.getByRole('option', { name: /Ana/ }).click();
     await r.getByLabel('O que deve ser feito').fill('Ronda: luzes, portas e janelas');
     await r.getByRole('button', { name: 'Salvar' }).click();
-    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA' && x.p_id_usuario === 'u-ana' && x.p_ds_instrucao === 'Ronda: luzes, portas e janelas'; }),
-      'cria recorrência semanal (segunda e quinta)');
+    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA' && x.p_id_usuario === 'u-ana' && x.p_ds_instrucao === 'Ronda: luzes, portas e janelas' && x.p_itens === null; }),
+      'cria recorrência semanal (segunda e quinta), com o checklist completo');
     // editar e pausar
     await page.getByRole('button', { name: /Editar recorrência Manutenção/ }).click();
     ok(await ver(page, 'Sem responsável'), 'recorrência antiga sem responsável aparece em destaque');
