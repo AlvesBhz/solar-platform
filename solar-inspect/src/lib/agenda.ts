@@ -12,9 +12,12 @@ export type ItemAgenda = {
   id: string; unidadeId: string; unidade: string; tipoCodigo: string; tipo: string; data: string; status: 'agendada' | 'em_andamento' | 'concluida' | 'cancelada';
   responsavelId?: string; responsavel?: string; reserva?: string; instrucao?: string;
 };
+/** Item do checklist escolhido pela gestão, com a observação do que fazer nele (opcional). */
+export type ItemEscolhido = { id: number; obs: string };
+const paraBanco = (l?: ItemEscolhido[]) => (l?.length ? l.map((i) => ({ id_item: i.id, ds_observacao: i.obs.trim() || null })) : null);
 export type Recorrencia = {
   id?: number; unidadeId: string; unidade?: string; tipoCodigo: string; tipo?: string; responsavelId: string | null; responsavel?: string;
-  repeticao: Repeticao; intervalo: number; dias: number[]; diaMes: number | null; inicio: string; fim: string | null; ativa: boolean; instrucao: string; itens: number[]; proxima?: string | null;
+  repeticao: Repeticao; intervalo: number; dias: number[]; diaMes: number | null; inicio: string; fim: string | null; ativa: boolean; instrucao: string; itens: ItemEscolhido[]; proxima?: string | null;
 };
 
 const ERROS: Record<string, string> = {
@@ -78,7 +81,7 @@ export async function itensDoTipo(unidadeId: string, idTipo: number): Promise<Gr
 }
 
 /** Vistoria avulsa (manual): chalé, tipo, dia e, se quiser, quem vai fazer. */
-export async function agendar(a: { unidadeId: string; tipoCodigo: string; data: string; responsavelId: string | null; instrucao?: string; itens?: number[] }, nomes: { unidade: string; tipo: string; responsavel?: string }): Promise<Resultado> {
+export async function agendar(a: { unidadeId: string; tipoCodigo: string; data: string; responsavelId: string | null; instrucao?: string; itens?: ItemEscolhido[] }, nomes: { unidade: string; tipo: string; responsavel?: string }): Promise<Resultado> {
   if (!a.unidadeId || !a.tipoCodigo || !a.data) return { ok: false, erro: 'Escolha o chalé, o tipo e o dia.' };
   if (!a.responsavelId) return { ok: false, erro: 'Escolha quem vai fazer a vistoria.' };
   if (a.data < hoje()) return { ok: false, erro: 'O dia não pode estar no passado.' };
@@ -87,7 +90,7 @@ export async function agendar(a: { unidadeId: string; tipoCodigo: string; data: 
       responsavelId: a.responsavelId ?? undefined, responsavel: nomes.responsavel, instrucao: a.instrucao?.trim() || undefined });
     return { ok: true };
   }
-  if (a.instrucao?.trim()) return rpc('vst_agendar_vistoria', { p_id_unidade: Number(a.unidadeId), p_cd_tipo_vistoria: a.tipoCodigo, p_dt_agendada: a.data, p_id_usuario: a.responsavelId, p_ds_instrucao: a.instrucao.trim(), p_itens: a.itens?.length ? a.itens : null });
+  if (a.instrucao?.trim()) return rpc('vst_agendar_vistoria', { p_id_unidade: Number(a.unidadeId), p_cd_tipo_vistoria: a.tipoCodigo, p_dt_agendada: a.data, p_id_usuario: a.responsavelId, p_ds_instrucao: a.instrucao.trim(), p_itens: paraBanco(a.itens) });
   return rpc('vst_criar_vistoria', { p_id_unidade: Number(a.unidadeId), p_cd_tipo_vistoria: a.tipoCodigo, p_dt_agendada: a.data, p_id_usuario: a.responsavelId });
 }
 
@@ -105,7 +108,7 @@ export async function listarRecorrencias(): Promise<Recorrencia[] | null> {
   return (data ?? []).map((r: any): Recorrencia => ({
     id: Number(r.id_recorrencia), unidadeId: String(r.id_unidade), unidade: r.nm_unidade, tipoCodigo: r.cd_tipo_vistoria, tipo: r.nm_tipo_vistoria,
     responsavelId: r.id_usuario ?? null, responsavel: r.nm_usuario ?? undefined, repeticao: r.tp_repeticao, intervalo: Number(r.qtde_intervalo ?? 1),
-    dias: (r.no_dias_semana ?? []).map(Number), diaMes: r.no_dia_mes ?? null, inicio: r.dt_inicio, fim: r.dt_fim ?? null, ativa: !!r.sg_ativa, instrucao: r.ds_instrucao ?? '', itens: (r.id_itens ?? []).map(Number), proxima: r.dt_proxima ?? null,
+    dias: (r.no_dias_semana ?? []).map(Number), diaMes: r.no_dia_mes ?? null, inicio: r.dt_inicio, fim: r.dt_fim ?? null, ativa: !!r.sg_ativa, instrucao: r.ds_instrucao ?? '', itens: (r.itens ?? []).map((i: any) => ({ id: Number(i.id_item), obs: i.ds_observacao ?? '' })), proxima: r.dt_proxima ?? null,
   }));
 }
 
@@ -142,7 +145,7 @@ export async function salvarRecorrencia(r: Recorrencia): Promise<Resultado> {
   return rpc('vst_salvar_recorrencia', {
     p_id_recorrencia: r.id ?? null, p_id_unidade: Number(r.unidadeId), p_cd_tipo_vistoria: r.tipoCodigo, p_id_usuario: r.responsavelId,
     p_tp_repeticao: r.repeticao, p_qtde_intervalo: r.repeticao === 'INTERVALO' ? r.intervalo : 1, p_no_dias_semana: r.repeticao === 'SEMANAL' ? [...new Set(r.dias)].sort() : null,
-    p_no_dia_mes: r.repeticao === 'MENSAL' ? r.diaMes : null, p_dt_inicio: r.inicio, p_dt_fim: r.fim || null, p_sg_ativa: r.ativa, p_ds_instrucao: r.instrucao.trim() || null, p_itens: r.itens.length ? r.itens : null,
+    p_no_dia_mes: r.repeticao === 'MENSAL' ? r.diaMes : null, p_dt_inicio: r.inicio, p_dt_fim: r.fim || null, p_sg_ativa: r.ativa, p_ds_instrucao: r.instrucao.trim() || null, p_itens: paraBanco(r.itens),
   });
 }
 

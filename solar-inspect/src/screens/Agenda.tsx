@@ -5,7 +5,7 @@ import { Chips, Dias, Seletor } from '../components/Filtros';
 import GestaoShell, { card } from '../components/GestaoShell';
 import { btnPrimary, btnSecondary } from '../components/ScreenShell';
 import { listarTipos, listarUsuarios, rotuloPerfil, type Tipo, type Usuario } from '../lib/admin';
-import { agendar, itensDoTipo, type GrupoItens, cancelarAgendada, descreverRepeticao, listarAgenda, listarRecorrencias, reporAgenda, salvarRecorrencia,
+import { agendar, itensDoTipo, type GrupoItens, type ItemEscolhido, cancelarAgendada, descreverRepeticao, listarAgenda, listarRecorrencias, reporAgenda, salvarRecorrencia,
   type ItemAgenda, type Recorrencia, type Repeticao } from '../lib/agenda';
 import { hoje, type UnidadeCampo } from '../lib/campo';
 import { unidadesGestao } from '../lib/gestao';
@@ -35,7 +35,7 @@ export function T45Agenda() {
   const [form, setForm] = useState<null | 'avulsa' | 'rec'>(null);
   const [aviso, setAviso] = useState<{ t: string; erro?: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [av, setAv] = useState({ unidadeId: '', tipoCodigo: '', data: hoje(), responsavelId: '', instrucao: '', itens: [] as number[] });
+  const [av, setAv] = useState({ unidadeId: '', tipoCodigo: '', data: hoje(), responsavelId: '', instrucao: '', itens: [] as ItemEscolhido[] });
   const [itensOk, setItensOk] = useState(true);
   const [rec, setRec] = useState<Recorrencia>(novaRec());
   const formRef = useRef<HTMLDivElement>(null);
@@ -212,7 +212,7 @@ export function T45Agenda() {
                       <Icon icon="solar:refresh-linear" width={20} className="mt-0.5 shrink-0 text-fg-2" aria-hidden="true" />
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <p className="text-[0.875rem] font-medium text-fg-1">{r.tipo} · {r.unidade}</p>
-                        <p className="text-[0.8125rem] text-fg-2">{descreverRepeticao(r)}{r.fim ? ` até ${diaLongo(r.fim)}` : ''} · {r.itens.length ? `${r.itens.length} ${r.itens.length === 1 ? 'item escolhido' : 'itens escolhidos'}` : 'checklist completo'}</p>
+                        <p className="text-[0.8125rem] text-fg-2">{descreverRepeticao(r)}{r.fim ? ` até ${diaLongo(r.fim)}` : ''} · {r.itens.length ? `${r.itens.length} ${r.itens.length === 1 ? 'item escolhido' : 'itens escolhidos'}${r.itens.some((i) => i.obs) ? ' com observação' : ''}` : 'checklist completo'}</p>
                         <p className="text-[0.75rem] text-fg-3 [overflow-wrap:anywhere]">
                           {r.ativa ? (r.proxima ? `Próxima: ${diaLongo(r.proxima)}` : 'Sem próxima data') : 'Pausada'} · {r.responsavel ?? <span className="text-warning">Sem responsável</span>}
                         </p>
@@ -255,21 +255,29 @@ function Linha({ i, atrasada, ocupado, onCancelar }: { i: ItemAgenda; atrasada?:
   );
 }
 
-/** Itens cadastrados para o tipo no chalé: a gestão marca o que deve ser conferido. Todos marcados = checklist completo
- *  (envia lista vazia, e um item novo cadastrado depois também entra). */
-function ItensChecklist({ unidadeId, idTipo, inicial, onChange }: { unidadeId: string; idTipo: number; inicial: number[]; onChange: (itens: number[], ok: boolean) => void }) {
+/** Itens cadastrados para o tipo no chalé: a gestão marca o que deve ser conferido e, se quiser, deixa uma observação por item.
+ *  Todos marcados e sem observação = checklist completo (envia lista vazia; um item cadastrado depois também entra). */
+function ItensChecklist({ unidadeId, idTipo, inicial, onChange }: { unidadeId: string; idTipo: number; inicial: ItemEscolhido[]; onChange: (itens: ItemEscolhido[], ok: boolean) => void }) {
   const [grupos, setGrupos] = useState<GrupoItens[] | null>(null);
   const [falha, setFalha] = useState(false);
   const [sel, setSel] = useState<Set<number> | null>(null);
+  const [obs, setObs] = useState<Map<number, string>>(() => new Map(inicial.filter((i) => i.obs).map((i) => [i.id, i.obs])));
+  const [abertas, setAbertas] = useState<Set<number>>(() => new Set(inicial.filter((i) => i.obs).map((i) => i.id)));
   useEffect(() => {
     itensDoTipo(unidadeId, idTipo).then((g) => {
       const todos = g.flatMap((x) => x.itens.map((i) => i.id));
-      const ini = inicial.filter((i) => todos.includes(i));
+      const ini = inicial.map((i) => i.id).filter((i) => todos.includes(i));
       setGrupos(g); setSel(new Set(ini.length ? ini : todos));
     }).catch(() => setFalha(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const todos = (grupos ?? []).flatMap((x) => x.itens.map((i) => i.id));
-  const trocar = (novo: Set<number>) => { setSel(novo); onChange(novo.size === todos.length ? [] : [...novo].sort((a, b) => a - b), novo.size > 0); };
+  const avisar = (s: Set<number>, o: Map<number, string>) => {
+    const comObs = [...s].some((id) => (o.get(id) ?? '').trim());
+    const lista = s.size === todos.length && !comObs ? [] : [...s].sort((a, b) => a - b).map((id) => ({ id, obs: o.get(id) ?? '' }));
+    onChange(lista, s.size > 0 && [...o.values()].every((t) => t.length <= 300));
+  };
+  const trocar = (novo: Set<number>) => { setSel(novo); avisar(novo, obs); };
+  const escrever = (id: number, t: string) => { const n = new Map(obs); n.set(id, t); setObs(n); avisar(sel!, n); };
   if (falha) return <p role="alert" className="ui-ajuda !text-error">Não foi possível carregar os itens do checklist.</p>;
   if (!grupos || !sel) return <div className="h-24 animate-pulse rounded-md bg-cream" aria-busy="true" />;
   if (!todos.length) return <p className="ui-ajuda !text-error" data-itens>Este tipo não tem itens cadastrados neste chalé. Cadastre em Administração › Ambientes e itens.</p>;
@@ -287,13 +295,31 @@ function ItensChecklist({ unidadeId, idTipo, inicial, onChange }: { unidadeId: s
         {grupos.map((g) => (
           <div key={g.ambiente} className="flex flex-col">
             <span className="ui-secao pb-1 pt-1">{g.ambiente}</span>
-            {g.itens.map((i) => (
-              <label key={i.id} className="ui-marcar">
-                <input type="checkbox" className="ui-caixa" checked={sel.has(i.id)}
-                  onChange={() => { const n = new Set(sel); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); trocar(n); }} />
-                <span className="min-w-0 [overflow-wrap:anywhere]">{i.nome}{i.critico && <span className="ml-1.5 text-[0.75rem] text-error">crítico</span>}</span>
-              </label>
-            ))}
+            {g.itens.map((i) => {
+              const marcado = sel.has(i.id), aberta = marcado && abertas.has(i.id), texto = obs.get(i.id) ?? '';
+              return (
+                <div key={i.id} className="flex flex-col">
+                  <div className="flex items-center gap-1">
+                    <label className="ui-marcar min-w-0 flex-1">
+                      <input type="checkbox" className="ui-caixa" checked={marcado}
+                        onChange={() => { const n = new Set(sel); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); trocar(n); }} />
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{i.nome}{i.critico && <span className="ml-1.5 text-[0.75rem] text-error">crítico</span>}</span>
+                    </label>
+                    {marcado && (
+                      <button type="button" className={`flex h-11 shrink-0 items-center gap-1 rounded-md px-2 text-[0.75rem] ${texto.trim() ? 'text-pine' : 'text-fg-3'} hover:bg-cream`}
+                        aria-expanded={aberta} aria-label={`Observação do item ${i.nome}`} title="Observação para este item"
+                        onClick={() => { const n = new Set(abertas); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); setAbertas(n); }}>
+                        <Icon icon="solar:pen-linear" width={16} aria-hidden="true" />{texto.trim() ? 'Observação' : 'Obs.'}
+                      </button>
+                    )}
+                  </div>
+                  {aberta && (
+                    <input className="ui-campo mb-1 ml-7 w-auto" maxLength={300} value={texto} onChange={(e) => escrever(i.id, e.target.value)}
+                      aria-label={`Observação para ${i.nome}`} placeholder="Ex.: trocar a resistência; verificar o disjuntor" />
+                  )}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

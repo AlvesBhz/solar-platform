@@ -299,6 +299,7 @@ function LinhaItem({ item, resposta, positivo, temNA, completo, nFotos, qtd, obs
         <div className="flex items-center gap-3">
           <Link to={detalhe} onClick={onAbrir} draggable={false} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center">
             <span className={`text-[0.875rem] leading-snug ${resposta ? 'text-fg-2' : 'font-medium text-fg-1'}`}>{item.nome}</span>
+            {item.pedido && <span className="mt-0.5 line-clamp-2 text-[0.75rem] leading-snug text-pine [overflow-wrap:anywhere]" data-pedido>{item.pedido}</span>}
             {(item.critico || item.foto || item.qtde !== undefined) && (
               <span className="mt-0.5 flex items-center gap-2.5 text-[0.6875rem] text-fg-3">
                 {item.critico && <span className="inline-flex items-center gap-1 text-error"><Icon icon="solar:danger-triangle-linear" width={12} aria-hidden="true" />Crítico</span>}

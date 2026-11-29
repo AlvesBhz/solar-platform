@@ -724,18 +724,20 @@ $$;
 
 -- checklist de uma vistoria: o do tipo no chalé ou, se a gestão escolheu itens ao agendar (VST_VISTORIA_ITEM,
 -- migracao_agenda.sql), só esses. Sem a tabela da agenda, sempre o checklist completo.
+drop function if exists vst_checklist_vistoria(uuid);   -- o retorno ganhou a observação da gestão
 create or replace function vst_checklist_vistoria(p_id_vistoria uuid)
 returns table (id_ambiente bigint, nm_ambiente text, ds_foto_referencia text, id_item bigint, nm_item text, ds_orientacao text,
-               sg_critico boolean, sg_foto_obrigatoria boolean, qtde_esperada smallint)
+               sg_critico boolean, sg_foto_obrigatoria boolean, qtde_esperada smallint, ds_observacao_gestao text)
 language plpgsql stable security definer set search_path = "SE", extensions, pg_temp as $$
-declare v "VST_VISTORIA"%rowtype; v_itens bigint[];
+declare v "VST_VISTORIA"%rowtype; v_itens bigint[]; v_obs jsonb;
 begin
   select * into v from "VST_VISTORIA" where "ID_VISTORIA" = p_id_vistoria;
   if not found then raise exception 'vistoria_inexistente' using errcode = 'P0001'; end if;
   if to_regclass('"SE"."VST_VISTORIA_ITEM"') is not null then      -- consulta dinâmica: a tabela pode ainda não existir
-    execute 'select array_agg("ID_ITEM") from "SE"."VST_VISTORIA_ITEM" where "ID_VISTORIA" = $1' into v_itens using p_id_vistoria;
+    execute 'select array_agg("ID_ITEM"), jsonb_object_agg("ID_ITEM"::text, "DS_OBSERVACAO") filter (where "DS_OBSERVACAO" is not null)
+             from "SE"."VST_VISTORIA_ITEM" where "ID_VISTORIA" = $1' into v_itens, v_obs using p_id_vistoria;
   end if;
-  return query select k.* from "SE".vst_checklist(v."ID_UNIDADE", v."ID_TIPO_VISTORIA") k where v_itens is null or k.id_item = any(v_itens);
+  return query select k.*, v_obs ->> k.id_item::text from "SE".vst_checklist(v."ID_UNIDADE", v."ID_TIPO_VISTORIA") k where v_itens is null or k.id_item = any(v_itens);
 end;
 $$;
 

@@ -47,6 +47,12 @@ export default function T11DetalheItem() {
                   {ctx.item.foto && <span className="inline-flex items-center gap-1 text-fg-3"><Icon icon="solar:camera-linear" width={14} aria-hidden="true" />Foto obrigatória</span>}
                 </div>
               )}
+              {ctx.item.pedido && (
+                <p className="mt-1 flex flex-col gap-0.5 rounded-md border-l-2 border-pine bg-white px-3 py-2" data-pedido>
+                  <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-3">Observação da gestão</span>
+                  <span className="whitespace-pre-line text-[0.875rem] leading-relaxed text-fg-1 [overflow-wrap:anywhere]">{ctx.item.pedido}</span>
+                </p>
+              )}
             </div>
 
             {div ? (
