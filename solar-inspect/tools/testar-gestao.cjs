@@ -26,6 +26,10 @@ function servidor(page, cen) {
     const um = (l) => (objeto ? (l ? json(200, l) : json(406, { code: 'PGRST116' })) : json(200, l ? [l] : []));
     if (m === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (url.includes('/auth/v1/user')) return json(200, { id: UID, aud: 'authenticated', role: 'authenticated' });
+    if (url.includes('/rest/v1/VST_USUARIO_UNIDADE')) return json(200, []);
+    if (url.includes('/rest/v1/VST_TIPO_VISTORIA')) return json(200, [
+      { ID_TIPO_VISTORIA: 5, CD_TIPO_VISTORIA: 'MANUTENCAO', NM_TIPO_VISTORIA: 'Manutenção', TP_COMPORTAMENTO: 'ROTINA', TP_PERIODICIDADE: null, SG_EXIGE_ENTRADA: false, SG_EXIGE_ASSINATURA: false, SG_ATIVO: true, DS_PERFIS: ['MANUTENCAO'] },
+      { ID_TIPO_VISTORIA: 4, CD_TIPO_VISTORIA: 'ROTINA', NM_TIPO_VISTORIA: 'Rotina', TP_COMPORTAMENTO: 'ROTINA', TP_PERIODICIDADE: null, SG_EXIGE_ENTRADA: false, SG_EXIGE_ASSINATURA: false, SG_ATIVO: true, DS_PERFIS: ['ASSESSOR'] }]);
     if (url.includes('/rest/v1/VST_USUARIO_PROPRIEDADE')) return json(200, [{ ID_USUARIO: 'u-ana', ID_PROPRIEDADE: 1 }], { 'content-range': '*/1' });
     if (url.includes('/rest/v1/VST_USUARIO') && url.includes('CD_LOGIN')) return json(200, [{ ID_USUARIO: 'u-ana', NM_USUARIO: 'Ana', CD_LOGIN: 'ana', CD_CPF: null, TP_PERFIL: 'ASSESSOR', SG_ATIVO: true }]);
     if (url.includes('/rest/v1/VST_USUARIO')) return um({ NM_USUARIO: 'Gestor', TP_PERFIL: cen.perfil ?? 'GESTOR', SG_ATIVO: true, DT_ACEITE_LGPD: null, SG_TROCAR_SENHA: false });
@@ -47,6 +51,19 @@ function servidor(page, cen) {
           { id_auditoria: 1, dt_criacao: '2026-11-21T10:00:00Z', id_usuario: UID, nm_usuario: 'Gestor', tp_perfil: 'GESTOR', nm_papel: 'authenticated', nm_tabela: 'VST_UNIDADE', tp_operacao: 'UPDATE', cd_registro: '7', id_unidade: 7, nm_unidade: 'Casa do Mirante', ds_alteracoes: { CD_HASH_QR: '***', NO_VERSAO_QR: [1, 2], TP_SITUACAO: ['LIBERADO', 'MANUTENCAO'], DS_ANDAR: [null, 'Térreo'] }, qtde_total: 3 }];
         return json(200, l.filter((x) => !a.p_nm_tabela || x.nm_tabela === a.p_nm_tabela).map((x, i, arr) => ({ ...x, qtde_total: arr.length })));
       }
+      if (rpc === 'vst_agenda') {
+        const ag = (id, data, tipo, st = 'AGENDADA') => ({ id_vistoria: id, id_unidade: 7, cd_unidade: 'c7', nm_unidade: 'Casa do Mirante', id_tipo_vistoria: 5, cd_tipo_vistoria: tipo.toUpperCase(), nm_tipo_vistoria: tipo, dt_agendada: data, tp_status: st, id_usuario: null, nm_usuario: null, id_reserva: null, cd_reserva: null });
+        const d = (n) => { const x = new Date(HOJE + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+        const l = [ag('a0000000-0000-4000-8000-000000000001', d(-2), 'Limpeza'), ag('a0000000-0000-4000-8000-000000000002', d(3), 'Manutenção'), ag('a0000000-0000-4000-8000-000000000003', d(4), 'Rotina', 'CONCLUIDA')];
+        return json(200, l.filter((x) => x.dt_agendada >= a.p_dt_ini && x.dt_agendada < a.p_dt_fim));
+      }
+      if (rpc === 'vst_recorrencias') return cen.semRec ? json(404, { code: 'PGRST202', message: 'Could not find the function SE.vst_recorrencias' })
+        : json(200, [{ id_recorrencia: 9, id_unidade: 7, nm_unidade: 'Casa do Mirante', cd_tipo_vistoria: 'MANUTENCAO', nm_tipo_vistoria: 'Manutenção', id_usuario: null, nm_usuario: null,
+          tp_repeticao: 'MENSAL', qtde_intervalo: 1, no_dias_semana: null, no_dia_mes: 10, dt_inicio: HOJE, dt_fim: null, sg_ativa: true, ds_observacao: 'Filtro do ar', dt_proxima: HOJE }]);
+      if (rpc === 'vst_gerar_agenda') return json(200, 0);
+      if (rpc === 'vst_criar_vistoria') return json(200, 'b0000000-0000-4000-8000-000000000001');
+      if (rpc === 'vst_salvar_recorrencia') return json(200, 10);
+      if (rpc === 'vst_atualizar_agenda') return json(200, null);
       if (rpc === 'vst_resolver_ocorrencia' || rpc === 'vst_bloquear_por_ocorrencia' || rpc === 'vst_planejar_ocorrencia') return json(200, null);
       return json(404, { message: 'rpc não esperada ' + rpc });
     }
@@ -257,6 +274,59 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     await ver(page, '3 registros');
     await page.setViewportSize({ width: 320, height: 720 });
     ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), 'T34 cabe em 320 px sem rolagem lateral');
+    await ctx.close();
+  });
+
+  console.log('── T45 Agenda');
+  await T('t45', async () => {
+    const cen = {};
+    const { ctx, page } = await abrir(browser, cen, '/gestao/agenda');
+    ok(await ver(page, 'Próximos 30 dias') && /Agenda/.test(await page.locator('h1').innerText()), 'abre a Agenda pela rota da gestão');
+    ok(await page.locator('nav a[href="/gestao/agenda"]').count() >= 1, 'Agenda aparece no menu da gestão');
+    ok(await ver(page, 'Atrasadas') && await ver(page, 'Limpeza · Casa do Mirante'), 'vistoria agendada vencida aparece em Atrasadas');
+    ok(!(await page.locator('main').innerText()).includes('Rotina · Casa do Mirante'), 'concluída não aparece na lista de agendadas');
+    ok(await ver(page, 'Todo dia 10 do mês') && await ver(page, 'Filtro do ar', { exact: false }), 'recorrência com a regra em português e a observação');
+    ok(cen.rpc.vst_gerar_agenda?.length === 1, 'repõe a agenda recorrente ao abrir');
+    // agendar avulsa
+    await page.getByRole('button', { name: 'Agendar vistoria' }).click();
+    const f = page.locator('[data-form="avulsa"]');
+    await f.getByRole('button', { name: /^Chalé/ }).click(); await page.getByRole('option', { name: 'Casa da Serra' }).click();
+    await f.getByRole('button', { name: /Tipo de vistoria/ }).click(); await page.getByRole('option', { name: 'Manutenção' }).click();
+    await f.getByRole('button', { name: 'Agendar', exact: true }).click();
+    ok(await esperar(() => cen.rpc.vst_criar_vistoria?.[0]?.p_id_unidade === 8 && cen.rpc.vst_criar_vistoria[0].p_cd_tipo_vistoria === 'MANUTENCAO' && cen.rpc.vst_criar_vistoria[0].p_dt_agendada === HOJE),
+      'agenda vistoria avulsa: chalé, tipo e dia vão ao banco');
+    ok(await ver(page, 'Vistoria agendada para', { exact: false }), 'confirma o agendamento');
+    // recorrência nova: semanal seg e qui
+    await page.getByRole('button', { name: 'Nova recorrência' }).click();
+    const r = page.locator('[data-form="recorrencia"]');
+    await r.getByRole('button', { name: /^Chalé/ }).click(); await page.getByRole('option', { name: 'Casa do Mirante' }).click();
+    await r.getByRole('button', { name: /Tipo de vistoria/ }).click(); await page.getByRole('option', { name: 'Rotina' }).click();
+    await r.getByLabel('quinta (Dias da semana)').check({ force: true });
+    await r.getByRole('button', { name: 'Salvar' }).click();
+    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA'; }),
+      'cria recorrência semanal (segunda e quinta)');
+    // editar e pausar
+    await page.getByRole('button', { name: /Editar recorrência Manutenção/ }).click();
+    await page.locator('[data-form="recorrencia"]').getByLabel(/Ativa/).uncheck();
+    await page.locator('[data-form="recorrencia"]').getByRole('button', { name: 'Salvar' }).click();
+    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[1]; return x && x.p_id_recorrencia === 9 && x.p_sg_ativa === false && x.p_no_dia_mes === 10; }), 'edita e pausa a recorrência existente');
+    // cancelar uma ocorrência
+    page.once('dialog', (dl) => dl.accept());
+    await page.getByRole('button', { name: /Cancelar Manutenção · Casa do Mirante/ }).click();
+    ok(await esperar(() => cen.rpc.vst_atualizar_agenda?.[0]?.p_cancelar === true && cen.rpc.vst_atualizar_agenda[0].p_id_vistoria === 'a0000000-0000-4000-8000-000000000002'), 'cancela só aquela vistoria agendada');
+    await page.setViewportSize({ width: 320, height: 720 });
+    ok(await page.evaluate(() => document.documentElement.scrollWidth <= 320), 'T45 cabe em 320 px sem rolagem lateral');
+    await ctx.close();
+  });
+  await T('t45-sem-banco', async () => {
+    const { ctx, page } = await abrir(browser, { semRec: true }, '/gestao/agenda');
+    ok(await ver(page, 'assim que o banco for atualizado', { exact: false }) && await page.getByRole('button', { name: 'Nova recorrência' }).count() === 0,
+      'banco sem a agenda recorrente: avulsa funciona, recorrência fica oculta com aviso');
+    await ctx.close();
+  });
+  await T('t42-agenda', async () => {
+    const { ctx, page } = await abrir(browser, {}, '/gestao');
+    ok(await ver(page, 'Vistorias agendadas atrasadas') && await page.locator('main a[href="/gestao/agenda"]').count() >= 1, 'Pendências avisa vistoria agendada atrasada e leva à Agenda');
     await ctx.close();
   });
 

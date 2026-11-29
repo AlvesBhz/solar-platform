@@ -5,8 +5,9 @@ import { Chips, Seletor } from '../components/Filtros';
 import GestaoShell, { TabelaResp, card } from '../components/GestaoShell';
 import { btnPrimary, btnSecondary } from '../components/ScreenShell';
 import { hoje } from '../lib/campo';
-import { DIAS_PADRAO, IDADES_PADRAO, SEMANA_ISO, carregarIdades, faixas, salvarIdades, validarIdades, type Idades, alternarTarifa, brl, dataLonga, listarTarifas, obterTarifa, rotuloDias, salvarTarifa, somar, tarifaDe, validarTarifa, type Tarifa } from '../lib/precos';
+import { DIAS_PADRAO, IDADES_PADRAO, carregarIdades, faixas, salvarIdades, validarIdades, type Idades, alternarTarifa, brl, dataLonga, listarTarifas, obterTarifa, rotuloDias, salvarTarifa, somar, tarifaDe, validarTarifa, type Tarifa } from '../lib/precos';
 import { useUnidades } from '../lib/usePrecos';
+import { Dias } from '../components/Filtros';
 import { usePerfilPermitido } from '../lib/useAdmin';
 import { AbasPrecos, AvisoPrototipo, Carregando, Falha, SemChale, campo, num, rot } from './Precos';
 
@@ -96,22 +97,6 @@ const PRIORIDADES = [
 const curto = 'ui-campo';
 const rotC = 'ui-rotulo';
 const secao = 'ui-secao';
-
-/** Dias da semana (domingo a sábado) como caixinhas de marcar. */
-function Dias({ marcados, onTrocar, rotulo }: { marcados: number[]; onTrocar: (iso: number) => void; rotulo: string }) {
-  return (
-    <div role="group" aria-label={rotulo} className="flex flex-wrap gap-1">
-      {SEMANA_ISO.map((d) => {
-        const on = marcados.includes(d.iso);
-        return (
-          <label key={d.iso} title={d.nome} className={`flex h-10 w-10 cursor-pointer select-none items-center justify-center rounded-full border text-[0.8125rem] font-medium transition-colors duration-fast has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-pine ${on ? 'border-pine bg-pine text-white' : 'border-line-2 bg-white text-fg-3 hover:border-fg-3'}`}>
-            <input type="checkbox" className="sr-only" checked={on} onChange={() => onTrocar(d.iso)} aria-label={`${d.nome} (${rotulo})`} />{d.curto}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
 
 /** T41 — Formulário de tarifa: período, valores por dia da semana, crianças e mínimo de noites. Mostra um exemplo de conta antes de salvar. */
 export function T41FormTarifa() {
