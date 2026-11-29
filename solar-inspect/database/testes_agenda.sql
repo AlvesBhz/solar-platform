@@ -36,7 +36,7 @@ select "ID_UNIDADE" as ub from "SIT_UNIDADE" where "CD_UNIDADE" = 'chale-b' \gse
 select (now() at time zone 'America/Sao_Paulo')::date as hoje \gset
 select teste.ok((select relrowsecurity from pg_class where oid = '"SE"."VST_RECORRENCIA"'::regclass), 'VST_RECORRENCIA com RLS');
 select teste.ok((select count(*) = 2 from pg_trigger where tgrelid = '"SE"."VST_RECORRENCIA"'::regclass and not tgisinternal), 'VST_RECORRENCIA auditada (autor e histórico)');
-select teste.ok(not has_function_privilege('anon', '"SE".vst_salvar_recorrencia(bigint, bigint, text, uuid, text, int, smallint[], int, date, date, boolean, text, bigint[])', 'execute')
+select teste.ok(not has_function_privilege('anon', '"SE".vst_salvar_recorrencia(bigint, bigint, text, uuid, text, int, smallint[], int, date, date, boolean, text, jsonb)', 'execute')
                 and not has_function_privilege('authenticated', '"SE".vst_gerar_recorrencia(bigint, int)', 'execute'), 'anon não salva; geração interna fechada ao app');
 select teste.ok(not has_table_privilege('authenticated', '"SE"."VST_RECORRENCIA"', 'insert,update,delete'), 'app não grava direto na tabela (só pela função)');
 
@@ -112,14 +112,17 @@ insert into "VST_TIPO_VISTORIA_ITEM" ("ID_TIPO_VISTORIA", "ID_ITEM")
   select t."ID_TIPO_VISTORIA", i."ID_ITEM" from "VST_TIPO_VISTORIA" t, "VST_ITEM" i
   where t."CD_TIPO_VISTORIA" = 'MANUTENCAO' and i."ID_ITEM" in (:i_torneira, :i_sofa) on conflict do nothing;
 :como_gesto
-select "SE".vst_agendar_vistoria(:ua, 'MANUTENCAO', :'hoje'::date + 3, null, 'Só a torneira', array[:i_torneira]::bigint[]) as vi \gset
+select "SE".vst_agendar_vistoria(:ua, 'MANUTENCAO', :'hoje'::date + 3, null, 'Só a torneira', format('[{"id_item":%s,"ds_observacao":" Trocar o reparo "}]', :i_torneira)::jsonb) as vi \gset
 select teste.ok((select array_agg(id_item) = array[:i_torneira]::bigint[] from "SE".vst_checklist_vistoria(:'vi')), 'avulsa com itens escolhidos: checklist só com eles');
 select teste.ok((select count(*) = 2 from "SE".vst_checklist_vistoria(:'va')), 'sem escolha: checklist completo do tipo');
-select teste.erro(format($q$select "SE".vst_agendar_vistoria(%s, 'MANUTENCAO', current_date, null, 'x', array[%s]::bigint[])$q$, :ua, :i_cama_b), 'item_invalido', 'item de outro chalé é recusado');
-select "SE".vst_salvar_recorrencia(null, :ua, 'MANUTENCAO', null, 'INTERVALO', 10, null, null, :'hoje'::date, null, true, 'Torneira', array[:i_torneira]::bigint[]) as ri \gset
+select teste.ok((select ds_observacao_gestao = 'Trocar o reparo' from "SE".vst_checklist_vistoria(:'vi')), 'a observação do item chega ao checklist da vistoria');
+select teste.erro(format($q$select "SE".vst_agendar_vistoria(%s, 'MANUTENCAO', current_date, null, 'x', '[{"id_item":%s}]')$q$, :ua, :i_cama_b), 'item_invalido', 'item de outro chalé é recusado');
+select teste.erro(format($q$select "SE".vst_agendar_vistoria(%s, 'MANUTENCAO', current_date, null, 'x', '[{"id_item":%s,"ds_observacao":"%s"}]')$q$, :ua, :i_torneira, repeat('a', 301)), 'observacao_longa', 'observação do item com mais de 300 caracteres é recusada');
+select "SE".vst_salvar_recorrencia(null, :ua, 'MANUTENCAO', null, 'INTERVALO', 10, null, null, :'hoje'::date, null, true, 'Torneira', format('[{"id_item":%s,"ds_observacao":"Reparo"}]', :i_torneira)::jsonb) as ri \gset
 select teste.ok((select count(*) = 4 and bool_and(c = 1) from (select (select count(*) from "SE".vst_checklist_vistoria(v."ID_VISTORIA")) c from "SE"."VST_VISTORIA" v where v."ID_RECORRENCIA" = :ri and v."TP_STATUS" = 'AGENDADA') q),
                 'recorrência com itens: cada vistoria gerada confere só eles');
-select teste.ok((select id_itens = array[:i_torneira]::bigint[] from "SE".vst_recorrencias() where id_recorrencia = :ri), 'a lista devolve os itens da recorrência');
+select teste.ok((select itens = format('[{"id_item": %s, "ds_observacao": "Reparo"}]', :i_torneira)::jsonb from "SE".vst_recorrencias() where id_recorrencia = :ri), 'a lista devolve os itens e as observações da recorrência');
+select teste.ok((select bool_and(k.ds_observacao_gestao = 'Reparo') from "SE"."VST_VISTORIA" v, "SE".vst_checklist_vistoria(v."ID_VISTORIA") k where v."ID_RECORRENCIA" = :ri and v."TP_STATUS" = 'AGENDADA'), 'cada vistoria gerada leva a observação do item');
 select "SE".vst_salvar_recorrencia(:ri, :ua, 'MANUTENCAO', null, 'INTERVALO', 10, null, null, :'hoje'::date, null, true, 'Tudo', null) as _ \gset
 select teste.ok((select bool_and(c = 2) from (select (select count(*) from "SE".vst_checklist_vistoria(v."ID_VISTORIA")) c from "SE"."VST_VISTORIA" v where v."ID_RECORRENCIA" = :ri and v."TP_STATUS" = 'AGENDADA') q),
                 'sem itens: volta ao checklist completo');

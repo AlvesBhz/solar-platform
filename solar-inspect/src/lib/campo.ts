@@ -212,7 +212,7 @@ export async function carregarChecklist(u: Unidade, r: Rascunho | null): Promise
     for (const l of (data ?? []) as any[]) {
       let a = ambs.find((x) => x.id === String(l.id_ambiente));
       if (!a) ambs.push((a = { id: String(l.id_ambiente), nome: l.nm_ambiente, icon: ICONE(l.nm_ambiente), ref: /^https:\/\//.test(l.ds_foto_referencia ?? '') ? l.ds_foto_referencia : undefined, itens: [] }));
-      a.itens.push({ id: String(l.id_item), nome: l.nm_item, critico: l.sg_critico, foto: l.sg_foto_obrigatoria, orientacao: l.ds_orientacao ?? undefined, qtde: l.qtde_esperada ?? undefined });
+      a.itens.push({ id: String(l.id_item), nome: l.nm_item, critico: l.sg_critico, foto: l.sg_foto_obrigatoria, orientacao: l.ds_orientacao ?? undefined, qtde: l.qtde_esperada ?? undefined, pedido: l.ds_observacao_gestao ?? undefined });
     }
     gravarCache(chave, ambs);
     return ambs;

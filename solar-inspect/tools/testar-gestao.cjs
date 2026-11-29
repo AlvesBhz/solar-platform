@@ -309,8 +309,10 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     ok(await f.getByRole('button', { name: 'Agendar', exact: true }).isDisabled() && await ver(page, 'Marque pelo menos um item'), 'sem nenhum item não agenda');
     await f.getByRole('checkbox', { name: /^Chuveiro/ }).check();
     ok(await ver(page, '1 de 3'), 'conta os itens escolhidos');
+    await f.getByRole('button', { name: 'Observação do item Chuveiro' }).click();
+    await f.getByLabel('Observação para Chuveiro').fill('Trocar a resistência');
     await f.getByRole('button', { name: 'Agendar', exact: true }).click();
-    ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_usuario === 'u-beto' && cen.rpc.vst_agendar_vistoria[0].p_ds_instrucao === 'Trocar a resistência do chuveiro' && JSON.stringify(cen.rpc.vst_agendar_vistoria[0].p_itens) === '[101]'), 'responsável, o que deve ser feito e os itens escolhidos vão ao banco');
+    ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_usuario === 'u-beto' && cen.rpc.vst_agendar_vistoria[0].p_ds_instrucao === 'Trocar a resistência do chuveiro' && JSON.stringify(cen.rpc.vst_agendar_vistoria[0].p_itens) === JSON.stringify([{ id_item: 101, ds_observacao: 'Trocar a resistência' }])), 'responsável, o que deve ser feito, os itens escolhidos e a observação do item vão ao banco');
     ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_unidade === 8 && cen.rpc.vst_agendar_vistoria[0].p_cd_tipo_vistoria === 'MANUTENCAO' && cen.rpc.vst_agendar_vistoria[0].p_dt_agendada === HOJE),
       'agenda vistoria avulsa: chalé, tipo e dia vão ao banco');
     ok(await ver(page, 'Vistoria agendada para', { exact: false }), 'confirma o agendamento');
