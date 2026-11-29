@@ -162,7 +162,7 @@ export async function listarTipos(unidadeId: string): Promise<TipoVistoria[]> {
     }
     gravarCache('tipos.' + unidadeId, tipos);
     // deixa os checklists no aparelho: a vistoria pode começar sem internet
-    for (const t of tipos) if (t.itens > 0) carregarChecklist({ id: unidadeId } as Unidade, { idTipo: t.idTipo } as Rascunho).catch(() => undefined);
+    for (const t of tipos) if (t.itens > 0) carregarChecklist({ id: unidadeId } as Unidade, { idTipo: t.idTipo, id: t.idVistoria } as Rascunho).catch(() => undefined);
     return tipos;
   } catch (e) {
     const c = lerCache<TipoVistoria[]>('tipos.' + unidadeId);
@@ -202,9 +202,11 @@ const ICONE = (nome: string) => {
 export async function carregarChecklist(u: Unidade, r: Rascunho | null): Promise<Ambiente[]> {
   if (!REAL) return mc.checklistDa(u);
   if (!r?.idTipo) return [];
-  const chave = `checklist.${u.id}.${r.idTipo}`;
+  const daVistoria = !!r.id && !r.avulsa;          // agendada: a gestão pode ter escolhido só alguns itens
+  const chave = daVistoria ? `checklist.v.${r.id}` : `checklist.${u.id}.${r.idTipo}`;
   try {
-    const { data, error } = await db().rpc('vst_checklist', { p_id_unidade: Number(u.id), p_id_tipo_vistoria: r.idTipo });
+    let { data, error } = daVistoria ? await db().rpc('vst_checklist_vistoria', { p_id_vistoria: r.id }) : { data: null, error: null as any };
+    if (!daVistoria || (error && !ehRede(error))) ({ data, error } = await db().rpc('vst_checklist', { p_id_unidade: Number(u.id), p_id_tipo_vistoria: r.idTipo }));
     if (error) throw error;
     const ambs: Ambiente[] = [];
     for (const l of (data ?? []) as any[]) {
