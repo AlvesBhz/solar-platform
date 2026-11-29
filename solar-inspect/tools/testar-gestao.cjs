@@ -30,8 +30,8 @@ function servidor(page, cen) {
     if (url.includes('/rest/v1/VST_TIPO_VISTORIA')) return json(200, [
       { ID_TIPO_VISTORIA: 5, CD_TIPO_VISTORIA: 'MANUTENCAO', NM_TIPO_VISTORIA: 'Manutenção', TP_COMPORTAMENTO: 'ROTINA', TP_PERIODICIDADE: null, SG_EXIGE_ENTRADA: false, SG_EXIGE_ASSINATURA: false, SG_ATIVO: true, DS_PERFIS: ['MANUTENCAO'] },
       { ID_TIPO_VISTORIA: 4, CD_TIPO_VISTORIA: 'ROTINA', NM_TIPO_VISTORIA: 'Rotina', TP_COMPORTAMENTO: 'ROTINA', TP_PERIODICIDADE: null, SG_EXIGE_ENTRADA: false, SG_EXIGE_ASSINATURA: false, SG_ATIVO: true, DS_PERFIS: ['ASSESSOR'] }]);
-    if (url.includes('/rest/v1/VST_USUARIO_PROPRIEDADE')) return json(200, [{ ID_USUARIO: 'u-ana', ID_PROPRIEDADE: 1 }], { 'content-range': '*/1' });
-    if (url.includes('/rest/v1/VST_USUARIO') && url.includes('CD_LOGIN')) return json(200, [{ ID_USUARIO: 'u-ana', NM_USUARIO: 'Ana', CD_LOGIN: 'ana', CD_CPF: null, TP_PERFIL: 'ASSESSOR', SG_ATIVO: true }]);
+    if (url.includes('/rest/v1/VST_USUARIO_PROPRIEDADE')) return json(200, [{ ID_USUARIO: 'u-ana', ID_PROPRIEDADE: 1 }, { ID_USUARIO: 'u-beto', ID_PROPRIEDADE: 1 }], { 'content-range': '*/2' });
+    if (url.includes('/rest/v1/VST_USUARIO') && url.includes('CD_LOGIN')) return json(200, [{ ID_USUARIO: 'u-ana', NM_USUARIO: 'Ana', CD_LOGIN: 'ana', CD_CPF: null, TP_PERFIL: 'ASSESSOR', SG_ATIVO: true }, { ID_USUARIO: 'u-beto', NM_USUARIO: 'Beto', CD_LOGIN: 'beto', CD_CPF: null, TP_PERFIL: 'MANUTENCAO', SG_ATIVO: true }]);
     if (url.includes('/rest/v1/VST_USUARIO')) return um({ NM_USUARIO: 'Gestor', TP_PERFIL: cen.perfil ?? 'GESTOR', SG_ATIVO: true, DT_ACEITE_LGPD: null, SG_TROCAR_SENHA: false });
     const rpc = url.match(/\/rest\/v1\/rpc\/(\w+)/)?.[1];
     if (rpc) {
@@ -292,7 +292,13 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     const f = page.locator('[data-form="avulsa"]');
     await f.getByRole('button', { name: /^Chalé/ }).click(); await page.getByRole('option', { name: 'Casa da Serra' }).click();
     await f.getByRole('button', { name: /Tipo de vistoria/ }).click(); await page.getByRole('option', { name: 'Manutenção' }).click();
+    ok(await f.getByRole('button', { name: 'Agendar', exact: true }).isDisabled(), 'sem responsável escolhido não agenda');
+    await f.getByRole('button', { name: /^Responsável/ }).click();
+    const nomes = await page.getByRole('option').allInnerTexts();
+    ok(nomes.some((n) => n.includes('Beto')) && !nomes.some((n) => n.includes('Ana')), 'manutenção: lista só quem faz manutenção (Beto), não a assessora');
+    await page.getByRole('option', { name: /Beto/ }).click();
     await f.getByRole('button', { name: 'Agendar', exact: true }).click();
+    ok(await esperar(() => cen.rpc.vst_criar_vistoria?.[0]?.p_id_usuario === 'u-beto'), 'responsável escolhido vai ao banco');
     ok(await esperar(() => cen.rpc.vst_criar_vistoria?.[0]?.p_id_unidade === 8 && cen.rpc.vst_criar_vistoria[0].p_cd_tipo_vistoria === 'MANUTENCAO' && cen.rpc.vst_criar_vistoria[0].p_dt_agendada === HOJE),
       'agenda vistoria avulsa: chalé, tipo e dia vão ao banco');
     ok(await ver(page, 'Vistoria agendada para', { exact: false }), 'confirma o agendamento');
@@ -302,14 +308,17 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     await r.getByRole('button', { name: /^Chalé/ }).click(); await page.getByRole('option', { name: 'Casa do Mirante' }).click();
     await r.getByRole('button', { name: /Tipo de vistoria/ }).click(); await page.getByRole('option', { name: 'Rotina' }).click();
     await r.getByLabel('quinta (Dias da semana)').check({ force: true });
+    await r.getByRole('button', { name: /^Responsável/ }).click(); await page.getByRole('option', { name: /Ana/ }).click();
     await r.getByRole('button', { name: 'Salvar' }).click();
-    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA'; }),
+    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA' && x.p_id_usuario === 'u-ana'; }),
       'cria recorrência semanal (segunda e quinta)');
     // editar e pausar
     await page.getByRole('button', { name: /Editar recorrência Manutenção/ }).click();
+    ok(await ver(page, 'Sem responsável'), 'recorrência antiga sem responsável aparece em destaque');
+    await page.locator('[data-form="recorrencia"]').getByRole('button', { name: /^Responsável/ }).click(); await page.getByRole('option', { name: /Beto/ }).click();
     await page.locator('[data-form="recorrencia"]').getByLabel(/Ativa/).uncheck();
     await page.locator('[data-form="recorrencia"]').getByRole('button', { name: 'Salvar' }).click();
-    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[1]; return x && x.p_id_recorrencia === 9 && x.p_sg_ativa === false && x.p_no_dia_mes === 10; }), 'edita e pausa a recorrência existente');
+    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[1]; return x && x.p_id_recorrencia === 9 && x.p_sg_ativa === false && x.p_no_dia_mes === 10 && x.p_id_usuario === 'u-beto'; }), 'edita e pausa a recorrência existente');
     // cancelar uma ocorrência
     page.once('dialog', (dl) => dl.accept());
     await page.getByRole('button', { name: /Cancelar Manutenção · Casa do Mirante/ }).click();

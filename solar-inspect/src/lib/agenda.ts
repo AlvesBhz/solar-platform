@@ -50,6 +50,7 @@ export async function listarAgenda(de: string, ate: string, unidadeId?: string):
 /** Vistoria avulsa (manual): chalé, tipo, dia e, se quiser, quem vai fazer. */
 export async function agendar(a: { unidadeId: string; tipoCodigo: string; data: string; responsavelId: string | null }, nomes: { unidade: string; tipo: string; responsavel?: string }): Promise<Resultado> {
   if (!a.unidadeId || !a.tipoCodigo || !a.data) return { ok: false, erro: 'Escolha o chalé, o tipo e o dia.' };
+  if (!a.responsavelId) return { ok: false, erro: 'Escolha quem vai fazer a vistoria.' };
   if (a.data < hoje()) return { ok: false, erro: 'O dia não pode estar no passado.' };
   if (!REAL) {
     demo.itens.push({ id: crypto.randomUUID(), unidadeId: a.unidadeId, unidade: nomes.unidade, tipoCodigo: a.tipoCodigo, tipo: nomes.tipo, data: a.data, status: 'agendada',
@@ -87,6 +88,7 @@ export async function reporAgenda(): Promise<void> {
 
 export function validarRecorrencia(r: Recorrencia): string | null {
   if (!r.unidadeId || !r.tipoCodigo) return 'Escolha o chalé e o tipo de vistoria.';
+  if (!r.responsavelId) return 'Escolha quem vai fazer a vistoria.';
   if (!r.inicio) return 'Informe a data de início.';
   if (r.fim && r.fim < r.inicio) return 'A data de fim precisa ser depois do início.';
   if (r.repeticao === 'SEMANAL' && !r.dias.length) return 'Marque pelo menos um dia da semana.';
