@@ -10,11 +10,11 @@ export type Resultado = { ok: true } | { ok: false; erro: string };
 export type Repeticao = 'DIARIA' | 'SEMANAL' | 'INTERVALO' | 'MENSAL';
 export type ItemAgenda = {
   id: string; unidadeId: string; unidade: string; tipoCodigo: string; tipo: string; data: string; status: 'agendada' | 'em_andamento' | 'concluida' | 'cancelada';
-  responsavelId?: string; responsavel?: string; reserva?: string;
+  responsavelId?: string; responsavel?: string; reserva?: string; instrucao?: string;
 };
 export type Recorrencia = {
   id?: number; unidadeId: string; unidade?: string; tipoCodigo: string; tipo?: string; responsavelId: string | null; responsavel?: string;
-  repeticao: Repeticao; intervalo: number; dias: number[]; diaMes: number | null; inicio: string; fim: string | null; ativa: boolean; obs: string; proxima?: string | null;
+  repeticao: Repeticao; intervalo: number; dias: number[]; diaMes: number | null; inicio: string; fim: string | null; ativa: boolean; instrucao: string; proxima?: string | null;
 };
 
 const ERROS: Record<string, string> = {
@@ -24,6 +24,7 @@ const ERROS: Record<string, string> = {
   tipo_inexistente: 'Tipo de vistoria inexistente ou desativado.',
   recorrencia_invalida: 'Confira a repetição: dias da semana, intervalo (1 a 365), dia do mês (1 a 31) e datas.',
   recorrencia_inexistente: 'Esta recorrência não existe mais.',
+  instrucao_longa: 'O que deve ser feito: no máximo 1000 caracteres.',
   vistoria_nao_agendada: 'Esta vistoria já começou ou foi encerrada.',
 };
 const erro = (e: unknown) => { const m = String((e as { message?: string })?.message ?? e); const k = Object.keys(ERROS).find((c) => m.includes(c)); return k ? ERROS[k] : mensagemErro(e); };
@@ -37,26 +38,41 @@ const faltaFuncao = (e: { code?: string; message?: string }) => e.code === 'PGRS
 const demo: { itens: ItemAgenda[]; recs: Recorrencia[] } = { itens: [], recs: [] };
 
 /** Vistorias com data entre `de` e `ate` (inclusive), das unidades que a pessoa alcança. */
-export async function listarAgenda(de: string, ate: string, unidadeId?: string): Promise<ItemAgenda[]> {
+export async function listarAgenda(de: string, ate: string, unidadeId?: string, comInstrucao = true): Promise<ItemAgenda[]> {
   if (!REAL) return demo.itens.filter((i) => i.data >= de && i.data <= ate && (!unidadeId || i.unidadeId === unidadeId));
   const { data, error } = await db().rpc('vst_agenda', { p_dt_ini: de, p_dt_fim: somar(ate, 1), p_id_unidade: unidadeId ? Number(unidadeId) : null });
   if (error) throw error;
-  return (data ?? []).map((v: any): ItemAgenda => ({
+  const ids = (data ?? []).filter((v: any) => v.tp_status === 'AGENDADA' || v.tp_status === 'EM_ANDAMENTO').map((v: any) => v.id_vistoria);
+  const inst = comInstrucao ? await instrucoes(ids) : new Map<string, string>();
+  return (data ?? []).map((v: any): ItemAgenda => ({ instrucao: inst.get(v.id_vistoria),
     id: v.id_vistoria, unidadeId: String(v.id_unidade), unidade: v.nm_unidade, tipoCodigo: v.cd_tipo_vistoria, tipo: v.nm_tipo_vistoria, data: v.dt_agendada,
     status: String(v.tp_status).toLowerCase() as ItemAgenda['status'], responsavelId: v.id_usuario ?? undefined, responsavel: v.nm_usuario ?? undefined, reserva: v.cd_reserva ?? undefined,
   }));
 }
 
+/** O que deve ser feito em cada vistoria (coluna da agenda recorrente; banco antigo: nada). */
+export async function instrucoes(ids: string[]): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  if (!REAL || !ids.length) return m;
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await db().from('VST_VISTORIA').select('ID_VISTORIA, DS_INSTRUCAO').in('ID_VISTORIA', ids.slice(i, i + 100)).not('DS_INSTRUCAO', 'is', null);
+    if (error) return m;
+    for (const r of data ?? []) m.set(r.ID_VISTORIA, r.DS_INSTRUCAO);
+  }
+  return m;
+}
+
 /** Vistoria avulsa (manual): chalé, tipo, dia e, se quiser, quem vai fazer. */
-export async function agendar(a: { unidadeId: string; tipoCodigo: string; data: string; responsavelId: string | null }, nomes: { unidade: string; tipo: string; responsavel?: string }): Promise<Resultado> {
+export async function agendar(a: { unidadeId: string; tipoCodigo: string; data: string; responsavelId: string | null; instrucao?: string }, nomes: { unidade: string; tipo: string; responsavel?: string }): Promise<Resultado> {
   if (!a.unidadeId || !a.tipoCodigo || !a.data) return { ok: false, erro: 'Escolha o chalé, o tipo e o dia.' };
   if (!a.responsavelId) return { ok: false, erro: 'Escolha quem vai fazer a vistoria.' };
   if (a.data < hoje()) return { ok: false, erro: 'O dia não pode estar no passado.' };
   if (!REAL) {
     demo.itens.push({ id: crypto.randomUUID(), unidadeId: a.unidadeId, unidade: nomes.unidade, tipoCodigo: a.tipoCodigo, tipo: nomes.tipo, data: a.data, status: 'agendada',
-      responsavelId: a.responsavelId ?? undefined, responsavel: nomes.responsavel });
+      responsavelId: a.responsavelId ?? undefined, responsavel: nomes.responsavel, instrucao: a.instrucao?.trim() || undefined });
     return { ok: true };
   }
+  if (a.instrucao?.trim()) return rpc('vst_agendar_vistoria', { p_id_unidade: Number(a.unidadeId), p_cd_tipo_vistoria: a.tipoCodigo, p_dt_agendada: a.data, p_id_usuario: a.responsavelId, p_ds_instrucao: a.instrucao.trim() });
   return rpc('vst_criar_vistoria', { p_id_unidade: Number(a.unidadeId), p_cd_tipo_vistoria: a.tipoCodigo, p_dt_agendada: a.data, p_id_usuario: a.responsavelId });
 }
 
@@ -74,7 +90,7 @@ export async function listarRecorrencias(): Promise<Recorrencia[] | null> {
   return (data ?? []).map((r: any): Recorrencia => ({
     id: Number(r.id_recorrencia), unidadeId: String(r.id_unidade), unidade: r.nm_unidade, tipoCodigo: r.cd_tipo_vistoria, tipo: r.nm_tipo_vistoria,
     responsavelId: r.id_usuario ?? null, responsavel: r.nm_usuario ?? undefined, repeticao: r.tp_repeticao, intervalo: Number(r.qtde_intervalo ?? 1),
-    dias: (r.no_dias_semana ?? []).map(Number), diaMes: r.no_dia_mes ?? null, inicio: r.dt_inicio, fim: r.dt_fim ?? null, ativa: !!r.sg_ativa, obs: r.ds_observacao ?? '', proxima: r.dt_proxima ?? null,
+    dias: (r.no_dias_semana ?? []).map(Number), diaMes: r.no_dia_mes ?? null, inicio: r.dt_inicio, fim: r.dt_fim ?? null, ativa: !!r.sg_ativa, instrucao: r.ds_instrucao ?? '', proxima: r.dt_proxima ?? null,
   }));
 }
 
@@ -94,7 +110,8 @@ export function validarRecorrencia(r: Recorrencia): string | null {
   if (r.repeticao === 'SEMANAL' && !r.dias.length) return 'Marque pelo menos um dia da semana.';
   if (r.repeticao === 'INTERVALO' && !(r.intervalo >= 1 && r.intervalo <= 365)) return 'O intervalo vai de 1 a 365 dias.';
   if (r.repeticao === 'MENSAL' && !(r.diaMes && r.diaMes >= 1 && r.diaMes <= 31)) return 'O dia do mês vai de 1 a 31.';
-  if (r.obs.length > 200) return 'A observação tem no máximo 200 caracteres.';
+  if (r.instrucao.trim().length < 3) return 'Escreva o que deve ser feito.';
+  if (r.instrucao.length > 1000) return 'O que deve ser feito: no máximo 1000 caracteres.';
   return null;
 }
 
@@ -110,7 +127,7 @@ export async function salvarRecorrencia(r: Recorrencia): Promise<Resultado> {
   return rpc('vst_salvar_recorrencia', {
     p_id_recorrencia: r.id ?? null, p_id_unidade: Number(r.unidadeId), p_cd_tipo_vistoria: r.tipoCodigo, p_id_usuario: r.responsavelId,
     p_tp_repeticao: r.repeticao, p_qtde_intervalo: r.repeticao === 'INTERVALO' ? r.intervalo : 1, p_no_dias_semana: r.repeticao === 'SEMANAL' ? [...new Set(r.dias)].sort() : null,
-    p_no_dia_mes: r.repeticao === 'MENSAL' ? r.diaMes : null, p_dt_inicio: r.inicio, p_dt_fim: r.fim || null, p_sg_ativa: r.ativa, p_ds_observacao: r.obs.trim() || null,
+    p_no_dia_mes: r.repeticao === 'MENSAL' ? r.diaMes : null, p_dt_inicio: r.inicio, p_dt_fim: r.fim || null, p_sg_ativa: r.ativa, p_ds_instrucao: r.instrucao.trim() || null,
   });
 }
 

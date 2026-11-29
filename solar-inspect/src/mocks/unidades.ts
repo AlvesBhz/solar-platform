@@ -37,6 +37,7 @@ export type TipoVistoria = {
   idVistoria?: string;      // vistoria a retomar (agendada pelo site ou minha em andamento)
   statusVistoria?: string;
   dtAgendada?: string;
+  instrucao?: string;       // o que a gestão pediu para fazer (agenda)
 };
 
 const UNIDADES: Unidade[] = [

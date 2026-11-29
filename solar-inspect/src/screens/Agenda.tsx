@@ -16,7 +16,7 @@ const REPETICOES: { valor: Repeticao; label: string }[] = [
   { valor: 'SEMANAL', label: 'Dias da semana' }, { valor: 'INTERVALO', label: 'A cada N dias' }, { valor: 'MENSAL', label: 'Todo mês' }, { valor: 'DIARIA', label: 'Todo dia' },
 ];
 const diaLongo = (s: string) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
-const novaRec = (unidadeId = ''): Recorrencia => ({ unidadeId, tipoCodigo: '', responsavelId: null, repeticao: 'SEMANAL', intervalo: 7, dias: [1], diaMes: 1, inicio: hoje(), fim: null, ativa: true, obs: '' });
+const novaRec = (unidadeId = ''): Recorrencia => ({ unidadeId, tipoCodigo: '', responsavelId: null, repeticao: 'SEMANAL', intervalo: 7, dias: [1], diaMes: 1, inicio: hoje(), fim: null, ativa: true, instrucao: '' });
 
 /** Quem pode receber a vistoria: ativo, atende o chalé e faz esse tipo (o banco confere de novo). */
 function equipeDo(equipe: Usuario[], u: UnidadeCampo | undefined, t: Tipo | undefined, us: UnidadeCampo[]) {
@@ -35,7 +35,7 @@ export function T45Agenda() {
   const [form, setForm] = useState<null | 'avulsa' | 'rec'>(null);
   const [aviso, setAviso] = useState<{ t: string; erro?: boolean } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [av, setAv] = useState({ unidadeId: '', tipoCodigo: '', data: hoje(), responsavelId: '' });
+  const [av, setAv] = useState({ unidadeId: '', tipoCodigo: '', data: hoje(), responsavelId: '', instrucao: '' });
   const [rec, setRec] = useState<Recorrencia>(novaRec());
   const formRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +71,7 @@ export function T45Agenda() {
     if (fechar) setForm(null);
     carregar();
   }
-  const abrirAvulsa = () => { setAv({ unidadeId: filtro, tipoCodigo: '', data: hoje(), responsavelId: '' }); setForm('avulsa'); };
+  const abrirAvulsa = () => { setAv({ unidadeId: filtro, tipoCodigo: '', data: hoje(), responsavelId: '', instrucao: '' }); setForm('avulsa'); };
   const abrirRec = (r?: Recorrencia) => { setRec(r ? { ...r } : novaRec(filtro)); setForm('rec'); };
   const campoResp = ({ unidadeId, tipo, valor, onChange }: { unidadeId: string; tipo: string; valor: string; onChange: (v: string) => void }) => {
     const op = opResp(unidadeId, tipo), pronto = !!unidadeId && !!tipo;
@@ -83,6 +83,14 @@ export function T45Agenda() {
       </div>
     );
   };
+  const campoInstrucao = (valor: string, onChange: (v: string) => void) => (
+    <label className="ui-rotulo">O que deve ser feito
+      <textarea rows={3} maxLength={1000} className="ui-campo min-h-[5.5rem] py-2.5 leading-snug" value={valor} onChange={(e) => onChange(e.target.value)}
+        placeholder="Ex.: limpar o filtro do ar-condicionado, testar o disjuntor do chuveiro e conferir vazamentos na pia." />
+      <span className="ui-ajuda">O responsável vê este texto antes de começar a vistoria.{valor.length > 800 ? ` ${1000 - valor.length} caracteres restantes.` : ''}</span>
+    </label>
+  );
+  const comInstrucao = d?.recs !== null;          // banco já com a agenda recorrente
   const nome = (l: { valor: string; label: string }[], v: string) => l.find((o) => o.valor === v)?.label ?? '';
 
   return (
@@ -114,10 +122,11 @@ export function T45Agenda() {
                 {campoResp({ unidadeId: av.unidadeId, tipo: av.tipoCodigo, valor: av.responsavelId, onChange: (v) => setAv({ ...av, responsavelId: v }) })}
                 <label className="ui-rotulo">Dia<input type="date" className="ui-campo" min={hoje()} value={av.data} onChange={(e) => setAv({ ...av, data: e.target.value })} /></label>
               </div>
+              {comInstrucao && campoInstrucao(av.instrucao, (v) => setAv({ ...av, instrucao: v }))}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" className={`${btnSecondary} sm:w-auto`} onClick={() => setForm(null)}>Cancelar</button>
-                <button type="button" className={`${btnPrimary} sm:w-auto`} disabled={ocupado || !av.unidadeId || !av.tipoCodigo || !av.responsavelId || !av.data}
-                  onClick={() => fazer(() => agendar({ ...av, responsavelId: av.responsavelId || null },
+                <button type="button" className={`${btnPrimary} sm:w-auto`} disabled={ocupado || !av.unidadeId || !av.tipoCodigo || !av.responsavelId || !av.data || (comInstrucao && av.instrucao.trim().length < 3)}
+                  onClick={() => fazer(() => agendar({ ...av, responsavelId: av.responsavelId || null, instrucao: comInstrucao ? av.instrucao : undefined },
                     { unidade: nome(opUnidades, av.unidadeId), tipo: nome(opTipos, av.tipoCodigo), responsavel: av.responsavelId ? nome(opResp(av.unidadeId, av.tipoCodigo), av.responsavelId).split(' · ')[0] : undefined }),
                     `Vistoria agendada para ${diaLongo(av.data)}.`)}>Agendar</button>
               </div>
@@ -133,6 +142,7 @@ export function T45Agenda() {
                 <div className="ui-rotulo">Tipo de vistoria<Seletor rotulo="Tipo de vistoria" valor={rec.tipoCodigo} onChange={(v) => setRec({ ...rec, tipoCodigo: v, responsavelId: null })} opcoes={opTipos} /></div>
                 {campoResp({ unidadeId: rec.unidadeId, tipo: rec.tipoCodigo, valor: rec.responsavelId ?? '', onChange: (v) => setRec({ ...rec, responsavelId: v || null }) })}
               </div>
+              {campoInstrucao(rec.instrucao, (v) => setRec({ ...rec, instrucao: v }))}
               <Chips rotulo="Repetição" valor={rec.repeticao} onChange={(v) => setRec({ ...rec, repeticao: v })} opcoes={REPETICOES} />
               {rec.repeticao === 'SEMANAL' && (
                 <Dias rotulo="Dias da semana" marcados={rec.dias} onTrocar={(iso) => setRec({ ...rec, dias: rec.dias.includes(iso) ? rec.dias.filter((x) => x !== iso) : [...rec.dias, iso] })} />
@@ -151,14 +161,11 @@ export function T45Agenda() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="ui-rotulo">Data início<input type="date" className="ui-campo" value={rec.inicio} onChange={(e) => setRec({ ...rec, inicio: e.target.value })} /></label>
                 <label className="ui-rotulo">Data fim <span className="ui-ajuda">(opcional)</span><input type="date" className="ui-campo" min={rec.inicio} value={rec.fim ?? ''} onChange={(e) => setRec({ ...rec, fim: e.target.value || null })} /></label>
-                <label className="ui-rotulo">Observação <span className="ui-ajuda">(vai em cada vistoria)</span>
-                  <input className="ui-campo" maxLength={200} value={rec.obs} onChange={(e) => setRec({ ...rec, obs: e.target.value })} placeholder="Ex.: limpar filtro do ar-condicionado" />
-                </label>
               </div>
               {rec.id && <label className="ui-marcar"><input type="checkbox" className="ui-caixa" checked={rec.ativa} onChange={(e) => setRec({ ...rec, ativa: e.target.checked })} /> Ativa (desmarque para pausar)</label>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" className={`${btnSecondary} sm:w-auto`} onClick={() => setForm(null)}>Cancelar</button>
-                <button type="button" className={`${btnPrimary} sm:w-auto`} disabled={ocupado || !rec.responsavelId} onClick={() => fazer(() => salvarRecorrencia(rec), rec.id ? 'Recorrência salva; agenda refeita.' : 'Recorrência criada; vistorias dos próximos 30 dias agendadas.')}>Salvar</button>
+                <button type="button" className={`${btnPrimary} sm:w-auto`} disabled={ocupado || !rec.responsavelId || rec.instrucao.trim().length < 3} onClick={() => fazer(() => salvarRecorrencia(rec), rec.id ? 'Recorrência salva; agenda refeita.' : 'Recorrência criada; vistorias dos próximos 30 dias agendadas.')}>Salvar</button>
               </div>
             </div>
           )}
@@ -196,8 +203,9 @@ export function T45Agenda() {
                         <p className="text-[0.875rem] font-medium text-fg-1">{r.tipo} · {r.unidade}</p>
                         <p className="text-[0.8125rem] text-fg-2">{descreverRepeticao(r)}{r.fim ? ` até ${diaLongo(r.fim)}` : ''}</p>
                         <p className="text-[0.75rem] text-fg-3 [overflow-wrap:anywhere]">
-                          {r.ativa ? (r.proxima ? `Próxima: ${diaLongo(r.proxima)}` : 'Sem próxima data') : 'Pausada'} · {r.responsavel ?? <span className="text-warning">Sem responsável</span>}{r.obs ? ` · ${r.obs}` : ''}
+                          {r.ativa ? (r.proxima ? `Próxima: ${diaLongo(r.proxima)}` : 'Sem próxima data') : 'Pausada'} · {r.responsavel ?? <span className="text-warning">Sem responsável</span>}
                         </p>
+                        {r.instrucao && <p className="mt-1 whitespace-pre-line rounded-md bg-cream px-3 py-2 text-[0.8125rem] text-fg-1 [overflow-wrap:anywhere]">{r.instrucao}</p>}
                       </div>
                       <button type="button" className="-m-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-cream" aria-label={`Editar recorrência ${r.tipo} · ${r.unidade}`} title="Editar" onClick={() => abrirRec(r)}>
                         <Icon icon="solar:pen-linear" width={18} aria-hidden="true" />
@@ -223,6 +231,7 @@ function Linha({ i, atrasada, ocupado, onCancelar }: { i: ItemAgenda; atrasada?:
           {atrasada ? <span className="font-medium text-error">{diaLongo(i.data)} · </span> : null}
           {i.status === 'em_andamento' ? 'Em andamento · ' : ''}{i.responsavel ?? <span className="text-warning">Sem responsável</span>}{i.reserva ? ` · reserva ${i.reserva}` : ''}
         </p>
+        {i.instrucao && <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-[0.75rem] text-fg-2 [overflow-wrap:anywhere]" title={i.instrucao}>{i.instrucao}</p>}
       </div>
       {i.status === 'agendada' && (
         <button type="button" disabled={ocupado} className="-m-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-3 hover:bg-cream hover:text-error disabled:opacity-40"

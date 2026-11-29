@@ -17,7 +17,7 @@ create table if not exists "VST_RECORRENCIA" (
   "DT_INICIO"        date not null,
   "DT_FIM"           date,
   "SG_ATIVA"         boolean not null default true,
-  "DS_OBSERVACAO"    text,
+  "DS_INSTRUCAO"     text,                                  -- o que deve ser feito (vai em cada vistoria gerada)
   "DT_CRIACAO"       timestamptz not null default now(),
   "DT_ATUALIZACAO"   timestamptz not null default now(),
   constraint "PK_VST_RECORRENCIA" primary key ("ID_RECORRENCIA"),
@@ -29,7 +29,7 @@ create table if not exists "VST_RECORRENCIA" (
   constraint "CK_VST_RECORRENCIA_SEMANA" check ("TP_REPETICAO" <> 'SEMANAL' or (cardinality("NO_DIAS_SEMANA") between 1 and 7 and "NO_DIAS_SEMANA" <@ '{1,2,3,4,5,6,7}'::smallint[])),
   constraint "CK_VST_RECORRENCIA_MES" check ("TP_REPETICAO" <> 'MENSAL' or "NO_DIA_MES" between 1 and 31),
   constraint "CK_VST_RECORRENCIA_PERIODO" check ("DT_FIM" is null or "DT_FIM" >= "DT_INICIO"),
-  constraint "CK_VST_RECORRENCIA_OBS" check ("DS_OBSERVACAO" is null or length("DS_OBSERVACAO") <= 200)
+  constraint "CK_VST_RECORRENCIA_INSTRUCAO" check ("DS_INSTRUCAO" is null or length("DS_INSTRUCAO") <= 1000)
 );
 create index if not exists "IX_VST_RECORRENCIA_ID_UNIDADE" on "VST_RECORRENCIA" ("ID_UNIDADE");
 create index if not exists "IX_VST_RECORRENCIA_ID_TIPO_VISTORIA" on "VST_RECORRENCIA" ("ID_TIPO_VISTORIA");
@@ -43,6 +43,14 @@ do $$ begin
   end if;
 end $$;
 create unique index if not exists "UQ_VST_VISTORIA_RECORRENCIA_DIA" on "VST_VISTORIA" ("ID_RECORRENCIA", "DT_AGENDADA") where "ID_RECORRENCIA" is not null;
+
+-- o que deve ser feito na vistoria (gestão escreve ao agendar; a equipe lê antes de começar)
+alter table "VST_VISTORIA" add column if not exists "DS_INSTRUCAO" text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'CK_VST_VISTORIA_INSTRUCAO') then
+    alter table "SE"."VST_VISTORIA" add constraint "CK_VST_VISTORIA_INSTRUCAO" check ("DS_INSTRUCAO" is null or length("DS_INSTRUCAO") <= 1000);
+  end if;
+end $$;
 
 -- segurança e auditoria como as demais VST_
 alter table "VST_RECORRENCIA" enable row level security;
@@ -78,8 +86,8 @@ begin
   if not exists (select 1 from "VST_TIPO_VISTORIA" where "ID_TIPO_VISTORIA" = r."ID_TIPO_VISTORIA" and "SG_ATIVO") then return 0; end if;
   select (now() at time zone p."DS_FUSO_HORARIO")::date into v_hoje
   from "SIT_UNIDADE" u join "SIT_PROPRIEDADE" p on p."ID_PROPRIEDADE" = u."ID_PROPRIEDADE" where u."ID_UNIDADE" = r."ID_UNIDADE";
-  insert into "VST_VISTORIA" ("ID_UNIDADE", "ID_TIPO_VISTORIA", "ID_USUARIO", "DT_AGENDADA", "ID_RECORRENCIA", "DS_OBSERVACAO")
-  select r."ID_UNIDADE", r."ID_TIPO_VISTORIA", r."ID_USUARIO", d, r."ID_RECORRENCIA", r."DS_OBSERVACAO"
+  insert into "VST_VISTORIA" ("ID_UNIDADE", "ID_TIPO_VISTORIA", "ID_USUARIO", "DT_AGENDADA", "ID_RECORRENCIA", "DS_INSTRUCAO")
+  select r."ID_UNIDADE", r."ID_TIPO_VISTORIA", r."ID_USUARIO", d, r."ID_RECORRENCIA", r."DS_INSTRUCAO"
   from "SE".vst_datas_recorrencia(r, v_hoje, v_hoje + least(greatest(p_dias, 1), 120)) d
   on conflict do nothing;
   get diagnostics n = row_count;
@@ -103,7 +111,7 @@ $$;
 -- inclui (p_id vazio) ou altera uma recorrência; as vistorias futuras ainda não iniciadas são refeitas pela regra nova
 create or replace function vst_salvar_recorrencia(p_id_recorrencia bigint, p_id_unidade bigint, p_cd_tipo_vistoria text, p_id_usuario uuid,
                                                   p_tp_repeticao text, p_qtde_intervalo int, p_no_dias_semana smallint[], p_no_dia_mes int,
-                                                  p_dt_inicio date, p_dt_fim date, p_sg_ativa boolean default true, p_ds_observacao text default null)
+                                                  p_dt_inicio date, p_dt_fim date, p_sg_ativa boolean default true, p_ds_instrucao text default null)
 returns bigint language plpgsql volatile security definer set search_path = "SE", extensions, pg_temp as $$
 declare v_tipo bigint; v_id bigint; v_hoje date; v_ant "VST_RECORRENCIA"%rowtype;
 begin
@@ -126,15 +134,15 @@ begin
   begin
     if p_id_recorrencia is null then
       insert into "VST_RECORRENCIA" ("ID_UNIDADE", "ID_TIPO_VISTORIA", "ID_USUARIO", "TP_REPETICAO", "QTDE_INTERVALO", "NO_DIAS_SEMANA", "NO_DIA_MES",
-                                     "DT_INICIO", "DT_FIM", "SG_ATIVA", "DS_OBSERVACAO")
+                                     "DT_INICIO", "DT_FIM", "SG_ATIVA", "DS_INSTRUCAO")
       values (p_id_unidade, v_tipo, p_id_usuario, p_tp_repeticao, coalesce(p_qtde_intervalo, 1), p_no_dias_semana, p_no_dia_mes,
-              p_dt_inicio, p_dt_fim, coalesce(p_sg_ativa, true), nullif(btrim(coalesce(p_ds_observacao, '')), ''))
+              p_dt_inicio, p_dt_fim, coalesce(p_sg_ativa, true), nullif(btrim(coalesce(p_ds_instrucao, '')), ''))
       returning "ID_RECORRENCIA" into v_id;
     else
       update "VST_RECORRENCIA" set "ID_UNIDADE" = p_id_unidade, "ID_TIPO_VISTORIA" = v_tipo, "ID_USUARIO" = p_id_usuario, "TP_REPETICAO" = p_tp_repeticao,
              "QTDE_INTERVALO" = coalesce(p_qtde_intervalo, 1), "NO_DIAS_SEMANA" = p_no_dias_semana, "NO_DIA_MES" = p_no_dia_mes,
              "DT_INICIO" = p_dt_inicio, "DT_FIM" = p_dt_fim, "SG_ATIVA" = coalesce(p_sg_ativa, true),
-             "DS_OBSERVACAO" = nullif(btrim(coalesce(p_ds_observacao, '')), ''), "DT_ATUALIZACAO" = now()
+             "DS_INSTRUCAO" = nullif(btrim(coalesce(p_ds_instrucao, '')), ''), "DT_ATUALIZACAO" = now()
       where "ID_RECORRENCIA" = p_id_recorrencia returning "ID_RECORRENCIA" into v_id;
       -- regra mudou (ou pausou): as vistorias futuras que ninguém começou são canceladas e geradas de novo
       update "VST_VISTORIA" set "TP_STATUS" = 'CANCELADA', "DT_ATUALIZACAO" = now()
@@ -149,17 +157,30 @@ begin
 end;
 $$;
 
+-- vistoria avulsa da gestão: as mesmas regras de vst_criar_vistoria, mais o que deve ser feito
+create or replace function vst_agendar_vistoria(p_id_unidade bigint, p_cd_tipo_vistoria text, p_dt_agendada date, p_id_usuario uuid, p_ds_instrucao text)
+returns uuid language plpgsql volatile security definer set search_path = "SE", extensions, pg_temp as $$
+declare v_id uuid;
+begin
+  if coalesce("SE".vst_perfil(), '') not in ('GESTOR', 'ADMIN') then raise exception 'perfil_sem_permissao' using errcode = 'P0001'; end if;
+  if length(coalesce(p_ds_instrucao, '')) > 1000 then raise exception 'instrucao_longa' using errcode = 'P0001'; end if;
+  v_id := "SE".vst_criar_vistoria(p_id_unidade, p_cd_tipo_vistoria, p_dt_agendada, null, null, p_id_usuario);
+  update "VST_VISTORIA" set "DS_INSTRUCAO" = nullif(btrim(coalesce(p_ds_instrucao, '')), '') where "ID_VISTORIA" = v_id;
+  return v_id;
+end;
+$$;
+
 -- lista para a tela Agenda (só as unidades que a pessoa gere), com a próxima vistoria agendada
 create or replace function vst_recorrencias()
 returns table (id_recorrencia bigint, id_unidade bigint, nm_unidade text, cd_tipo_vistoria text, nm_tipo_vistoria text, id_usuario uuid, nm_usuario text,
                tp_repeticao text, qtde_intervalo int, no_dias_semana smallint[], no_dia_mes int, dt_inicio date, dt_fim date, sg_ativa boolean,
-               ds_observacao text, dt_proxima date)
+               ds_instrucao text, dt_proxima date)
 language plpgsql stable security definer set search_path = "SE", extensions, pg_temp as $$
 begin
   perform "SE".vst_usuario_atual();
   return query
   select r."ID_RECORRENCIA", r."ID_UNIDADE", u."NM_UNIDADE", t."CD_TIPO_VISTORIA", t."NM_TIPO_VISTORIA", r."ID_USUARIO", us."NM_USUARIO",
-         r."TP_REPETICAO", r."QTDE_INTERVALO"::int, r."NO_DIAS_SEMANA", r."NO_DIA_MES"::int, r."DT_INICIO", r."DT_FIM", r."SG_ATIVA", r."DS_OBSERVACAO",
+         r."TP_REPETICAO", r."QTDE_INTERVALO"::int, r."NO_DIAS_SEMANA", r."NO_DIA_MES"::int, r."DT_INICIO", r."DT_FIM", r."SG_ATIVA", r."DS_INSTRUCAO",
          (select min(v."DT_AGENDADA") from "VST_VISTORIA" v where v."ID_RECORRENCIA" = r."ID_RECORRENCIA" and v."TP_STATUS" = 'AGENDADA')
   from "VST_RECORRENCIA" r
   join "SIT_UNIDADE" u on u."ID_UNIDADE" = r."ID_UNIDADE"
@@ -175,6 +196,8 @@ revoke all on function vst_gerar_recorrencia(bigint, int) from public, anon, aut
 revoke all on function vst_gerar_agenda(int) from public, anon;
 revoke all on function vst_salvar_recorrencia(bigint, bigint, text, uuid, text, int, smallint[], int, date, date, boolean, text) from public, anon;
 revoke all on function vst_recorrencias() from public, anon;
+revoke all on function vst_agendar_vistoria(bigint, text, date, uuid, text) from public, anon;
+grant execute on function vst_agendar_vistoria(bigint, text, date, uuid, text) to authenticated;
 grant execute on function vst_gerar_agenda(int) to authenticated;
 grant execute on function vst_salvar_recorrencia(bigint, bigint, text, uuid, text, int, smallint[], int, date, date, boolean, text) to authenticated;
 grant execute on function vst_recorrencias() to authenticated;
