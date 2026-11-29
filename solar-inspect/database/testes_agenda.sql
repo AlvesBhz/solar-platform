@@ -67,7 +67,7 @@ select teste.erro(format($q$select "SE".vst_salvar_recorrencia(null, %s, 'NAO_EX
 -- criação gera os próximos 30 dias
 select "SE".vst_salvar_recorrencia(null, :ua, 'ROTINA', '00000000-0000-4000-8000-0000000000a1', 'DIARIA', 1, null, null, :'hoje'::date, null, true, 'Ronda diária') as r1 \gset
 select teste.ok((select count(*) = 31 from "SE"."VST_VISTORIA" where "ID_RECORRENCIA" = :r1 and "TP_STATUS" = 'AGENDADA'), 'diária gera hoje + 30 dias (31 vistorias agendadas)');
-select teste.ok((select bool_and("ID_USUARIO" = '00000000-0000-4000-8000-0000000000a1' and "DS_OBSERVACAO" = 'Ronda diária') from "SE"."VST_VISTORIA" where "ID_RECORRENCIA" = :r1), 'vistorias levam o responsável e a observação');
+select teste.ok((select bool_and("ID_USUARIO" = '00000000-0000-4000-8000-0000000000a1' and "DS_INSTRUCAO" = 'Ronda diária') from "SE"."VST_VISTORIA" where "ID_RECORRENCIA" = :r1), 'vistorias levam o responsável e a observação');
 select teste.ok("SE".vst_gerar_agenda() = 0, 'repor de novo não duplica');
 select teste.ok((select count(*) = 1 and bool_and(dt_proxima = :'hoje'::date and nm_tipo_vistoria is not null) from "SE".vst_recorrencias() where id_recorrencia = :r1), 'gestor vê a recorrência com a próxima data');
 select teste.ok((select count(*) >= 31 from "SE".vst_agenda(:'hoje'::date, :'hoje'::date + 30, :ua) where tp_status = 'AGENDADA'), 'vistorias aparecem na agenda');
@@ -95,9 +95,18 @@ select "SE".vst_salvar_recorrencia(:r1, :ua, 'ROTINA', null, 'DIARIA', 1, null, 
 select teste.ok((select count(*) = 5 from "SE"."VST_VISTORIA" where "ID_RECORRENCIA" = :r1 and "TP_STATUS" = 'AGENDADA'), 'com data de fim, para no último dia');
 :dono
 select teste.ok((select count(*) >= 4 from "VST_AUDITORIA" where "NM_TABELA" = 'VST_RECORRENCIA'), 'alterações da recorrência ficam na auditoria');
+-- avulsa com o que deve ser feito
+select "SE".vst_agendar_vistoria(:ua, 'MANUTENCAO', :'hoje'::date + 2, null, '  Trocar a resistência do chuveiro  ') as va \gset
+select teste.ok((select "DS_INSTRUCAO" = 'Trocar a resistência do chuveiro' and "TP_STATUS" = 'AGENDADA' from "SE"."VST_VISTORIA" where "ID_VISTORIA" = :'va'), 'avulsa guarda o que deve ser feito');
+:como_ana
+select teste.ok((select "DS_INSTRUCAO" is not null from "SE"."VST_VISTORIA" where "ID_VISTORIA" = :'va'), 'a equipe lê o que deve ser feito');
+select teste.erro(format($q$select "SE".vst_agendar_vistoria(%s, 'ROTINA', current_date, null, 'x')$q$, :ua), 'perfil_sem_permissao', 'assessor não agenda pela gestão');
+:como_gesto
+select teste.erro(format($q$select "SE".vst_agendar_vistoria(%s, 'MANUTENCAO', current_date, null, 'x')$q$, :ub), 'sem_acesso', 'gestor não agenda em chalé de outra pousada');
+:dono
 -- apagar a recorrência não apaga o histórico de vistorias
 delete from "VST_RECORRENCIA" where "ID_RECORRENCIA" = :r1;
-select teste.ok((select count(*) >= 5 from "VST_VISTORIA" where "ID_UNIDADE" = :ua and "TP_STATUS" = 'AGENDADA' and "ID_RECORRENCIA" is null and "DS_OBSERVACAO" is null), 'vistorias continuam sem o vínculo');
+select teste.ok((select count(*) >= 5 from "VST_VISTORIA" where "ID_UNIDADE" = :ua and "TP_STATUS" = 'AGENDADA' and "ID_RECORRENCIA" is null and "DS_INSTRUCAO" is null), 'vistorias continuam sem o vínculo');
 -- reposição pelo agendador do banco (sem usuário) alcança todas
 reset role; select set_config('request.jwt.claims', '', false);
 insert into "VST_RECORRENCIA" ("ID_UNIDADE", "ID_TIPO_VISTORIA", "TP_REPETICAO", "DT_INICIO")

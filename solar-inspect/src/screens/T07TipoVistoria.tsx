@@ -104,6 +104,12 @@ export default function T07TipoVistoria() {
                       />
                     </span>
                     <span className="text-[0.8125rem] leading-relaxed text-fg-2">{t.descricao}</span>
+                    {t.instrucao && (
+                      <span className="mt-1 flex flex-col gap-0.5 rounded-md border-l-2 border-pine bg-cream px-3 py-2" data-instrucao>
+                        <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-fg-3">O que deve ser feito</span>
+                        <span className="whitespace-pre-line text-[0.8125rem] leading-relaxed text-fg-1 [overflow-wrap:anywhere]">{t.instrucao}</span>
+                      </span>
+                    )}
                     {motivo ? (
                       <span className="mt-1 flex items-start gap-1.5 text-xs text-fg-2">
                         <Icon icon="solar:info-circle-linear" width={16} className="shrink-0" aria-hidden="true" />

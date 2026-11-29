@@ -13,7 +13,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 export async function listarPendencias(): Promise<Pendencia[]> {
   const [us, ocs, vs, ag] = await Promise.all([unidadesGestao(), listarOcorrencias(), listarVistorias({ status: 'sinalizada', de: somar(hoje(), -7) }, 0, 50),
-    listarAgenda(somar(hoje(), -30), somar(hoje(), -1)).catch(() => [])]);
+    listarAgenda(somar(hoje(), -30), somar(hoje(), -1), undefined, false).catch(() => [])]);
   const vencidas = ag.filter((v) => v.status === 'agendada');
   const abertas = ocs.filter(emAberto);
   const semResp = abertas.filter((o) => !o.responsavelId);

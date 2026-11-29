@@ -59,8 +59,9 @@ function servidor(page, cen) {
       }
       if (rpc === 'vst_recorrencias') return cen.semRec ? json(404, { code: 'PGRST202', message: 'Could not find the function SE.vst_recorrencias' })
         : json(200, [{ id_recorrencia: 9, id_unidade: 7, nm_unidade: 'Casa do Mirante', cd_tipo_vistoria: 'MANUTENCAO', nm_tipo_vistoria: 'Manutenção', id_usuario: null, nm_usuario: null,
-          tp_repeticao: 'MENSAL', qtde_intervalo: 1, no_dias_semana: null, no_dia_mes: 10, dt_inicio: HOJE, dt_fim: null, sg_ativa: true, ds_observacao: 'Filtro do ar', dt_proxima: HOJE }]);
+          tp_repeticao: 'MENSAL', qtde_intervalo: 1, no_dias_semana: null, no_dia_mes: 10, dt_inicio: HOJE, dt_fim: null, sg_ativa: true, ds_instrucao: 'Limpar o filtro do ar-condicionado', dt_proxima: HOJE }]);
       if (rpc === 'vst_gerar_agenda') return json(200, 0);
+      if (rpc === 'vst_agendar_vistoria') return json(200, 'b0000000-0000-4000-8000-000000000002');
       if (rpc === 'vst_criar_vistoria') return json(200, 'b0000000-0000-4000-8000-000000000001');
       if (rpc === 'vst_salvar_recorrencia') return json(200, 10);
       if (rpc === 'vst_atualizar_agenda') return json(200, null);
@@ -285,7 +286,7 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     ok(await page.locator('nav a[href="/gestao/agenda"]').count() >= 1, 'Agenda aparece no menu da gestão');
     ok(await ver(page, 'Atrasadas') && await ver(page, 'Limpeza · Casa do Mirante'), 'vistoria agendada vencida aparece em Atrasadas');
     ok(!(await page.locator('main').innerText()).includes('Rotina · Casa do Mirante'), 'concluída não aparece na lista de agendadas');
-    ok(await ver(page, 'Todo dia 10 do mês') && await ver(page, 'Filtro do ar', { exact: false }), 'recorrência com a regra em português e a observação');
+    ok(await ver(page, 'Todo dia 10 do mês') && await ver(page, 'Limpar o filtro do ar-condicionado'), 'recorrência mostra a regra em português e o que deve ser feito');
     ok(cen.rpc.vst_gerar_agenda?.length === 1, 'repõe a agenda recorrente ao abrir');
     // agendar avulsa
     await page.getByRole('button', { name: 'Agendar vistoria' }).click();
@@ -297,9 +298,11 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     const nomes = await page.getByRole('option').allInnerTexts();
     ok(nomes.some((n) => n.includes('Beto')) && !nomes.some((n) => n.includes('Ana')), 'manutenção: lista só quem faz manutenção (Beto), não a assessora');
     await page.getByRole('option', { name: /Beto/ }).click();
+    ok(await f.getByRole('button', { name: 'Agendar', exact: true }).isDisabled(), 'sem dizer o que deve ser feito não agenda');
+    await f.getByLabel('O que deve ser feito').fill('Trocar a resistência do chuveiro');
     await f.getByRole('button', { name: 'Agendar', exact: true }).click();
-    ok(await esperar(() => cen.rpc.vst_criar_vistoria?.[0]?.p_id_usuario === 'u-beto'), 'responsável escolhido vai ao banco');
-    ok(await esperar(() => cen.rpc.vst_criar_vistoria?.[0]?.p_id_unidade === 8 && cen.rpc.vst_criar_vistoria[0].p_cd_tipo_vistoria === 'MANUTENCAO' && cen.rpc.vst_criar_vistoria[0].p_dt_agendada === HOJE),
+    ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_usuario === 'u-beto' && cen.rpc.vst_agendar_vistoria[0].p_ds_instrucao === 'Trocar a resistência do chuveiro'), 'responsável e o que deve ser feito vão ao banco');
+    ok(await esperar(() => cen.rpc.vst_agendar_vistoria?.[0]?.p_id_unidade === 8 && cen.rpc.vst_agendar_vistoria[0].p_cd_tipo_vistoria === 'MANUTENCAO' && cen.rpc.vst_agendar_vistoria[0].p_dt_agendada === HOJE),
       'agenda vistoria avulsa: chalé, tipo e dia vão ao banco');
     ok(await ver(page, 'Vistoria agendada para', { exact: false }), 'confirma o agendamento');
     // recorrência nova: semanal seg e qui
@@ -309,8 +312,9 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     await r.getByRole('button', { name: /Tipo de vistoria/ }).click(); await page.getByRole('option', { name: 'Rotina' }).click();
     await r.getByLabel('quinta (Dias da semana)').check({ force: true });
     await r.getByRole('button', { name: /^Responsável/ }).click(); await page.getByRole('option', { name: /Ana/ }).click();
+    await r.getByLabel('O que deve ser feito').fill('Ronda: luzes, portas e janelas');
     await r.getByRole('button', { name: 'Salvar' }).click();
-    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA' && x.p_id_usuario === 'u-ana'; }),
+    ok(await esperar(() => { const x = cen.rpc.vst_salvar_recorrencia?.[0]; return x && x.p_id_recorrencia === null && x.p_tp_repeticao === 'SEMANAL' && JSON.stringify(x.p_no_dias_semana) === '[1,4]' && x.p_cd_tipo_vistoria === 'ROTINA' && x.p_id_usuario === 'u-ana' && x.p_ds_instrucao === 'Ronda: luzes, portas e janelas'; }),
       'cria recorrência semanal (segunda e quinta)');
     // editar e pausar
     await page.getByRole('button', { name: /Editar recorrência Manutenção/ }).click();
@@ -331,6 +335,8 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     const { ctx, page } = await abrir(browser, { semRec: true }, '/gestao/agenda');
     ok(await ver(page, 'assim que o banco for atualizado', { exact: false }) && await page.getByRole('button', { name: 'Nova recorrência' }).count() === 0,
       'banco sem a agenda recorrente: avulsa funciona, recorrência fica oculta com aviso');
+    await page.getByRole('button', { name: 'Agendar vistoria' }).click();
+    ok(await page.getByLabel('O que deve ser feito').count() === 0, 'banco antigo: avulsa sem o campo (ainda não há onde gravar)');
     await ctx.close();
   });
   await T('t42-agenda', async () => {

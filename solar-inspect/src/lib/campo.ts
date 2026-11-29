@@ -154,6 +154,12 @@ export async function listarTipos(unidadeId: string): Promise<TipoVistoria[]> {
       };
     });
     tipos.sort((a: TipoVistoria, b: TipoVistoria) => posTipo(a.cd ?? '') - posTipo(b.cd ?? ''));
+    // o que a gestão pediu em cada vistoria agendada (banco sem a coluna: segue sem)
+    const ids = tipos.map((t: TipoVistoria) => t.idVistoria).filter(Boolean) as string[];
+    if (ids.length) {
+      const r = await db().from('VST_VISTORIA').select('ID_VISTORIA, DS_INSTRUCAO').in('ID_VISTORIA', ids);
+      if (!r.error) for (const t of tipos) t.instrucao = (r.data ?? []).find((x: any) => x.ID_VISTORIA === t.idVistoria)?.DS_INSTRUCAO ?? undefined;
+    }
     gravarCache('tipos.' + unidadeId, tipos);
     // deixa os checklists no aparelho: a vistoria pode começar sem internet
     for (const t of tipos) if (t.itens > 0) carregarChecklist({ id: unidadeId } as Unidade, { idTipo: t.idTipo } as Rascunho).catch(() => undefined);
