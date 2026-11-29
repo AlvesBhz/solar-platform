@@ -3,6 +3,7 @@
 import { hoje } from './campo';
 import { atrasada, emAberto, listarOcorrencias, listarVistorias, unidadesGestao } from './gestao';
 import { somar } from './precos';
+import { listarAgenda } from './agenda';
 
 export type Pendencia = {
   chave: string; nivel: 'urgente' | 'atencao' | 'conferir'; icone: string; titulo: string; detalhe: string; qtd: number; link: string;
@@ -11,7 +12,9 @@ const FORA_DA_VENDA = ['bloqueado', 'manutencao'];
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export async function listarPendencias(): Promise<Pendencia[]> {
-  const [us, ocs, vs] = await Promise.all([unidadesGestao(), listarOcorrencias(), listarVistorias({ status: 'sinalizada', de: somar(hoje(), -7) }, 0, 50)]);
+  const [us, ocs, vs, ag] = await Promise.all([unidadesGestao(), listarOcorrencias(), listarVistorias({ status: 'sinalizada', de: somar(hoje(), -7) }, 0, 50),
+    listarAgenda(somar(hoje(), -30), somar(hoje(), -1)).catch(() => [])]);
+  const vencidas = ag.filter((v) => v.status === 'agendada');
   const abertas = ocs.filter(emAberto);
   const semResp = abertas.filter((o) => !o.responsavelId);
   const criticas = semResp.filter((o) => o.gravidade === 'critica');
@@ -30,6 +33,8 @@ export async function listarPendencias(): Promise<Pendencia[]> {
       detalhe: atrasadas.length ? desc(atrasadas) : 'Nenhuma no momento', qtd: atrasadas.length, link: um(atrasadas, '/gestao/ocorrencias', '/gestao/ocorrencias') },
     { chave: 'sem-resp', nivel: 'atencao', icone: 'solar:user-rounded-linear', titulo: 'Ocorrências sem responsável',
       detalhe: outras.length ? desc(outras) : 'Todas têm responsável', qtd: outras.length, link: um(outras, '/gestao/ocorrencias', '/gestao/ocorrencias') },
+    { chave: 'agenda-atrasada', nivel: 'atencao', icone: 'solar:calendar-linear', titulo: 'Vistorias agendadas atrasadas',
+      detalhe: vencidas.length ? [...new Set(vencidas.map((v) => `${v.tipo} · ${v.unidade}`))].slice(0, 3).join(', ') : 'Nenhuma vistoria agendada em atraso', qtd: vencidas.length, link: '/gestao/agenda' },
     { chave: 'sinalizadas', nivel: 'conferir', icone: 'solar:clipboard-check-linear', titulo: 'Vistorias com sinalização (7 dias)',
       detalhe: vs.lista.length ? vs.lista.slice(0, 2).map((v) => `${v.unidade} · ${v.tipo}`).join(', ') + (vs.total > 2 ? ` e mais ${vs.total - 2}` : '') : 'Nenhuma vistoria sinalizada',
       qtd: vs.total, link: vs.lista.length === 1 ? `/gestao/vistorias/${vs.lista[0].id}` : '/gestao/vistorias?status=sinalizada' },

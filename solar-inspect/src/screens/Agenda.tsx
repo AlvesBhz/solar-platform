@@ -1,0 +1,226 @@
+import { Icon } from '@iconify/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import AvisoFixo from '../components/AvisoFixo';
+import { Chips, Dias, Seletor } from '../components/Filtros';
+import GestaoShell, { card } from '../components/GestaoShell';
+import { btnPrimary, btnSecondary } from '../components/ScreenShell';
+import { listarTipos, listarUsuarios, rotuloPerfil, type Tipo, type Usuario } from '../lib/admin';
+import { agendar, cancelarAgendada, descreverRepeticao, listarAgenda, listarRecorrencias, reporAgenda, salvarRecorrencia,
+  type ItemAgenda, type Recorrencia, type Repeticao } from '../lib/agenda';
+import { hoje, type UnidadeCampo } from '../lib/campo';
+import { unidadesGestao } from '../lib/gestao';
+import { somar } from '../lib/precos';
+
+type Dados = { us: UnidadeCampo[]; tipos: Tipo[]; equipe: Usuario[]; recs: Recorrencia[] | null; itens: ItemAgenda[] };
+const REPETICOES: { valor: Repeticao; label: string }[] = [
+  { valor: 'SEMANAL', label: 'Dias da semana' }, { valor: 'INTERVALO', label: 'A cada N dias' }, { valor: 'MENSAL', label: 'Todo mês' }, { valor: 'DIARIA', label: 'Todo dia' },
+];
+const diaLongo = (s: string) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
+const novaRec = (unidadeId = ''): Recorrencia => ({ unidadeId, tipoCodigo: '', responsavelId: null, repeticao: 'SEMANAL', intervalo: 7, dias: [1], diaMes: 1, inicio: hoje(), fim: null, ativa: true, obs: '' });
+
+/** Quem pode receber a vistoria: ativo, atende o chalé e faz esse tipo (o banco confere de novo). */
+function equipeDo(equipe: Usuario[], u: UnidadeCampo | undefined, t: Tipo | undefined, us: UnidadeCampo[]) {
+  if (!u) return [];
+  const daPousada = new Set(us.filter((x) => x.idPropriedade === u.idPropriedade).map((x) => Number(x.id)));
+  return equipe.filter((x) => x.ativo && (x.perfil === 'ADMIN' || (u.idPropriedade !== undefined && x.props.includes(u.idPropriedade)
+    && (!x.unidades.some((id) => daPousada.has(id)) || x.unidades.includes(Number(u.id)))))
+    && (!t || x.perfil === 'GESTOR' || x.perfil === 'ADMIN' || t.perfis.includes(x.perfil)));
+}
+
+/** T45 — Agenda: vistorias avulsas (marcadas à mão) e recorrentes (manutenção preventiva, limpeza, rotina…). */
+export function T45Agenda() {
+  const [d, setD] = useState<Dados | null>(null);
+  const [falhou, setFalhou] = useState(false);
+  const [filtro, setFiltro] = useState('');
+  const [form, setForm] = useState<null | 'avulsa' | 'rec'>(null);
+  const [aviso, setAviso] = useState<{ t: string; erro?: boolean } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [av, setAv] = useState({ unidadeId: '', tipoCodigo: '', data: hoje(), responsavelId: '' });
+  const [rec, setRec] = useState<Recorrencia>(novaRec());
+  const formRef = useRef<HTMLDivElement>(null);
+
+  async function carregar() {
+    setFalhou(false);
+    try {
+      const [us, tipos, equipe] = await Promise.all([unidadesGestao(), listarTipos(), listarUsuarios().catch(() => [] as Usuario[])]);
+      await reporAgenda();
+      const [recs, itens] = await Promise.all([listarRecorrencias(), listarAgenda(somar(hoje(), -30), somar(hoje(), 30))]);
+      setD({ us, tipos: tipos.filter((t) => t.ativo), equipe, recs, itens });
+    } catch { setFalhou(true); }
+  }
+  useEffect(() => { carregar(); }, []);
+  useEffect(() => { if (form) formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [form, rec.id]);
+
+  const opUnidades = (d?.us ?? []).map((u) => ({ valor: u.id, label: u.nome }));
+  const opTipos = (d?.tipos ?? []).map((t) => ({ valor: t.codigo, label: t.nome }));
+  const opResp = (unidadeId: string, tipo: string) => [{ valor: '', label: 'Qualquer pessoa da equipe' },
+    ...equipeDo(d?.equipe ?? [], d?.us.find((u) => u.id === unidadeId), d?.tipos.find((t) => t.codigo === tipo), d?.us ?? [])
+      .map((x) => ({ valor: x.id, label: `${x.nome} · ${rotuloPerfil(x.perfil)}` }))];
+  const visiveis = useMemo(() => (d?.itens ?? []).filter((i) => (!filtro || i.unidadeId === filtro) && (i.status === 'agendada' || i.status === 'em_andamento')), [d, filtro]);
+  const atrasadas = visiveis.filter((i) => i.status === 'agendada' && i.data < hoje());
+  const proximas = visiveis.filter((i) => i.data >= hoje());
+  const porDia = proximas.reduce<Record<string, ItemAgenda[]>>((m, i) => ((m[i.data] ??= []).push(i), m), {});
+  const recs = (d?.recs ?? []).filter((r) => !filtro || r.unidadeId === filtro);
+
+  async function fazer(f: () => Promise<{ ok: boolean; erro?: string }>, ok: string, fechar = true) {
+    setOcupado(true);
+    const r = await f();
+    setOcupado(false);
+    if (!r.ok) return setAviso({ t: r.erro ?? 'Não foi possível salvar.', erro: true });
+    setAviso({ t: ok });
+    if (fechar) setForm(null);
+    carregar();
+  }
+  const abrirAvulsa = () => { setAv({ unidadeId: filtro, tipoCodigo: '', data: hoje(), responsavelId: '' }); setForm('avulsa'); };
+  const abrirRec = (r?: Recorrencia) => { setRec(r ? { ...r } : novaRec(filtro)); setForm('rec'); };
+  const nome = (l: { valor: string; label: string }[], v: string) => l.find((o) => o.valor === v)?.label ?? '';
+
+  return (
+    <GestaoShell eyebrow="Gestão" titulo="Agenda">
+      {aviso && <AvisoFixo texto={aviso.t} erro={aviso.erro} onFechar={() => setAviso(null)} />}
+      {falhou ? (
+        <div role="alert" className={`${card} flex flex-col items-start gap-3 p-4 text-[0.8125rem] text-error`}>
+          Não foi possível carregar a agenda. Verifique a conexão.
+          <button type="button" className={`${btnSecondary} w-auto`} onClick={carregar}>Tentar de novo</button>
+        </div>
+      ) : !d ? <div className={`${card} h-40 animate-pulse`} aria-busy="true" /> : (
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <Seletor rotulo="Chalé" icone="solar:home-2-linear" valor={filtro} onChange={setFiltro} className="sm:max-w-xs sm:flex-1"
+              opcoes={[{ valor: '', label: 'Todos os chalés' }, ...opUnidades]} />
+            <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
+              <button type="button" className={`${btnPrimary} sm:w-auto`} onClick={abrirAvulsa}><Icon icon="solar:add-circle-linear" width={18} aria-hidden="true" /><span className="sm:hidden">Agendar</span><span className="hidden sm:inline">Agendar vistoria</span></button>
+              {d.recs && <button type="button" className={`${btnSecondary} sm:w-auto`} onClick={() => abrirRec()}><Icon icon="solar:refresh-linear" width={18} aria-hidden="true" /><span className="sm:hidden">Recorrência</span><span className="hidden sm:inline">Nova recorrência</span></button>}
+            </div>
+          </div>
+
+          {form === 'avulsa' && (
+            <div ref={formRef} className={`${card} flex scroll-mt-24 flex-col gap-3 p-4`} data-form="avulsa">
+              <h2 className="ui-secao">Agendar vistoria</h2>
+              <p className="ui-ajuda">Uma vistoria só, no dia escolhido. Ela aparece para a equipe em Minhas unidades.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="ui-rotulo">Chalé<Seletor rotulo="Chalé" valor={av.unidadeId} onChange={(v) => setAv({ ...av, unidadeId: v, responsavelId: '' })} opcoes={opUnidades} /></div>
+                <div className="ui-rotulo">Tipo de vistoria<Seletor rotulo="Tipo de vistoria" valor={av.tipoCodigo} onChange={(v) => setAv({ ...av, tipoCodigo: v, responsavelId: '' })} opcoes={opTipos} /></div>
+                <label className="ui-rotulo">Dia<input type="date" className="ui-campo" min={hoje()} value={av.data} onChange={(e) => setAv({ ...av, data: e.target.value })} /></label>
+                <div className="ui-rotulo">Responsável<Seletor rotulo="Responsável" valor={av.responsavelId} onChange={(v) => setAv({ ...av, responsavelId: v })} opcoes={opResp(av.unidadeId, av.tipoCodigo)} desabilitado={!av.unidadeId} /></div>
+              </div>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" className={`${btnSecondary} sm:w-auto`} onClick={() => setForm(null)}>Cancelar</button>
+                <button type="button" className={`${btnPrimary} sm:w-auto`} disabled={ocupado || !av.unidadeId || !av.tipoCodigo || !av.data}
+                  onClick={() => fazer(() => agendar({ ...av, responsavelId: av.responsavelId || null },
+                    { unidade: nome(opUnidades, av.unidadeId), tipo: nome(opTipos, av.tipoCodigo), responsavel: av.responsavelId ? nome(opResp(av.unidadeId, av.tipoCodigo), av.responsavelId).split(' · ')[0] : undefined }),
+                    `Vistoria agendada para ${diaLongo(av.data)}.`)}>Agendar</button>
+              </div>
+            </div>
+          )}
+
+          {form === 'rec' && (
+            <div ref={formRef} className={`${card} flex scroll-mt-24 flex-col gap-3 p-4`} data-form="recorrencia">
+              <h2 className="ui-secao">{rec.id ? 'Editar recorrência' : 'Nova recorrência'}</h2>
+              <p className="ui-ajuda">As vistorias dos próximos 30 dias são criadas na hora e repostas todo dia. Ao mudar a regra, as futuras ainda não iniciadas são refeitas.</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="ui-rotulo">Chalé<Seletor rotulo="Chalé" valor={rec.unidadeId} onChange={(v) => setRec({ ...rec, unidadeId: v, responsavelId: null })} opcoes={opUnidades} /></div>
+                <div className="ui-rotulo">Tipo de vistoria<Seletor rotulo="Tipo de vistoria" valor={rec.tipoCodigo} onChange={(v) => setRec({ ...rec, tipoCodigo: v, responsavelId: null })} opcoes={opTipos} /></div>
+              </div>
+              <Chips rotulo="Repetição" valor={rec.repeticao} onChange={(v) => setRec({ ...rec, repeticao: v })} opcoes={REPETICOES} />
+              {rec.repeticao === 'SEMANAL' && (
+                <Dias rotulo="Dias da semana" marcados={rec.dias} onTrocar={(iso) => setRec({ ...rec, dias: rec.dias.includes(iso) ? rec.dias.filter((x) => x !== iso) : [...rec.dias, iso] })} />
+              )}
+              {rec.repeticao === 'INTERVALO' && (
+                <label className="ui-rotulo max-w-[12rem]">A cada quantos dias
+                  <input type="number" inputMode="numeric" min={1} max={365} className="ui-campo" value={rec.intervalo} onChange={(e) => setRec({ ...rec, intervalo: Number(e.target.value) })} />
+                </label>
+              )}
+              {rec.repeticao === 'MENSAL' && (
+                <label className="ui-rotulo max-w-[12rem]">Dia do mês
+                  <input type="number" inputMode="numeric" min={1} max={31} className="ui-campo" value={rec.diaMes ?? ''} onChange={(e) => setRec({ ...rec, diaMes: Number(e.target.value) || null })} />
+                  <span className="ui-ajuda">Nos meses mais curtos, cai no último dia.</span>
+                </label>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="ui-rotulo">Data início<input type="date" className="ui-campo" value={rec.inicio} onChange={(e) => setRec({ ...rec, inicio: e.target.value })} /></label>
+                <label className="ui-rotulo">Data fim <span className="ui-ajuda">(opcional)</span><input type="date" className="ui-campo" min={rec.inicio} value={rec.fim ?? ''} onChange={(e) => setRec({ ...rec, fim: e.target.value || null })} /></label>
+                <div className="ui-rotulo">Responsável<Seletor rotulo="Responsável" valor={rec.responsavelId ?? ''} onChange={(v) => setRec({ ...rec, responsavelId: v || null })} opcoes={opResp(rec.unidadeId, rec.tipoCodigo)} desabilitado={!rec.unidadeId} /></div>
+                <label className="ui-rotulo">Observação <span className="ui-ajuda">(vai em cada vistoria)</span>
+                  <input className="ui-campo" maxLength={200} value={rec.obs} onChange={(e) => setRec({ ...rec, obs: e.target.value })} placeholder="Ex.: limpar filtro do ar-condicionado" />
+                </label>
+              </div>
+              {rec.id && <label className="ui-marcar"><input type="checkbox" className="ui-caixa" checked={rec.ativa} onChange={(e) => setRec({ ...rec, ativa: e.target.checked })} /> Ativa (desmarque para pausar)</label>}
+              <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button type="button" className={`${btnSecondary} sm:w-auto`} onClick={() => setForm(null)}>Cancelar</button>
+                <button type="button" className={`${btnPrimary} sm:w-auto`} disabled={ocupado} onClick={() => fazer(() => salvarRecorrencia(rec), rec.id ? 'Recorrência salva; agenda refeita.' : 'Recorrência criada; vistorias dos próximos 30 dias agendadas.')}>Salvar</button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <section className="flex flex-col gap-3" aria-label="Próximas vistorias">
+              {atrasadas.length > 0 && (
+                <>
+                  <h2 className="ui-secao text-error">Atrasadas</h2>
+                  <ul className={`${card} divide-y divide-line-1`}>{atrasadas.map((i) => <Linha key={i.id} i={i} atrasada ocupado={ocupado} onCancelar={() => fazer(() => cancelarAgendada(i.id), 'Vistoria cancelada.', false)} />)}</ul>
+                </>
+              )}
+              <h2 className="ui-secao">Próximos 30 dias</h2>
+              {!proximas.length ? <p className={`${card} p-4 text-[0.8125rem] text-fg-3`}>Nenhuma vistoria agendada. Use “Agendar vistoria” ou crie uma recorrência.</p> : (
+                Object.entries(porDia).map(([dia, l]) => (
+                  <div key={dia} className="flex flex-col gap-1.5">
+                    <h3 className="text-[0.75rem] font-medium text-fg-2 first-letter:uppercase">{dia === hoje() ? 'Hoje' : diaLongo(dia)}</h3>
+                    <ul className={`${card} divide-y divide-line-1`}>{l.map((i) => <Linha key={i.id} i={i} ocupado={ocupado} onCancelar={() => fazer(() => cancelarAgendada(i.id), 'Vistoria cancelada.', false)} />)}</ul>
+                  </div>
+                ))
+              )}
+            </section>
+            <section className="flex flex-col gap-3" aria-label="Recorrências">
+              <h2 className="ui-secao">Recorrências</h2>
+              {d.recs === null ? (
+                <p className={`${card} p-4 text-[0.8125rem] text-fg-3`}>As recorrências (manutenção preventiva, limpeza, rotina) ficam disponíveis assim que o banco for atualizado.</p>
+              ) : !recs.length ? (
+                <p className={`${card} p-4 text-[0.8125rem] text-fg-3`}>Nenhuma recorrência. Ex.: manutenção do ar-condicionado todo dia 10, limpeza toda segunda e quinta.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {recs.map((r) => (
+                    <li key={r.id} className={`${card} flex items-start gap-3 p-4 ${r.ativa ? '' : 'opacity-60'}`} data-recorrencia={r.id}>
+                      <Icon icon="solar:refresh-linear" width={20} className="mt-0.5 shrink-0 text-fg-2" aria-hidden="true" />
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <p className="text-[0.875rem] font-medium text-fg-1">{r.tipo} · {r.unidade}</p>
+                        <p className="text-[0.8125rem] text-fg-2">{descreverRepeticao(r)}{r.fim ? ` até ${diaLongo(r.fim)}` : ''}</p>
+                        <p className="text-[0.75rem] text-fg-3 [overflow-wrap:anywhere]">
+                          {r.ativa ? (r.proxima ? `Próxima: ${diaLongo(r.proxima)}` : 'Sem próxima data') : 'Pausada'} · {r.responsavel ?? 'Qualquer pessoa da equipe'}{r.obs ? ` · ${r.obs}` : ''}
+                        </p>
+                      </div>
+                      <button type="button" className="-m-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-cream" aria-label={`Editar recorrência ${r.tipo} · ${r.unidade}`} title="Editar" onClick={() => abrirRec(r)}>
+                        <Icon icon="solar:pen-linear" width={18} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+    </GestaoShell>
+  );
+}
+
+function Linha({ i, atrasada, ocupado, onCancelar }: { i: ItemAgenda; atrasada?: boolean; ocupado: boolean; onCancelar: () => void }) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-3" data-vistoria={i.id}>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="text-[0.8125rem] font-medium text-fg-1">{i.tipo} · {i.unidade}</p>
+        <p className="text-[0.75rem] text-fg-3 [overflow-wrap:anywhere]">
+          {atrasada ? <span className="font-medium text-error">{diaLongo(i.data)} · </span> : null}
+          {i.status === 'em_andamento' ? 'Em andamento · ' : ''}{i.responsavel ?? 'Qualquer pessoa da equipe'}{i.reserva ? ` · reserva ${i.reserva}` : ''}
+        </p>
+      </div>
+      {i.status === 'agendada' && (
+        <button type="button" disabled={ocupado} className="-m-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-3 hover:bg-cream hover:text-error disabled:opacity-40"
+          aria-label={`Cancelar ${i.tipo} · ${i.unidade} em ${diaLongo(i.data)}`} title="Cancelar esta vistoria"
+          onClick={() => { if (confirm(`Cancelar a vistoria de ${i.tipo.toLowerCase()} em ${i.unidade} (${diaLongo(i.data)})?`)) onCancelar(); }}>
+          <Icon icon="solar:close-circle-linear" width={20} aria-hidden="true" />
+        </button>
+      )}
+    </li>
+  );
+}

@@ -31,6 +31,7 @@ export const MENU: ItemMenu[] = [
   { to: '/gestao/unidades', icon: 'solar:home-2-linear', label: 'Unidades', desc: 'Estado de cada unidade e histórico', grupo: 'consultar' },
   { to: '/gestao/vistorias', icon: 'solar:clipboard-check-linear', label: 'Vistorias', desc: 'Todas as vistorias, filtro e relatório', grupo: 'consultar' },
   { to: '/gestao/ocorrencias', icon: 'solar:danger-circle-linear', label: 'Ocorrências', desc: 'Abertas e resolvidas, com prazo e responsável', grupo: 'consultar' },
+  { to: '/gestao/agenda', icon: 'solar:calendar-linear', label: 'Agenda', desc: 'Agendar vistorias e manutenções recorrentes', grupo: 'consultar' },
   { to: '/admin/auditoria', icon: 'solar:shield-check-linear', label: 'Auditoria', desc: 'Quem fez o quê e quando', grupo: 'consultar', so: 'ADMIN' },
   { to: '/app/unidades', icon: 'solar:clipboard-list-linear', label: 'Fazer vistoria', desc: 'Escolher a unidade e começar', grupo: 'vistoriar' },
   { to: '/admin/checklists', icon: 'solar:layers-minimalistic-linear', label: 'Ambientes e itens', desc: 'O que se confere em cada unidade', grupo: 'inspect' },

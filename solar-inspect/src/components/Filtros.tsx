@@ -1,5 +1,6 @@
 import { Icon } from '@iconify/react';
 import { useEffect, useRef, useState } from 'react';
+import { SEMANA_ISO } from '../lib/precos';
 
 export type Opcao<T extends string = string> = { valor: T; label: string; icone?: string };
 
@@ -111,6 +112,22 @@ export function Seletor<T extends string>({ valor, onChange, opcoes, rotulo, ico
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Dias da semana (domingo a sábado) como caixinhas de marcar. */
+export function Dias({ marcados, onTrocar, rotulo }: { marcados: number[]; onTrocar: (iso: number) => void; rotulo: string }) {
+  return (
+    <div role="group" aria-label={rotulo} className="flex flex-wrap gap-1">
+      {SEMANA_ISO.map((d) => {
+        const on = marcados.includes(d.iso);
+        return (
+          <label key={d.iso} title={d.nome} className={`flex h-10 w-10 cursor-pointer select-none items-center justify-center rounded-full border text-[0.8125rem] font-medium transition-colors duration-fast has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-pine ${on ? 'border-pine bg-pine text-white' : 'border-line-2 bg-white text-fg-3 hover:border-fg-3'}`}>
+            <input type="checkbox" className="sr-only" checked={on} onChange={() => onTrocar(d.iso)} aria-label={`${d.nome} (${rotulo})`} />{d.curto}
+          </label>
+        );
+      })}
     </div>
   );
 }
