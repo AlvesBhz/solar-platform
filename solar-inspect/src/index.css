@@ -17,6 +17,9 @@
 @layer components {
   .ui-rotulo { @apply flex min-w-0 flex-col gap-1.5 text-[0.8125rem] font-medium normal-case leading-snug tracking-normal text-fg-2; }
   .ui-campo { @apply min-h-11 w-full rounded-md border border-line-2 bg-white px-3 text-fg-1 placeholder:text-fg-4 focus:border-pine focus:outline-none disabled:bg-cream disabled:text-fg-4; }
+  /* iPhone: o campo de data nativo ignora a largura e centraliza o texto; aqui ele respeita o contêiner e alinha à esquerda */
+  input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; text-align: left; }
+  input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: left; }
   .ui-marcar { @apply flex min-h-11 items-center gap-2.5 text-[0.875rem] leading-snug text-fg-1; }
   .ui-caixa { @apply h-[1.125rem] w-[1.125rem] shrink-0 accent-pine; }
   .ui-secao { @apply text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-fg-3; }
