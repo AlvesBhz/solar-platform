@@ -28,7 +28,7 @@ docker compose -f docker-compose.vps.yml up -d
 curl http://127.0.0.1:8080/saude      # deve responder ok
 ```
 
-**Atualizar:** os mesmos dois comandos (`pull` e `up -d`). **Voltar a uma versão:** `SOLAR_TAG=<commit> docker compose -f docker-compose.vps.yml up -d`.
+**Atualizar:** a VPS **não atualiza sozinha**: depois que o GitHub gera a imagem nova (aba Actions › "Gerar imagem Docker" verde), rode os mesmos dois comandos (`pull` e `up -d`) ou, pelo painel da Hostinger, reimplante o projeto `solar-inspect`. **Voltar a uma versão:** `SOLAR_TAG=<commit> docker compose -f docker-compose.vps.yml up -d`.
 
 O resto deste guia (HTTPS e Supabase) vale igual para os dois caminhos.
 
