@@ -1,0 +1,15 @@
+# VPS: só baixa a imagem pronta gerada pelo GitHub Actions (ghcr.io/alvesbhz/solar-web). Não precisa do código nem do Node.
+#   docker compose -f docker-compose.vps.yml pull && docker compose -f docker-compose.vps.yml up -d
+# Para voltar a uma versão: SOLAR_TAG=<commit> docker compose -f docker-compose.vps.yml up -d
+services:
+  solar-web:
+    image: ghcr.io/alvesbhz/solar-web:${SOLAR_TAG:-latest}
+    container_name: solar-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"     # só o proxy da VPS (HTTPS) acessa; porta interna do container: 80
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/saude"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
