@@ -1,0 +1,45 @@
+# Solar Inspect na VPS atrás do Traefik (HTTPS automático). Domínio: www.inspect.solardoespinhaco.com.br
+# Usa a imagem pronta do GitHub Actions. O container não publica porta: só o Traefik fala com ele (porta interna 80, saúde em /saude).
+#   docker compose -f docker-compose.traefik.yml pull && docker compose -f docker-compose.traefik.yml up -d
+#
+# Os três nomes abaixo precisam ser os do SEU Traefik. Confira com:
+#   docker network ls                      (a rede que o Traefik usa)
+#   docker inspect <container-traefik>     (comandos: --entrypoints.<nome>, --certificatesresolvers.<nome>)
+# Se forem diferentes dos padrões, crie um arquivo .env ao lado deste compose, por exemplo:
+#   TRAEFIK_REDE=proxy
+#   TRAEFIK_ENTRYPOINT=https
+#   TRAEFIK_CERT=le
+#   TRAEFIK_ENTRYPOINT_HTTP=http
+services:
+  solar-web:
+    image: ghcr.io/alvesbhz/solar-web:${SOLAR_TAG:-latest}
+    container_name: solar-web
+    restart: unless-stopped
+    networks: [proxy]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/saude"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "${TRAEFIK_REDE:-traefik}"
+      # HTTPS
+      traefik.http.routers.solar-web.rule: "Host(`www.inspect.solardoespinhaco.com.br`)"
+      traefik.http.routers.solar-web.entrypoints: "${TRAEFIK_ENTRYPOINT:-websecure}"
+      traefik.http.routers.solar-web.tls: "true"
+      traefik.http.routers.solar-web.tls.certresolver: "${TRAEFIK_CERT:-letsencrypt}"
+      traefik.http.services.solar-web.loadbalancer.server.port: "80"
+      traefik.http.services.solar-web.loadbalancer.healthcheck.path: "/saude"
+      traefik.http.services.solar-web.loadbalancer.healthcheck.interval: "30s"
+      # HTTP -> HTTPS
+      traefik.http.routers.solar-web-http.rule: "Host(`www.inspect.solardoespinhaco.com.br`)"
+      traefik.http.routers.solar-web-http.entrypoints: "${TRAEFIK_ENTRYPOINT_HTTP:-web}"
+      traefik.http.routers.solar-web-http.middlewares: "solar-web-https"
+      traefik.http.middlewares.solar-web-https.redirectscheme.scheme: "https"
+      traefik.http.middlewares.solar-web-https.redirectscheme.permanent: "true"
+
+networks:
+  proxy:
+    external: true
+    name: "${TRAEFIK_REDE:-traefik}"

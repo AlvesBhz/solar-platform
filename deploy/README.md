@@ -36,6 +36,21 @@ O resto deste guia (HTTPS e Supabase) vale igual para os dois caminhos.
 
 ## Alternativa: compilar na própria VPS
 
+## Com Traefik (VPS do Solar: `www.inspect.solardoespinhaco.com.br`)
+
+1. **DNS** (onde o domínio é gerenciado): registro **A** `www.inspect` apontando para `189.24.22.248`. Confira com `nslookup www.inspect.solardoespinhaco.com.br`.
+2. Copie `deploy/docker-compose.traefik.yml` para a VPS. Se o Traefik usar nomes diferentes de rede (`traefik`), entrypoint HTTPS (`websecure`), HTTP (`web`) ou resolvedor de certificado (`letsencrypt`), crie um `.env` ao lado dele (o próprio arquivo explica como descobrir os nomes).
+3. Suba:
+```bash
+docker compose -f docker-compose.traefik.yml pull
+docker compose -f docker-compose.traefik.yml up -d
+docker compose -f docker-compose.traefik.yml ps          # solar-web deve ficar "healthy"
+curl https://www.inspect.solardoespinhaco.com.br/saude   # deve responder ok (o certificado pode levar um minuto)
+```
+4. **Supabase:** liberar `https://www.inspect.solardoespinhaco.com.br` (segredo `ALLOWED_ORIGINS` das funções e Auth › Redirect URLs), como no passo 3 abaixo. Sem isso, o login não funciona no endereço novo.
+
+---
+
 ## 1. Primeira vez
 
 Pré-requisitos na VPS: Docker com o plugin compose e git.
