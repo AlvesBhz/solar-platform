@@ -4,16 +4,28 @@
     "bind": "lan",
     "port": 18789,
     "publicOrigin": "https://claw.189-24-22-248.sslip.io",
-    "trustedProxies": ["172.30.50.1"],
-    "auth": { "mode": "token" },
-    "controlUi": { "enabled": true },
-    "terminal": { "enabled": false }
+    "trustedProxies": [
+      "172.30.50.1"
+    ],
+    "auth": {
+      "mode": "token"
+    },
+    "controlUi": {
+      "enabled": true
+    },
+    "terminal": {
+      "enabled": false
+    }
   },
   "agents": {
     "defaults": {
-      "model": { "primary": "anthropic/claude-sonnet-5-5" },
+      "model": {
+        "primary": "anthropic/claude-sonnet-5-5"
+      },
       "skipBootstrap": true,
-      "sandbox": { "mode": "off" }
+      "sandbox": {
+        "mode": "off"
+      }
     }
   },
   "session": {
@@ -35,19 +47,49 @@
       "group:memory",
       "group:plugins"
     ],
-    "exec": { "security": "deny", "ask": "always" },
-    "elevated": { "enabled": false },
-    "agentToAgent": { "enabled": false }
+    "exec": {
+      "security": "deny",
+      "ask": "always"
+    },
+    "elevated": {
+      "enabled": false
+    },
+    "agentToAgent": {
+      "enabled": false
+    }
   },
   "plugins": {
+    "slots": {
+      "memory": "none"
+    },
+    "deny": [
+      "browser",
+      "canvas",
+      "cua-computer",
+      "deep-research",
+      "file-transfer",
+      "geolocation",
+      "github",
+      "linux-node",
+      "memory-core",
+      "ollama",
+      "openai",
+      "xai",
+      "skill-workshop",
+      "talk-voice"
+    ],
     "entries": {
-      "whatsapp": { "enabled": true }
+      "whatsapp": {
+        "enabled": true
+      }
     }
   },
   "channels": {
     "whatsapp": {
       "dmPolicy": "open",
-      "allowFrom": ["*"],
+      "allowFrom": [
+        "*"
+      ],
       "groupPolicy": "disabled"
     }
   }
