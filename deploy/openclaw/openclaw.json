@@ -87,10 +87,9 @@
   },
   "channels": {
     "whatsapp": {
-      "dmPolicy": "open",
-      "allowFrom": [
-        "*"
-      ],
+      "dmPolicy": "allowlist",
+      "allowFrom": [],
+      "selfChatMode": true,
       "groupPolicy": "disabled"
     }
   }
