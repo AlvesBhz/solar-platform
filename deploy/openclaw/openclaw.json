@@ -25,7 +25,8 @@
       "skipBootstrap": true,
       "sandbox": {
         "mode": "off"
-      }
+      },
+      "thinkingDefault": "low"
     }
   },
   "session": {
