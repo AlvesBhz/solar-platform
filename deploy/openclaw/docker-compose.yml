@@ -50,6 +50,22 @@ services:
       traefik.http.routers.solar-claw.tls.certresolver: "letsencrypt"
       traefik.http.services.solar-claw.loadbalancer.server.port: "18789"
 
+  # Gera o link de primeiro acesso ao painel (uso único, 10 min) quando PAIR_LINK=1.
+  pair-link:
+    image: ghcr.io/openclaw/openclaw:2026.12.1
+    restart: "no"
+    depends_on:
+      - gateway
+    network_mode: "service:gateway"
+    environment:
+      HOME: /home/node
+      PAIR_LINK: ${PAIR_LINK:-0}
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+    entrypoint: ["sh", "-c"]
+    command: ["if [ \"$$PAIR_LINK\" = 1 ]; then sleep 60; node dist/index.js dashboard --json; else echo 'PAIR_LINK desligado'; fi"]
+    volumes:
+      - openclaw_state:/home/node/.openclaw
+
 networks:
   default:
     ipam:
