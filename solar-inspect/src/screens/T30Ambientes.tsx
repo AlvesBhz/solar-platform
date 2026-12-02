@@ -3,7 +3,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Seletor } from '../components/Filtros';
 import GestaoShell, { card } from '../components/GestaoShell';
 import { btnPrimary, btnSecondary } from '../components/ScreenShell';
-import { definirTiposDoItem, incluirItensNosTipos, listarAmbientes, listarTipos, listarUnidadesPresenca, reordenar, salvarAmbiente, salvarItem, tiposDosItens, type Ambiente, type Item, type Resultado, type Tipo, type UnidadePresenca } from '../lib/admin';
+import { copiarItem, definirTiposDoItem, incluirItensNosTipos, listarAmbientes, listarTipos, listarUnidadesPresenca, reordenar, salvarAmbiente, salvarItem, tiposDosItens, type Ambiente, type Item, type Resultado, type Tipo, type UnidadePresenca } from '../lib/admin';
 import { usePerfilPermitido } from '../lib/useAdmin';
 import { mover, useReordenar } from '../lib/useReordenar';
 
@@ -61,6 +61,7 @@ export function T30Ambientes() {
   const [ambs, setAmbs] = useState<Ambiente[]>([]);
   const [fa, setFa] = useState<{ id: number | null; nome: string; ordem: number; ativo: boolean } | null>(null);
   const [fi, setFi] = useState<FormItem | null>(null);
+  const [cp, setCp] = useState<{ item: Item; origem: Ambiente; destinos: number[]; nome: string } | null>(null);   // copiar item para outros ambientes
   const [tipos, setTipos] = useState<Tipo[]>([]);
   const [filtro, setFiltro] = useState('');            // tipo de vistoria ('' = todos os itens)
   const [vinc, setVinc] = useState<Record<number, number[]>>({});
@@ -69,6 +70,8 @@ export function T30Ambientes() {
   const formRef = useRef<HTMLFormElement>(null);
   // formulário aberto: rola até ele (fica junto do que está sendo editado) e foca o primeiro campo
   useEffect(() => { const f = formRef.current; if (!f) return; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true }); }, [fi?.id, fi?.idAmbiente, fa?.id, !!fi, !!fa]); // eslint-disable-line react-hooks/exhaustive-deps
+  // copiar item: leva a tela até o painel (no celular ele abre embaixo do item)
+  useEffect(() => { if (cp) setTimeout(() => document.querySelector('[data-copia]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); }, [cp?.item.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // aviso de sucesso some sozinho
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(''), 4500); return () => clearTimeout(t); }, [aviso]);
   useEffect(() => { if (perfil) listarUnidadesPresenca().then((u) => { setUs(u); if (u[0]) setUid(String(u[0].id)); }).catch(() => setErro('Não foi possível carregar os chalés.')); }, [perfil]);
@@ -111,10 +114,62 @@ export function T30Ambientes() {
       : `Item ${fi.id ? 'salvo' : 'incluído'}, mas sem nenhuma vistoria marcada: ele não aparece para o vistoriador.`);
     if (r) setFi(null);
   }
-  const editarItem = (i: Item) => { setFa(null); setFi({ id: i.id, idAmbiente: i.idAmbiente, nome: i.nome, orientacao: i.orientacao ?? '', critico: i.critico, foto: i.fotoObrigatoria, qtde: i.qtdeEsperada?.toString() ?? '', ordem: i.ordem, ativo: i.ativo, tipos: vinc[i.id] ?? [] }); };
+  const editarItem = (i: Item) => { setCp(null); setFa(null); setFi({ id: i.id, idAmbiente: i.idAmbiente, nome: i.nome, orientacao: i.orientacao ?? '', critico: i.critico, foto: i.fotoObrigatoria, qtde: i.qtdeEsperada?.toString() ?? '', ordem: i.ordem, ativo: i.ativo, tipos: vinc[i.id] ?? [] }); };
 
-  const abrirAmbiente = (a: Ambiente) => { setErro(''); setFi(null); setFa({ id: a.id, nome: a.nome, ordem: a.ordem, ativo: a.ativo }); };
-  const abrirNovoItem = (a: Ambiente) => { setErro(''); setFa(null); setFi({ id: null, idAmbiente: a.id, nome: '', orientacao: '', critico: false, foto: false, qtde: '', ordem: proxOrdem(a.itens), ativo: true, tipos: filtro ? [Number(filtro)] : tipos.map((t) => t.id) }); };   // com filtro, o item novo já entra na vistoria filtrada
+  const abrirAmbiente = (a: Ambiente) => { setErro(''); setCp(null); setFi(null); setFa({ id: a.id, nome: a.nome, ordem: a.ordem, ativo: a.ativo }); };
+  const abrirNovoItem = (a: Ambiente) => { setErro(''); setCp(null); setFa(null); setFi({ id: null, idAmbiente: a.id, nome: '', orientacao: '', critico: false, foto: false, qtde: '', ordem: proxOrdem(a.itens), ativo: true, tipos: filtro ? [Number(filtro)] : tipos.map((t) => t.id) }); };   // com filtro, o item novo já entra na vistoria filtrada
+  // copiar: já marca os ambientes parecidos (mesma primeira palavra: "Banheiro Social" → "Banheiro Suíte"), sem os que já têm o item
+  const primeira = (n: string) => n.trim().split(/\s+/)[0].toLowerCase();
+  const abrirCopia = (i: Item, a: Ambiente) => {
+    setErro(''); setFa(null); setFi(null);
+    const parecidos = ambs.filter((x) => x.id !== a.id && x.ativo && primeira(x.nome) === primeira(a.nome) && !x.itens.some((y) => y.nome.trim().toLowerCase() === i.nome.trim().toLowerCase())).map((x) => x.id);
+    setCp({ item: i, origem: a, destinos: parecidos, nome: i.nome });
+  };
+  async function enviarCopia() {
+    if (!cp) return; setErro(''); setAviso('');
+    const r = await copiarItem(cp.item, vinc[cp.item.id] ?? [], ambs.filter((x) => cp.destinos.includes(x.id)), cp.nome);
+    if (r.ok) setAviso(`“${cp.nome.trim()}” copiado para ${r.criados} ${r.criados === 1 ? 'ambiente' : 'ambientes'}${r.pulados ? ` (${r.pulados} já tinha${r.pulados === 1 ? '' : 'm'} o item)` : ''}.`);
+    else setErro(r.erro);
+    setCp(null); await carregar();
+  }
+  const formCopia = () => cp && (() => {
+    const outros = ambs.filter((x) => x.id !== cp.origem.id && x.ativo);
+    const tem = (x: Ambiente) => x.itens.some((y) => y.nome.trim().toLowerCase() === cp.nome.trim().toLowerCase());
+    const livres = outros.filter((x) => !tem(x));
+    const marcados = cp.destinos.filter((id) => livres.some((x) => x.id === id));
+    return (
+      <div className="flex flex-col gap-3" data-copia role="group" aria-label={`Copiar ${cp.item.nome}`}>
+        <p className="text-[0.8125rem] font-medium text-pine">Copiar “{cp.item.nome}” para outros ambientes</p>
+        <label className={rot}>Nome nos novos itens<input className={campo} maxLength={80} value={cp.nome} onChange={(e) => setCp({ ...cp, nome: e.target.value })} /></label>
+        {!outros.length ? <p className="text-[0.8125rem] text-fg-3">Este chalé não tem outros ambientes.</p> : (
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-[0.8125rem] font-medium text-fg-2">Copiar para
+              <span className="flex gap-3 text-[0.75rem] font-normal">
+                <button type="button" className="min-h-11 text-pine underline underline-offset-4" onClick={() => setCp({ ...cp, destinos: livres.map((x) => x.id) })}>Todos</button>
+                <button type="button" className="min-h-11 text-pine underline underline-offset-4" onClick={() => setCp({ ...cp, destinos: [] })}>Nenhum</button>
+              </span>
+            </legend>
+            <div className="grid gap-x-6 sm:grid-cols-2">
+              {outros.map((x) => (
+                <label key={x.id} className={`ui-marcar ${tem(x) ? 'opacity-60' : ''}`}>
+                  <input type="checkbox" className="ui-caixa" disabled={tem(x)} checked={marcados.includes(x.id)}
+                    onChange={() => setCp({ ...cp, destinos: marcados.includes(x.id) ? marcados.filter((id) => id !== x.id) : [...marcados, x.id] })} />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{x.nome}{tem(x) && <span className="ml-1.5 text-[0.75rem] text-fg-3">já tem</span>}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <p className="text-[0.75rem] text-fg-3">Leva junto: como conferir, crítico, foto obrigatória, quantidade e as vistorias em que o item é usado.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={`${btnPrimary} w-auto`} disabled={!marcados.length || cp.nome.trim().length < 2} onClick={enviarCopia}>
+            {marcados.length ? `Copiar para ${marcados.length} ${marcados.length === 1 ? 'ambiente' : 'ambientes'}` : 'Escolha os ambientes'}
+          </button>
+          <button type="button" className={`${btnSecondary} w-auto`} onClick={() => setCp(null)}>Cancelar</button>
+        </div>
+      </div>
+    );
+  })();
   const erroNoForm = erro && <p role="alert" className="rounded-md border border-error bg-white p-3 text-sm text-error sm:col-span-2">{erro}</p>;
   const formAmbiente = () => fa && (
     <form ref={formRef} onSubmit={enviarAmbiente} className={`${card} flex max-w-xl flex-col gap-3 border-pine p-4`} aria-label="Ambiente">
@@ -227,11 +282,13 @@ export function T30Ambientes() {
                         </span>
                       </button>
                       <div className="flex shrink-0 items-center">
+                        <BotaoIcone icone="solar:layers-minimalistic-linear" rotulo={`Copiar ${i.nome} para outros ambientes`} onClick={() => abrirCopia(i, a)} />
                         <BotaoIcone icone="solar:pen-linear" rotulo={`Editar ${i.nome}`} onClick={() => editarItem(i)} />
                         <BotaoOlho visivel={i.ativo} rotulo={i.nome} onClick={() => tratar(salvarItem({ ...i, ativo: !i.ativo }), i.ativo ? 'Item oculto (histórico preservado).' : 'Item visível de novo.')} />
                       </div>
                     </div>
                     {fi?.id === i.id && <div className="bg-white p-3">{formItem(`Editando: ${i.nome} · ${a.nome}`)}</div>}
+                    {cp?.item.id === i.id && <div className="bg-white p-3">{formCopia()}</div>}
                   </li>
                 ))}
                 {a.itens.length === 0 ? <li className="px-4 py-3 text-[0.8125rem] text-fg-3">Nenhum item ainda.</li>

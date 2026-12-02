@@ -271,6 +271,27 @@ export async function salvarItem(i: Omit<Item, 'id'> & { id: number | null }): P
     SG_FOTO_OBRIGATORIA: i.fotoObrigatoria, QTDE_ESPERADA: i.qtdeEsperada, NO_ORDEM: i.ordem, SG_ATIVO: i.ativo,
   });
 }
+const mesmoNome = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Copia um item (como conferir, crítico, foto, quantidade e as vistorias em que é usado) para outros ambientes do chalé.
+ *  Ambiente que já tem item com o mesmo nome é pulado: o banco não aceita nome repetido no mesmo ambiente. */
+export async function copiarItem(item: Item, tipos: number[], destinos: { id: number; itens: Item[] }[], nome?: string):
+  Promise<{ ok: true; criados: number; pulados: number } | { ok: false; erro: string; criados: number }> {
+  const novo = (nome ?? item.nome).trim();
+  if (!nomeOk(novo)) return { ok: false, erro: 'Nome do item: 2 a 80 caracteres.', criados: 0 };
+  let criados = 0, pulados = 0;
+  for (const d of destinos) {
+    if (d.itens.some((x) => mesmoNome(x.nome, novo))) { pulados++; continue; }
+    const g = await salvarItem({ id: null, idAmbiente: d.id, nome: novo, orientacao: item.orientacao, critico: item.critico, fotoObrigatoria: item.fotoObrigatoria,
+      qtdeEsperada: item.qtdeEsperada, ordem: d.itens.length ? Math.max(...d.itens.map((x) => x.ordem)) + 1 : 1, ativo: true });
+    if (!g.ok) return { ok: false, erro: g.erro, criados };
+    criados++;
+    if (g.id !== undefined && tipos.length) {
+      const t = await definirTiposDoItem(g.id, tipos, []);
+      if (!t.ok) return { ok: false, erro: `Item copiado, mas não foi possível ligá-lo às vistorias: ${t.erro}`, criados };
+    }
+  }
+  return { ok: true, criados, pulados };
+}
 /** Troca a ordem de dois registros vizinhos (ambientes ou itens). */
 export async function trocarOrdem(tabela: 'VST_AMBIENTE' | 'VST_ITEM', a: { id: number; ordem: number }, b: { id: number; ordem: number }): Promise<Resultado> {
   const chave = tabela === 'VST_AMBIENTE' ? 'ID_AMBIENTE' : 'ID_ITEM';
