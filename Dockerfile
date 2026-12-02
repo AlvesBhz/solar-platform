@@ -5,9 +5,9 @@
 # ── 1. build do Inspect (React + Vite)
 FROM node:22-slim AS build
 WORKDIR /repo
-# catálogo de ícones conferido no build (npm run icons)
-COPY brand/icons/index.html brand/icons/index.html
-COPY design-system/Index.html design-system/Index.html
+# o app importa o design system (CSS) e confere os ícones no catálogo da marca
+COPY brand/ brand/
+COPY design-system/ design-system/
 COPY solar-inspect/package.json solar-inspect/package-lock.json solar-inspect/
 RUN cd solar-inspect && npm ci --no-audit --no-fund
 COPY solar-inspect/ solar-inspect/
