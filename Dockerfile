@@ -3,7 +3,7 @@
 # Construir: docker compose -f deploy/docker-compose.yml up -d --build   (o contexto é a raiz do repositório)
 
 # ── 1. build do Inspect (React + Vite)
-FROM node:22-alpine AS build
+FROM node:22-slim AS build
 WORKDIR /repo
 # catálogo de ícones conferido no build (npm run icons)
 COPY brand/icons/index.html brand/icons/index.html
