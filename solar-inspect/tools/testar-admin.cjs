@@ -70,7 +70,7 @@ function rotas(page, db) {
       if (m === 'GET') return json(200, [...db[lista]].sort((x, y) => (x.NO_ORDEM ?? 0) - (y.NO_ORDEM ?? 0)));   // como o banco: order=NO_ORDEM
       if (m === 'POST') {
         const nomeCampo = { VST_AMBIENTE: 'NM_AMBIENTE', VST_ITEM: 'NM_ITEM', VST_TIPO_VISTORIA: 'CD_TIPO_VISTORIA' }[tab];
-        if (db[lista].some((x) => x[nomeCampo] === corpo[nomeCampo])) return json(409, { code: '23505', message: `duplicate key value violates unique constraint "UQ_${tab}_${nomeCampo}"` });
+        if (db[lista].some((x) => x[nomeCampo] === corpo[nomeCampo] && (tab !== 'VST_ITEM' || x.ID_AMBIENTE === corpo.ID_AMBIENTE))) return json(409, { code: '23505', message: `duplicate key value violates unique constraint "UQ_${tab}_${nomeCampo}"` });
         const novo = { SG_ATIVO: true, ...corpo, [chave]: ++db.seq }; db[lista].push(novo); return json(201, [{ [chave]: novo[chave] }]);
       }
       if (m === 'PATCH') { const id = Number(url.searchParams.get(chave).slice(3)); const r = db[lista].find((x) => x[chave] === id); Object.assign(r, corpo); return json(200, [{ [chave]: id }]); }
@@ -367,6 +367,25 @@ if (require.main === module) (async () => {
     await page.locator('button[aria-label="Mostrar Toalhas de banho"][aria-pressed=true] svg >> nth=1').waitFor({ timeout: 5000 }).catch(() => {});
     ok(await page.locator('button[aria-label="Mostrar Toalhas de banho"][aria-pressed=true] svg').count() === 2, 'oculto: o olho ganha um x e o botão passa a mostrar de novo');
     ok(ultima(db, 'PATCH', 'VST_ITEM').corpo.SG_ATIVO === false && !db.chamadas.some((c) => c.m === 'DELETE' && c.caminho.startsWith('VST_')), 'desativar não apaga (histórico das vistorias preservado)');
+    {   // copiar um item para outros ambientes
+      const uidU = db.ambientes.find((a) => a.NM_AMBIENTE === 'Banheiro').ID_UNIDADE;
+      for (const [n, o] of [['Banheiro Suíte', 3], ['Cozinha', 4]]) db.ambientes.push({ SG_ATIVO: true, ID_UNIDADE: uidU, NM_AMBIENTE: n, NO_ORDEM: o, ID_AMBIENTE: ++db.seq });
+      await page.reload(); await page.waitForSelector('[data-ambiente="Banheiro Suíte"]');
+      await page.click('button[aria-label="Copiar Toalhas de banho para outros ambientes"]');
+      const c = page.locator('[data-copia]');
+      ok(await c.count() === 1 && await c.getByRole('checkbox', { name: /Banheiro Suíte/ }).isChecked() && !(await c.getByRole('checkbox', { name: /Cozinha/ }).isChecked()) && !(await c.getByRole('checkbox', { name: /Sala/ }).isChecked()),
+        'copiar: já marca só os ambientes parecidos (Banheiro Suíte), não a Sala nem a Cozinha');
+      await c.getByRole('checkbox', { name: /Cozinha/ }).check();
+      await c.getByRole('button', { name: /Copiar para 2 ambientes/ }).click();
+      await page.waitForSelector('[data-ambiente="Cozinha"] [data-item="Toalhas de banho"]');
+      const novos = db.itens.filter((x) => x.NM_ITEM === 'Toalhas de banho' && x.ID_AMBIENTE !== db.ambientes.find((a) => a.NM_AMBIENTE === 'Banheiro').ID_AMBIENTE);
+      ok(novos.length === 2 && novos.every((x) => x.QTDE_ESPERADA === 4 && x.SG_CRITICO === true && x.SG_FOTO_OBRIGATORIA === true && x.SG_ATIVO === true), 'a cópia leva quantidade, crítico e foto obrigatória');
+      ok(novos.every((x) => ativos.every((t) => db.tipoItens.some((y) => y.ID_ITEM === x.ID_ITEM && y.ID_TIPO_VISTORIA === t))), 'a cópia leva as mesmas vistorias do item original');
+      ok((await texto(page, '[data-aviso]')).includes('copiado para 2 ambientes'), 'avisa quantos ambientes receberam o item');
+      await page.click('button[aria-label="Copiar Toalhas de banho para outros ambientes"]');
+      ok(await page.locator('[data-copia]').getByRole('checkbox', { name: /Banheiro Suíte/ }).isDisabled() && (await texto(page, '[data-copia]')).includes('já tem'), 'ambiente que já tem o item fica desabilitado ("já tem")');
+      await page.locator('[data-copia]').getByRole('button', { name: 'Cancelar' }).click();
+    }
     await ctx.close();
   });
 
