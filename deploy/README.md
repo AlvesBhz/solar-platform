@@ -9,6 +9,33 @@ Tudo é **estático**: não há Python, Streamlit nem backend. O Nginx do contai
 | `/guia-do-hospede/` | Guia do hóspede (fora das buscas) |
 | `/saude` | Checagem do container (responde `ok`) |
 
+## Caminho recomendado: imagem pronta (GitHub Actions + GHCR)
+
+A cada mudança na `main`, o GitHub Actions (`.github/workflows/imagem.yml`) gera a imagem e publica em `ghcr.io/alvesbhz/solar-web` (`latest` e uma etiqueta por commit). A VPS só baixa a imagem: não precisa de git, de Node nem de compilar.
+
+**Uma vez só, no GitHub:** depois da primeira execução do workflow (aba Actions › "Gerar imagem Docker"), abra o pacote `solar-web` (perfil › Packages › solar-web › Package settings) e, se quiser baixar sem senha, mude a visibilidade para **Public**. Mantendo privado, a VPS precisa entrar antes com um token de leitura:
+
+```bash
+echo SEU_TOKEN | docker login ghcr.io -u SEU_USUARIO_GITHUB --password-stdin
+```
+(token clássico com apenas `read:packages`).
+
+**Na VPS**, copie só o arquivo `deploy/docker-compose.vps.yml` e rode:
+
+```bash
+docker compose -f docker-compose.vps.yml pull
+docker compose -f docker-compose.vps.yml up -d
+curl http://127.0.0.1:8080/saude      # deve responder ok
+```
+
+**Atualizar:** os mesmos dois comandos (`pull` e `up -d`). **Voltar a uma versão:** `SOLAR_TAG=<commit> docker compose -f docker-compose.vps.yml up -d`.
+
+O resto deste guia (HTTPS e Supabase) vale igual para os dois caminhos.
+
+---
+
+## Alternativa: compilar na própria VPS
+
 ## 1. Primeira vez
 
 Pré-requisitos na VPS: Docker com o plugin compose e git.
