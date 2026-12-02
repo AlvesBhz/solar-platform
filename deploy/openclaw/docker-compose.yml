@@ -1,0 +1,61 @@
+# Solar do Espinhaço · atendimento WhatsApp com OpenClaw (projeto solar-openclaw no VPS)
+# A config (openclaw.json) e a base (workspace/*.md) vêm desta pasta no GitHub a cada start.
+# Segredos ficam só no environment do projeto no hPanel: OPENCLAW_GATEWAY_TOKEN, ANTHROPIC_API_KEY.
+services:
+  init:
+    image: alpine:3.20
+    restart: "no"
+    environment:
+      CONFIG_REF: ${CONFIG_REF:-openclaw-atendimento}
+    command: >-
+      sh -c "wget -q -O /tmp/r.tgz https://codeload.github.com/AlvesBhz/solar-platform/tar.gz/refs/heads/$$CONFIG_REF &&
+      mkdir -p /tmp/r && tar -xzf /tmp/r.tgz -C /tmp/r --strip-components=1 &&
+      mkdir -p /state/workspace &&
+      cp /tmp/r/deploy/openclaw/openclaw.json /state/openclaw.json &&
+      cp /tmp/r/deploy/openclaw/workspace/AGENTS.md /tmp/r/deploy/openclaw/workspace/SOUL.md /state/workspace/ &&
+      chown -R 1000:1000 /state && chmod 600 /state/openclaw.json"
+    volumes:
+      - openclaw_state:/state
+
+  plugin-install:
+    image: ghcr.io/openclaw/openclaw:2026.12.1
+    restart: "no"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      HOME: /home/node
+    entrypoint: ["sh", "-c"]
+    command: ["node dist/index.js plugins install npm:@openclaw/whatsapp --accept-capabilities || echo 'plugin install returned non-zero'"]
+    volumes:
+      - openclaw_state:/home/node/.openclaw
+
+  gateway:
+    image: ghcr.io/openclaw/openclaw:2026.12.1
+    restart: unless-stopped
+    depends_on:
+      plugin-install:
+        condition: service_completed_successfully
+    environment:
+      HOME: /home/node
+      TZ: America/Sao_Paulo
+      OPENCLAW_GATEWAY_TOKEN: ${OPENCLAW_GATEWAY_TOKEN}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - openclaw_state:/home/node/.openclaw
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.solar-claw.rule: "Host(`claw.189-24-22-248.sslip.io`)"
+      traefik.http.routers.solar-claw.entrypoints: "websecure"
+      traefik.http.routers.solar-claw.tls.certresolver: "letsencrypt"
+      traefik.http.services.solar-claw.loadbalancer.server.port: "18789"
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.50.0/24
+          gateway: 172.30.50.1
+
+volumes:
+  openclaw_state:

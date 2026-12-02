@@ -1,0 +1,54 @@
+{
+  "gateway": {
+    "mode": "local",
+    "bind": "lan",
+    "port": 18789,
+    "publicOrigin": "https://claw.189-24-22-248.sslip.io",
+    "trustedProxies": ["172.30.50.1"],
+    "auth": { "mode": "token" },
+    "controlUi": { "enabled": true },
+    "terminal": { "enabled": false }
+  },
+  "agents": {
+    "defaults": {
+      "model": { "primary": "anthropic/claude-sonnet-5-5" },
+      "skipBootstrap": true,
+      "sandbox": { "mode": "off" }
+    }
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "tools": {
+    "profile": "messaging",
+    "deny": [
+      "group:runtime",
+      "group:fs",
+      "group:automation",
+      "group:ui",
+      "group:nodes",
+      "group:web",
+      "group:messaging",
+      "group:sessions",
+      "group:agents",
+      "group:media",
+      "group:memory",
+      "group:plugins"
+    ],
+    "exec": { "security": "deny", "ask": "always" },
+    "elevated": { "enabled": false },
+    "agentToAgent": { "enabled": false }
+  },
+  "plugins": {
+    "entries": {
+      "whatsapp": { "enabled": true }
+    }
+  },
+  "channels": {
+    "whatsapp": {
+      "dmPolicy": "open",
+      "allowFrom": ["*"],
+      "groupPolicy": "disabled"
+    }
+  }
+}
