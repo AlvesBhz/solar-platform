@@ -73,7 +73,7 @@ export function Seletor<T extends string>({ valor, onChange, opcoes, rotulo, ico
         aria-label={`${rotulo}: ${atual?.label ?? placeholder}`}
         disabled={desabilitado}
         onClick={() => setAberto(!aberto)}
-        className={`flex w-full items-center gap-2.5 rounded-md border bg-white px-3 text-left text-[0.875rem] font-normal normal-case tracking-normal text-fg-1 shadow-sm transition-colors duration-fast hover:border-fg-3 disabled:cursor-not-allowed disabled:opacity-60 ${grande ? 'min-h-12' : 'min-h-11'} ${aberto ? 'border-pine' : 'border-line-2'}`}
+        className={`flex w-full items-center gap-2.5 rounded-md border bg-white px-3 text-left text-[0.875rem] font-normal normal-case tracking-normal text-fg-1 shadow-sm transition-colors duration-fast hover:border-fg-3 disabled:cursor-not-allowed disabled:opacity-60 ${grande ? 'h-12' : 'min-h-11'} ${aberto ? 'border-pine' : 'border-line-2'}`}
       >
         {icone && <Icon icon={icone} width={18} className="shrink-0 text-fg-3" aria-hidden="true" />}
         <span className={`min-w-0 flex-1 truncate ${atual ? '' : 'text-fg-4'}`}>{atual?.label ?? placeholder}</span>

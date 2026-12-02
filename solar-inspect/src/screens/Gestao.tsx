@@ -168,7 +168,7 @@ export function T20Dashboard() {
           </section>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
             <section className="flex flex-col gap-2">
-              <Titulo>Ocorrências prioritárias <Link to="/gestao/ocorrencias" className="normal-case tracking-normal text-pine">Ver todas</Link></Titulo>
+              <Titulo>Ocorrências prioritárias <Link to="/gestao/ocorrencias" className="-my-3 inline-flex min-h-11 items-center px-2 normal-case tracking-normal text-pine">Ver todas</Link></Titulo>
               <ul className={`${card} divide-y divide-line-1`}>
                 {ocsF.slice(0, 5).map((o) => (
                   <li key={o.id}><Link to={`/gestao/ocorrencias/${o.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-cream">
@@ -180,7 +180,7 @@ export function T20Dashboard() {
               </ul>
             </section>
             <section className="flex flex-col gap-2">
-              <Titulo>Vistorias de hoje <Link to={`/gestao/vistorias?de=${hoje()}&ate=${hoje()}`} className="normal-case tracking-normal text-pine">Ver lista</Link></Titulo>
+              <Titulo>Vistorias de hoje <Link to={`/gestao/vistorias?de=${hoje()}&ate=${hoje()}`} className="-my-3 inline-flex min-h-11 items-center px-2 normal-case tracking-normal text-pine">Ver lista</Link></Titulo>
               <ul className={`${card} divide-y divide-line-1`}>
                 {vHoje.slice(0, 8).map((v) => (
                   <li key={v.id}><Link to={`/gestao/vistorias/${v.id}`} className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-cream">
@@ -296,7 +296,7 @@ export function T22DetalheUnidade() {
               </ul>
             </section>
             <section className="flex flex-col gap-2">
-              <Titulo>Vistorias recentes <Link to={`/gestao/vistorias?unidade=${id}`} className="normal-case tracking-normal text-pine">Ver todas</Link></Titulo>
+              <Titulo>Vistorias recentes <Link to={`/gestao/vistorias?unidade=${id}`} className="-my-3 inline-flex min-h-11 items-center px-2 normal-case tracking-normal text-pine">Ver todas</Link></Titulo>
               <ul className={`${card} divide-y divide-line-1`}>
                 {vs.map((v) => (
                   <li key={v.id}><Link to={`/gestao/vistorias/${v.id}`} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-[0.8125rem] hover:bg-cream"><span className="min-w-0 truncate">{v.tipo} · {v.fim ? formatarData(v.fim) : dia(v.agendada)}</span><StatusVTag v={v} /></Link></li>

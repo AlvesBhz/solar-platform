@@ -15,6 +15,7 @@ type Dados = { us: UnidadeCampo[]; tipos: Tipo[]; equipe: Usuario[]; recs: Recor
 const REPETICOES: { valor: Repeticao; label: string }[] = [
   { valor: 'SEMANAL', label: 'Dias da semana' }, { valor: 'INTERVALO', label: 'A cada N dias' }, { valor: 'MENSAL', label: 'Todo mês' }, { valor: 'DIARIA', label: 'Todo dia' },
 ];
+const fimDeSemana = (s: string) => [0, 6].includes(new Date(s + 'T12:00').getDay());
 const diaLongo = (s: string) => new Date(s + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' });
 const novaRec = (unidadeId = ''): Recorrencia => ({ unidadeId, tipoCodigo: '', responsavelId: null, repeticao: 'SEMANAL', intervalo: 7, dias: [1], diaMes: 1, inicio: hoje(), fim: null, ativa: true, instrucao: '', itens: [] });
 
@@ -77,7 +78,7 @@ export function T45Agenda() {
   const campoResp = ({ unidadeId, tipo, valor, onChange }: { unidadeId: string; tipo: string; valor: string; onChange: (v: string) => void }) => {
     const op = opResp(unidadeId, tipo), pronto = !!unidadeId && !!tipo;
     return (
-      <div className="ui-rotulo">Responsável <span className="ui-ajuda">(quem vai fazer)</span>
+      <div className="ui-rotulo"><span>Responsável <span className="ui-ajuda">(quem vai fazer)</span></span>
         <Seletor rotulo="Responsável" valor={valor} onChange={onChange} opcoes={op} desabilitado={!pronto || !op.length}
           placeholder={!pronto ? 'Escolha o chalé e o tipo antes' : op.length ? 'Escolha o funcionário' : 'Ninguém disponível'} />
         {pronto && !op.length && <span className="ui-ajuda !text-error">Nenhum funcionário ativo faz {nome(opTipos, tipo).toLowerCase()} neste chalé. Cadastre ou ajuste em Administração › Usuários.</span>}
@@ -171,7 +172,7 @@ export function T45Agenda() {
               )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="ui-rotulo">Data início<input type="date" className="ui-campo" value={rec.inicio} onChange={(e) => setRec({ ...rec, inicio: e.target.value })} /></label>
-                <label className="ui-rotulo">Data fim <span className="ui-ajuda">(opcional)</span><input type="date" className="ui-campo" min={rec.inicio} value={rec.fim ?? ''} onChange={(e) => setRec({ ...rec, fim: e.target.value || null })} /></label>
+                <label className="ui-rotulo"><span>Data fim <span className="ui-ajuda">(opcional)</span></span><input type="date" className="ui-campo" min={rec.inicio} value={rec.fim ?? ''} onChange={(e) => setRec({ ...rec, fim: e.target.value || null })} /></label>
               </div>
               {rec.id && <label className="ui-marcar"><input type="checkbox" className="ui-caixa" checked={rec.ativa} onChange={(e) => setRec({ ...rec, ativa: e.target.checked })} /> Ativa (desmarque para pausar)</label>}
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -191,12 +192,17 @@ export function T45Agenda() {
               )}
               <h2 className="ui-secao">Próximos 30 dias</h2>
               {!proximas.length ? <p className={`${card} p-4 text-[0.8125rem] text-fg-3`}>Nenhuma vistoria agendada. Use “Agendar vistoria” ou crie uma recorrência.</p> : (
-                Object.entries(porDia).map(([dia, l]) => (
-                  <div key={dia} className="flex flex-col gap-1.5">
-                    <h3 className="text-[0.75rem] font-medium text-fg-2 first-letter:uppercase">{dia === hoje() ? 'Hoje' : diaLongo(dia)}</h3>
-                    <ul className={`${card} divide-y divide-line-1`}>{l.map((i) => <Linha key={i.id} i={i} ocupado={ocupado} onCancelar={() => fazer(() => cancelarAgendada(i.id), 'Vistoria cancelada.', false)} />)}</ul>
-                  </div>
-                ))
+                <div className={`${card} overflow-hidden`}>
+                  {Object.entries(porDia).map(([dia, l]) => (
+                    <div key={dia} className="border-t border-line-1 first:border-t-0">
+                      <h3 className="flex items-center justify-between gap-2 bg-cream px-4 py-2 text-[0.75rem] font-medium text-fg-2">
+                        <span className="first-letter:uppercase">{dia === hoje() ? `Hoje · ${diaLongo(dia)}` : diaLongo(dia)}</span>
+                        {fimDeSemana(dia) && <span className="inline-flex items-center gap-1 text-warning"><Icon icon="solar:danger-triangle-linear" width={14} aria-hidden="true" />Fim de semana</span>}
+                      </h3>
+                      <ul className="divide-y divide-line-1">{l.map((i) => <Linha key={i.id} i={i} ocupado={ocupado} onCancelar={() => fazer(() => cancelarAgendada(i.id), 'Vistoria cancelada.', false)} />)}</ul>
+                    </div>
+                  ))}
+                </div>
               )}
             </section>
             <section className="flex flex-col gap-3" aria-label="Recorrências">
