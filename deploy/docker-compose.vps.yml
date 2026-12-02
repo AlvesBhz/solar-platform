@@ -4,6 +4,7 @@
 services:
   solar-web:
     image: ghcr.io/alvesbhz/solar-web:${SOLAR_TAG:-latest}
+    pull_policy: always          # a cada subida confere se há imagem nova (a VPS não atualiza sozinha)
     container_name: solar-web
     restart: unless-stopped
     ports:
