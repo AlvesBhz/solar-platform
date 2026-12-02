@@ -1,0 +1,9 @@
+.git
+**/node_modules
+docs
+solar-inspect/dist
+solar-inspect/test-results
+site/database
+site/claude
+**/*.docx
+**/*.pdf

@@ -1,0 +1,11 @@
+# Solar do Espinhaço na VPS. Na raiz do repositório:  docker compose -f deploy/docker-compose.yml up -d --build
+services:
+  solar-web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: solar-web:latest
+    container_name: solar-web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"     # só o proxy da VPS (com HTTPS) acessa; troque a porta se 8080 estiver em uso
