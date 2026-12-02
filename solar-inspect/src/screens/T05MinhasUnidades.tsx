@@ -93,7 +93,7 @@ export default function T05MinhasUnidades() {
               placeholder="Buscar unidade ou propriedade"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              className="min-h-12 w-full rounded-md border border-line-2 bg-white py-3 pl-11 pr-3 text-fg-1 shadow-sm placeholder:text-fg-4 focus:border-pine focus:outline-none"
+              className="h-12 w-full rounded-md border border-line-2 bg-white py-0 pl-11 pr-3 text-fg-1 shadow-sm placeholder:text-fg-4 focus:border-pine focus:outline-none"
             />
           </label>
           {propriedades.length > 1 && (
