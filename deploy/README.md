@@ -38,6 +38,8 @@ O resto deste guia (HTTPS e Supabase) vale igual para os dois caminhos.
 
 ## Com Traefik (VPS do Solar: `www.inspect.solardoespinhaco.com.br`)
 
+**Situação atual:** já publicado na VPS como projeto `solar-inspect` (Hostinger KVM 2, Traefik com `websecure` e `letsencrypt`). A rota nova tem prioridade 1000 sobre a rota antiga do mesmo endereço, que continua no projeto `solar-platform-web` até ser removida.
+
 1. **DNS** (onde o domínio é gerenciado): registro **A** `www.inspect` apontando para `189.24.22.248`. Confira com `nslookup www.inspect.solardoespinhaco.com.br`.
 2. Copie `deploy/docker-compose.traefik.yml` para a VPS. Se o Traefik usar nomes diferentes de rede (`traefik`), entrypoint HTTPS (`websecure`), HTTP (`web`) ou resolvedor de certificado (`letsencrypt`), crie um `.env` ao lado dele (o próprio arquivo explica como descobrir os nomes).
 3. Suba:
