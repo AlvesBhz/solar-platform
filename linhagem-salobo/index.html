@@ -47,7 +47,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
 /* ---------- Título, filtros, cards ---------- */
-.wrap{margin:0;padding:12px 16px 24px}
+.wrap{margin:0;padding:0}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);background:var(--page);border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500}
 .btn:hover{border-color:var(--accent-strong)}
 .btn svg{width:16px;height:16px}
@@ -69,10 +69,12 @@ button{font:inherit;color:inherit}
 .card{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px}
 .card h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--chart-title)}
 .resumo{margin:0 0 6px;font-size:15px;max-width:80ch}
-.scroll{overflow-x:auto;margin:0 -6px}
-#diagram{display:block;width:100%;min-width:780px;height:auto;font-family:var(--font)}
+.scroll{overflow:auto;flex:1 1 auto;min-height:0;margin:8px -16px 0;padding:0 16px 16px}
+.fluxo-h{position:sticky;left:0;margin:10px 0 0;font-size:14px;font-weight:600;color:var(--chart-title)}
+#diagram,#diagram2{display:block;max-width:none;font-family:var(--font)}
 .dica{display:none;font-size:12.5px;color:var(--text-soft);margin:6px 0 0}
-.atualizado{font-size:12.5px;color:var(--text-soft);margin:14px 2px 0}
+.atualizado{font-size:12px;color:var(--text-soft);margin:0}
+#card-diagrama{border:0;border-radius:0;padding:10px 16px 0;display:flex;flex-direction:column;height:calc(100vh - 64px)}
 
 /* ---------- Traço à mão ---------- */
 .ink{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -156,9 +158,9 @@ button{font:inherit;color:inherit}
 .btn-x:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media (max-width:1440px),(max-height:820px){ .gaveta{top:56px} }
 
-@media (max-width:1100px){ .dica{display:block} }
+
 @media (max-width:720px){
-  .wrap{padding:16px 12px 32px}
+  #card-diagrama{padding:10px 12px 0} .scroll{margin:8px -12px 0;padding:0 12px 16px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:2200px){ body{font-size:17px} }
@@ -364,13 +366,14 @@ button{font:inherit;color:inherit}
 
 <main class="wrap">
   <div class="filters" hidden>
+    <div class="seg" id="f-mina"></div>
     <div><span class="f-label" data-i18n="cenario">Cenário</span><div class="seg" id="f-cenario"></div><span class="f-nota" id="nota-cenario"></span></div>
     <div><span class="f-label" data-i18n="conjunto">Conjunto de dados</span><div class="seg" id="f-conjunto"></div></div>
   </div>
 
   <div class="panel">
     <section class="card" id="card-diagrama">
-      <div class="card-topo"><div class="seg abas" id="f-mina" role="group" data-i18n-aria="mina" aria-label="Fluxo"></div>
+      <div class="card-topo"><p class="atualizado" data-i18n="atual">Last updated: descrição dos fluxos de 04/12/2026</p>
         <div class="acoes-card"><button class="btn" id="resumoBtn" type="button" aria-expanded="false" aria-controls="resumoBox">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span data-i18n="resumoB">Resumo</span></button>
         <button class="btn" id="legendaBtn" type="button" aria-expanded="false" aria-controls="legenda">
@@ -378,8 +381,10 @@ button{font:inherit;color:inherit}
       <div id="resumoBox" class="resumo-box" hidden><h2 id="fluxo-t"></h2>
       <p class="resumo" id="resumo" aria-live="polite"></p>
       <div class="kpis" id="kpis"></div></div>
-      <div class="scroll"><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg></div>
-      <p class="dica" data-i18n="dica">Deslize o diagrama para os lados para ver o caminho inteiro.</p>
+      <div class="scroll" id="area">
+        <h2 class="fluxo-h" id="fh-salobo"></h2><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg>
+        <h2 class="fluxo-h" id="fh-sossego"></h2><svg id="diagram2" viewBox="0 0 1080 720" role="img"></svg>
+      </div>
     </section>
     <aside class="gaveta" id="legenda" role="dialog" aria-labelledby="legenda-t" aria-hidden="true">
       <div class="gaveta-topo"><span id="legenda-t" data-i18n="legenda">Legenda</span>
@@ -387,7 +392,6 @@ button{font:inherit;color:inherit}
       <div class="det" id="det" aria-live="polite"></div>
     </aside>
   </div>
-  <p class="atualizado" data-i18n="atual">Last updated: descrição dos fluxos de 04/12/2026</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="falha" role="alert" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;background:#B91C1C;color:#FFFFFF;padding:12px 16px;border-radius:8px;font:14px/1.4 system-ui,sans-serif;z-index:50"></div>
@@ -597,9 +601,10 @@ const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArqui
 const SEP = [230, 505, 820], SEP0 = SEP.slice();
 LANES.forEach(l=>{ l.x0=l.x; });
 /* Espalha as colunas na largura disponível, sem aumentar textos e ícones */
+const ESC=0.78; /* escala fixa: textos e ícones menores, com rolagem nos dois sentidos */
 function espalhar(nodes){
-  const vw=Math.max(1080,Math.min(2200,Math.round((svg.parentNode.clientWidth||1080)/1.05))), ex=(vw-1080)/3;
-  svg.setAttribute('viewBox','0 0 '+vw+' 720');
+  const cw=(svg.parentNode.clientWidth||1080)-32, vw=Math.max(1080,Math.min(2600,Math.round(cw/ESC))), ex=(vw-1080)/3;
+  svg.setAttribute('viewBox','0 0 '+vw+' 720'); svg.setAttribute('width',Math.round(vw*ESC)); svg.setAttribute('height',Math.round(720*ESC));
   SQLX=880+ex*3; LANES.forEach((l,i)=>{ l.x=l.x0+ex*i; }); SEP0.forEach((x,i)=>{ SEP[i]=x+ex*(i+.5); });
   Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c); });
 }
@@ -728,7 +733,9 @@ const state = {
   node:null, edge:null, hover:null
 };
 if(!MINAS[state.mina].cenarios[state.cen]) state.cen='hoje';
-const cur = () => MINAS[state.mina].cenarios[state.cen];
+/* cada cena com cópias próprias dos trechos: os dois fluxos ficam na tela ao mesmo tempo */
+Object.keys(MINAS).forEach(m=>Object.keys(MINAS[m].cenarios).forEach(c=>{ const sc=MINAS[m].cenarios[c]; sc.edges=sc.edges.map(e=>Object.assign({},e)); }));
+const cur = () => MINAS[state.mina].cenarios[state.cen] || MINAS[state.mina].cenarios.hoje;
 function syncURL(){
   const p = new URLSearchParams();
   if(state.mina!=='salobo') p.set('mina',state.mina);
@@ -840,7 +847,10 @@ function icon(kind,cx,cy,seed,k=1){
 
 /* ================= Desenho ================= */
 const NS='http://www.w3.org/2000/svg';
-const svg=document.getElementById('diagram');
+const SVGS={salobo:document.getElementById('diagram'),sossego:document.getElementById('diagram2')};
+let svg=SVGS[state.mina]||SVGS.salobo;
+function usar(m){ state.mina=m; svg=SVGS[m]; }
+function foco(m){ if(state.mina===m) return; state.node=state.edge=state.hover=state.ds=null; paint(); pulse(); usar(m); syncURL(); resumo(); detail(); }
 const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
 const nW = n => n.type==='bank'?SQLW:W[n.type];
 const cy = n => n.y+OY;
@@ -964,19 +974,20 @@ function draw(){
     g.setAttribute('aria-label',`${c.cap}: ${c.title.join(' ')}${c.sub?' '+c.sub:''}`);
   });
 
+  const m=state.mina;
   svg.querySelectorAll('.node').forEach(g=>{
-    const id=g.dataset.id, go=()=>pick({node:id});
+    const id=g.dataset.id, go=()=>{foco(m);pick({node:id});};
     g.addEventListener('click',go);
     g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});
-    g.addEventListener('mouseenter',()=>{state.hover={node:id};paint();});
-    g.addEventListener('mouseleave',()=>{state.hover=null;paint();});
+    g.addEventListener('mouseenter',()=>{foco(m);state.hover={node:id};paint();});
+    g.addEventListener('mouseleave',()=>{if(state.mina!==m)return;state.hover=null;paint();});
   });
   edges.forEach(e=>{
-    const go=()=>pick({edge:e.id});
+    const go=()=>{foco(m);pick({edge:e.id});};
     e._g.addEventListener('click',go);
     e._g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});
-    e._g.addEventListener('mouseenter',()=>{state.hover={edge:e.id};paint();});
-    e._g.addEventListener('mouseleave',()=>{state.hover=null;paint();});
+    e._g.addEventListener('mouseenter',()=>{foco(m);state.hover={edge:e.id};paint();});
+    e._g.addEventListener('mouseleave',()=>{if(state.mina!==m)return;state.hover=null;paint();});
   });
   paint();
 }
@@ -1145,7 +1156,12 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ================= Início ================= */
-function renderAll(){ filters(); draw(); resumo(); detail(); pulse(); }
+function altura(){ const c=document.getElementById('card-diagrama'), n=document.querySelector('.topnav'); c.style.height=(window.innerHeight-(n?n.offsetHeight:0))+'px'; }
+function renderAll(){ altura(); filters(); const ativa=state.mina;
+  const sel={node:state.node,edge:state.edge,hover:state.hover,ds:state.ds};
+  Object.keys(SVGS).forEach(k=>{ usar(k); if(k!==ativa){ state.node=state.edge=state.hover=state.ds=null; } else Object.assign(state,sel);
+    document.getElementById('fh-'+k).textContent=L(MINAS[k]).fluxo; draw(); });
+  usar(ativa); Object.assign(state,sel); resumo(); detail(); pulse(); }
 VBMSetup.on('idioma',()=>{ applyLang(); renderAll(); });
 VBMSetup.on('numero',()=>resumo());
 applyLang(); renderAll();
