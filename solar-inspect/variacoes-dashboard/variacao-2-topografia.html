@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Inspect · Visão geral (variação 2: topografia)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* marca Solar do Espinhaço (pinho) em modo crepúsculo */
+  --pine-deep:#1C2922; --pine:#2C3E35; --pine-mid:#3D5547;
+  --noite:#12121c; --noite-2:#191826; --serra:#221f31; --linha:rgba(238,222,196,.11); --linha-2:rgba(238,222,196,.2);
+  --areia:#efe6d6; --areia-2:#b4aa9a; --areia-3:#857d72;
+  /* terra e mineral = status */
+  --musgo:#97b266; --ocre:#e3a93d; --ferrugem:#cf5a3c; --quartzo:#cfe4ea; --cobre:#d98342;
+  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.2,1,.2,1);
+}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark}
+body{font-family:var(--sans);font-size:15px;line-height:1.5;color:var(--areia);background:var(--noite);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--quartzo);outline-offset:3px;border-radius:4px}
+.tab{font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:15.5rem minmax(0,1fr);min-height:100vh}
+
+/* ---------- trilha lateral (legenda do mapa) ---------- */
+.rail{position:sticky;top:0;height:100vh;padding:1.6rem 1.1rem 1.2rem;display:flex;flex-direction:column;gap:1.5rem;background:linear-gradient(180deg,#14141f,#0f1018);border-right:1px solid var(--linha);overflow:auto}
+.marca{display:flex;align-items:center;gap:.7rem;text-decoration:none}
+.marca svg{flex:none}
+.marca b{font-family:var(--serif);font-weight:600;font-size:1.28rem;line-height:1.02;display:block}
+.marca small{color:var(--areia-3);font-size:.72rem}
+.rail nav{display:flex;flex-direction:column;gap:.15rem}
+.rail h2{font-size:.75rem;font-weight:500;color:var(--areia-3);margin:.2rem .7rem .4rem}
+.rail a.item{display:flex;align-items:center;gap:.7rem;padding:.55rem .7rem;border-radius:10px;text-decoration:none;color:var(--areia-2);font-size:.9rem;position:relative;transition:background .2s,color .2s}
+.rail a.item svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail a.item:hover{background:rgba(238,222,196,.06);color:var(--areia)}
+.rail a.item[aria-current=page]{color:var(--areia);background:rgba(151,178,102,.12)}
+.rail a.item[aria-current=page]::before{content:"";position:absolute;left:-1.1rem;top:.5rem;bottom:.5rem;width:3px;border-radius:0 3px 3px 0;background:var(--musgo)}
+.rail .sep{height:1px;background:var(--linha);margin:.2rem .7rem}
+.rail .eu{margin-top:auto;display:flex;gap:.6rem;align-items:center;padding:.7rem;border:1px solid var(--linha);border-radius:12px;font-size:.82rem;color:var(--areia-2)}
+.rail .eu i{width:30px;height:30px;border-radius:50%;background:var(--pine);display:grid;place-items:center;font-style:normal;font-family:var(--serif);font-weight:700;color:var(--areia)}
+
+/* ---------- cabeçalho: serra ao crepúsculo ---------- */
+main{min-width:0}
+.cume{position:relative;height:15.5rem;overflow:hidden;isolation:isolate;border-bottom:1px solid var(--linha)}
+.cume .ceu{position:absolute;inset:0;background:radial-gradient(60% 90% at 78% 100%,rgba(227,169,61,.38),transparent 70%),linear-gradient(180deg,#1b1a33 0%,#3a2a48 55%,#7a4443 100%);z-index:-3}
+.cume svg.serras{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.cume svg.serras g{transition:transform .5s var(--ease)}
+.cume .texto{position:relative;padding:2.1rem clamp(1.1rem,3.2vw,2.6rem) 0;max-width:48rem}
+.cume .onde{font-size:.82rem;color:rgba(239,230,214,.78);display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.cume .onde b{font-weight:500;color:var(--areia)}
+.cume h1{font-family:var(--serif);font-weight:600;font-size:clamp(2.6rem,6vw,4.4rem);line-height:.95;letter-spacing:-.01em;margin:.55rem 0 .7rem;text-shadow:0 2px 24px rgba(10,8,20,.55)}
+.cume p.lede{color:rgba(239,230,214,.85);max-width:30rem;font-size:.95rem;text-shadow:0 1px 12px rgba(10,8,20,.7)}
+.sol{position:absolute;right:clamp(1.1rem,6vw,5rem);top:1.8rem;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe3a6,#e3a93d 60%,#c4553a);box-shadow:0 0 60px 14px rgba(227,169,61,.35);z-index:-2;animation:nascer 2.2s var(--ease) both}
+@keyframes nascer{from{transform:translateY(70px);opacity:0}to{transform:none;opacity:1}}
+
+.miolo{padding:1.4rem clamp(1.1rem,3.2vw,2.6rem) 4rem;display:grid;gap:1.6rem;max-width:92rem}
+
+/* filtro de propriedade */
+.props{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.props span.r{color:var(--areia-3);font-size:.82rem;margin-right:.3rem}
+.chip{padding:.5rem .95rem;min-height:2.75rem;border-radius:999px;border:1px solid var(--linha-2);color:var(--areia-2);font-size:.85rem;display:inline-flex;align-items:center;gap:.5rem;transition:all .25s var(--ease)}
+.chip:hover{border-color:var(--areia-3);color:var(--areia)}
+.chip[aria-pressed=true]{background:var(--areia);color:var(--noite);border-color:var(--areia);font-weight:500}
+.chip svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6}
+
+/* cotas (indicadores) */
+.cotas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--linha);border-bottom:1px solid var(--linha)}
+.cota{padding:1rem 1.1rem 1.1rem;position:relative}
+.cota+.cota{border-left:1px dashed var(--linha-2)}
+.cota dt{font-size:.82rem;color:var(--areia-2)}
+.cota dd.n{font-family:var(--serif);font-weight:600;font-size:clamp(2.6rem,5vw,3.6rem);line-height:1;margin-top:.2rem;font-variant-numeric:lining-nums tabular-nums}
+.cota dd.s{font-size:.78rem;color:var(--areia-3);margin-top:.25rem}
+.cota.alerta dd.n{color:var(--ferrugem)}
+.cota.ok dd.n{color:var(--musgo)}
+
+/* mapa + ficha */
+.campo{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:1.2rem;align-items:start}
+.mapa{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--linha-2);background:var(--pine-deep);aspect-ratio:16/10.4;min-height:22rem;touch-action:pan-y;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+.mapa svg.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mapawrap{position:relative;min-width:0}
+.mapawrap .legenda{position:absolute;left:.8rem;bottom:.8rem;right:.8rem;display:flex;gap:.35rem;flex-wrap:wrap;pointer-events:none}
+.mapawrap .legenda button{pointer-events:auto;display:inline-flex;align-items:center;gap:.45rem;min-height:2.75rem;padding:.3rem .8rem;border-radius:999px;background:rgba(14,14,24,.78);backdrop-filter:blur(8px);border:1px solid var(--linha-2);font-size:.78rem;color:var(--areia);transition:all .25s var(--ease)}
+.mapawrap .legenda button b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--areia-2)}
+.mapawrap .legenda button[aria-pressed=true]{background:var(--areia);color:var(--noite)}
+.mapawrap .legenda button[aria-pressed=true] b{color:var(--noite)}
+.mapa .nota{position:absolute;right:.9rem;top:.8rem;font-family:var(--serif);font-style:italic;font-size:.9rem;color:rgba(239,230,214,.6);text-align:right;pointer-events:none;line-height:1.2}
+.mapa .bussola{position:absolute;left:.9rem;top:.8rem;pointer-events:none}
+.tip{position:absolute;pointer-events:none;background:rgba(14,14,24,.92);border:1px solid var(--linha-2);border-radius:10px;padding:.4rem .65rem;font-size:.78rem;transform:translate(-50%,calc(-100% - 22px));white-space:nowrap;opacity:0;transition:opacity .15s}
+.tip.on{opacity:1}
+.tip small{display:block;color:var(--areia-2)}
+
+.cv text{font-family:var(--sans);paint-order:stroke;stroke:rgba(10,12,16,.85);stroke-linejoin:round}
+.cv .nome{font-size:calc(var(--fs)*1px);stroke-width:calc(var(--fs)*.28px);fill:var(--areia);font-weight:500}
+.cv .prop{font-family:var(--serif);font-style:italic;font-size:calc(var(--fs)*1.45px);stroke-width:calc(var(--fs)*.4px);fill:rgba(239,230,214,.78)}
+.cv .serra-nome{font-family:var(--serif);font-style:italic;font-size:calc(var(--fs)*2px);fill:rgba(239,230,214,.4);stroke:none;letter-spacing:.06em}
+.cv .mk{transform:scale(var(--mk));transition:transform .3s var(--ease),opacity .3s;transform-box:fill-box;transform-origin:center}
+.cv g.un{cursor:pointer;transition:opacity .3s}
+.cv g.un:hover .mk,.cv g.un:focus-visible .mk{transform:scale(calc(var(--mk)*1.3))}
+.cv g.un:focus-visible{outline:none}
+.cv g.un:focus-visible .anel{opacity:1;stroke:var(--quartzo)}
+.cv g.un.apagado{opacity:.22}
+.cv .anel{fill:none;stroke:var(--areia);stroke-width:1.6;opacity:0;transform:scale(var(--mk));transform-box:fill-box;transform-origin:center;transition:opacity .25s}
+.cv g.un.sel .anel{opacity:1;stroke-dasharray:3 4;animation:gira 14s linear infinite}
+@keyframes gira{to{stroke-dashoffset:-70}}
+.cv .pulso{fill:none;stroke:var(--ferrugem);stroke-width:1.5;transform:scale(var(--mk));transform-box:fill-box;transform-origin:center;animation:pulso 2.8s ease-out infinite}
+@keyframes pulso{0%{transform:scale(calc(var(--mk)*.8));opacity:.9}100%{transform:scale(calc(var(--mk)*3));opacity:0}}
+.cv .nivel{animation:sobe .9s var(--ease) both}
+@keyframes sobe{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.cv .tintas{animation:fade 1.4s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.cv .estrada{stroke-dasharray:2 7}
+
+/* ficha de campo */
+.ficha{background:linear-gradient(180deg,#1e1c2c,#171622);border:1px solid var(--linha-2);border-radius:22px;padding:1.3rem;display:grid;gap:1rem;position:sticky;top:1rem}
+.ficha.troca{animation:troca .45s var(--ease)}
+@keyframes troca{from{opacity:.2;transform:translateY(8px)}to{opacity:1;transform:none}}
+.ficha .tipo{font-size:.82rem;color:var(--areia-2)}
+.ficha h2{font-family:var(--serif);font-weight:600;font-size:2.15rem;line-height:1;margin:.15rem 0 .6rem}
+.sit{display:inline-flex;align-items:center;gap:.5rem;padding:.35rem .8rem .35rem .6rem;border-radius:999px;border:1px solid var(--linha-2);font-size:.83rem;font-weight:500}
+.ficha dl{display:grid;grid-template-columns:auto 1fr;gap:.45rem 1rem;font-size:.85rem;border-top:1px dashed var(--linha-2);padding-top:.9rem}
+.ficha dt{color:var(--areia-3)}
+.ficha dd{text-align:right;color:var(--areia)}
+.relevo{display:grid;gap:.4rem}
+.relevo .barra{display:flex;gap:3px;align-items:flex-end;height:30px}
+.relevo .barra i{flex:1;border-radius:3px 3px 0 0;background:rgba(238,222,196,.1);height:35%;transition:height .5s var(--ease),background .3s}
+.relevo .barra i.on{background:var(--ferrugem)}
+.relevo p{font-size:.78rem;color:var(--areia-2)}
+.ficha ul{list-style:none;padding:0;display:grid;gap:.6rem}
+.ficha h3{font-size:.82rem;font-weight:500;color:var(--areia-2);margin-bottom:.1rem}
+.ficha .acoes{display:flex;gap:.5rem;flex-wrap:wrap}
+.btn{min-height:2.75rem;padding:.55rem 1rem;border-radius:12px;font-size:.88rem;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;transition:transform .2s var(--ease),background .2s}
+.btn.p{background:var(--musgo);color:#16200f}
+.btn.s{border:1px solid var(--linha-2);color:var(--areia)}
+.btn:hover{transform:translateY(-2px)}
+.vazio{color:var(--areia-3);font-size:.85rem}
+
+.oc{display:flex;gap:.8rem;align-items:flex-start;width:100%;text-align:left}
+.oc svg.mt{flex:none;margin-top:2px}
+.oc .t{font-size:.9rem;line-height:1.3}
+.oc .m{font-size:.78rem;color:var(--areia-3);margin-top:.15rem}
+.oc .m b{font-weight:500;color:var(--areia-2)}
+
+/* estratos: situação das unidades */
+.estratos h2,.col h2{font-family:var(--serif);font-weight:600;font-size:1.6rem;line-height:1.1;display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.estratos h2 span,.col h2 a{font-family:var(--sans);font-size:.82rem;font-weight:400;color:var(--areia-2)}
+.col h2 a{text-decoration:none;min-height:2.75rem;display:inline-flex;align-items:center;border-bottom:1px solid transparent}
+.col h2 a:hover{color:var(--areia)}
+.strata{display:flex;margin-top:1rem;height:5.2rem;gap:0;align-items:flex-end}
+.strata .est{position:relative;height:100%;min-width:0;transform-origin:bottom;animation:camada .9s var(--ease) both;transition:flex .6s var(--ease),opacity .3s}
+.strata .est::before{content:"";position:absolute;inset:0;background:var(--c);clip-path:var(--clip);opacity:.92}
+.strata .est::after{content:"";position:absolute;inset:0;clip-path:var(--clip);background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 9px)}
+.strata .est.hat::after{background:repeating-linear-gradient(135deg,rgba(0,0,0,.28) 0 3px,transparent 3px 8px)}
+@keyframes camada{from{transform:scaleY(.1);opacity:0}to{transform:none;opacity:1}}
+.estleg{display:flex;gap:.4rem 1.4rem;flex-wrap:wrap;margin-top:.8rem;font-size:.85rem;color:var(--areia-2)}
+.estleg span{display:inline-flex;align-items:center;gap:.5rem}
+.estleg b{color:var(--areia);font-weight:600;font-variant-numeric:tabular-nums}
+
+.duas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2.2rem}
+.col>ul{list-style:none;padding:0;margin-top:.9rem;display:grid}
+.col>ul>li+li{border-top:1px dashed var(--linha)}
+.col>ul>li>button.oc{padding:.95rem .3rem;min-height:3.5rem;border-radius:12px;transition:background .2s}
+.col>ul>li>button.oc:hover{background:rgba(238,222,196,.045)}
+
+/* trilha de vistorias */
+.trilha{position:relative;margin-top:.9rem}
+.trilha::before{content:"";position:absolute;left:11px;top:.9rem;bottom:.9rem;width:0;border-left:2px dotted var(--linha-2)}
+.trilha li{list-style:none;position:relative;padding:.7rem 0 .7rem 2.6rem;min-height:3.5rem}
+.trilha .pt{position:absolute;left:0;top:.85rem}
+.trilha .t{font-size:.9rem}
+.trilha .m{font-size:.78rem;color:var(--areia-3);margin-top:.1rem}
+.trilha .st{font-size:.78rem;font-weight:500;margin-top:.15rem;display:inline-flex;gap:.35rem;align-items:center}
+.trilha li.out{opacity:.25}
+
+/* navegação inferior (celular) */
+.base{display:none}
+.atalhos{display:none}
+
+/* ---------- responsivo ---------- */
+@media (max-width:1180px){
+  .campo{grid-template-columns:minmax(0,1fr)}
+  .ficha{position:static}
+  .duas{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{display:none}
+  .base{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(15,16,24,.94);backdrop-filter:blur(12px);border-top:1px solid var(--linha-2);padding:.25rem .3rem calc(.25rem + env(safe-area-inset-bottom))}
+  .base a{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.5rem 0;min-height:3.4rem;font-size:.72rem;color:var(--areia-3);text-decoration:none;border-radius:12px}
+  .base a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .base a[aria-current=page]{color:var(--musgo)}
+  .atalhos{display:flex;gap:.5rem;overflow-x:auto;padding:0 clamp(1.1rem,3.2vw,2.6rem) 0;margin-top:1.1rem;scrollbar-width:none}
+  .atalhos a{flex:none;min-height:2.75rem;display:inline-flex;align-items:center;padding:0 .95rem;border:1px solid var(--linha-2);border-radius:999px;font-size:.85rem;color:var(--areia-2);text-decoration:none}
+  .atalhos a[aria-current=page]{background:rgba(151,178,102,.16);color:var(--areia);border-color:rgba(151,178,102,.5)}
+  .miolo{padding-bottom:6.5rem}
+  .cume{height:13.5rem}
+  .sol{width:44px;height:44px;top:1.4rem}
+  .mapa{aspect-ratio:4/4.3;min-height:0;border-radius:18px}
+  .mapa .nota{display:none}
+  .mapawrap .legenda{position:static;margin-top:.6rem}
+  .mapawrap .legenda button{background:transparent}
+  .mapawrap .legenda button[aria-pressed=true]{background:var(--areia)}
+}
+@media (max-width:640px){
+  .cotas{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cota:nth-child(3){border-left:0}
+  .cota:nth-child(n+3){border-top:1px dashed var(--linha-2)}
+  .cota:nth-child(3),.cota:nth-child(4){}
+  .mapa .legenda{gap:.3rem}
+  .mapawrap .legenda button{padding:.3rem .6rem;font-size:.72rem}
+  .strata{height:4.4rem}
+  .ficha h2{font-size:1.9rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Menu lateral">
+    <a class="marca" href="#" aria-label="Solar Inspect">
+      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><circle cx="26" cy="12" r="5" fill="#e3a93d"/><path d="M2 32 13 14l6 9 5-6 12 15z" fill="#3D5547"/><path d="M2 32 13 14l6 9" fill="none" stroke="#97b266" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 36h28" stroke="#efe6d6" stroke-opacity=".3" stroke-dasharray="2 3"/></svg>
+      <span><b>Solar Inspect</b><small>Solar do Espinhaço</small></span>
+    </a>
+    <nav aria-label="Gestão">
+      <h2>Gestão</h2>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17v.01"/></svg>Pendências</a>
+      <a class="item" href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 19c3-9 6-9 9-4s6 0 9-8"/><path d="M3 14c3-6 6-6 9-2s6 0 9-6" opacity=".6"/></svg>Visão geral</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="m3 11 9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg>Unidades</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-5M9 4V3h6v1"/></svg>Vistorias</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg>Ocorrências</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>Agenda</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Auditoria</a>
+    </nav>
+    <div class="sep"></div>
+    <nav aria-label="Outras áreas">
+      <h2>Outras áreas</h2>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Vistoria em campo</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Administração</a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>Site de reservas</a>
+    </nav>
+    <div class="eu"><i>G</i><span>Gestor Demo<br><small style="color:var(--areia-3)">Perfil gestão</small></span></div>
+  </aside>
+
+  <main>
+    <header class="cume">
+      <div class="ceu"></div>
+      <div class="sol" aria-hidden="true"></div>
+      <svg class="serras" id="serras" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="texto">
+        <p class="onde"><b>Gestão</b><span aria-hidden="true">/</span><span id="dataHoje"></span></p>
+        <h1>Visão geral</h1>
+        <p class="lede">O relevo sobe onde as ocorrências se acumulam. Toque numa unidade para ver o que está acontecendo ali.</p>
+      </div>
+    </header>
+    <nav class="atalhos" aria-label="Consultar">
+      <a href="#">Pendências</a><a href="#" aria-current="page">Visão geral</a><a href="#">Unidades</a><a href="#">Vistorias</a><a href="#">Ocorrências</a><a href="#">Agenda</a>
+    </nav>
+
+    <div class="miolo">
+      <div class="props" id="props" role="group" aria-label="Propriedade"></div>
+
+      <dl class="cotas" id="cotas"></dl>
+
+      <section class="campo" aria-label="Mapa das unidades">
+        <div class="mapawrap">
+        <div class="mapa" id="mapa">
+          <svg class="cv" id="cv" role="group" aria-label="Mapa esquemático das unidades, com relevo proporcional às ocorrências"></svg>
+          <svg class="bussola" width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="18" fill="rgba(14,14,24,.6)" stroke="rgba(238,222,196,.3)"/><path d="M23 7l4 16h-8z" fill="#cf5a3c"/><path d="M23 39l-4-16h8z" fill="rgba(238,222,196,.45)"/><text x="23" y="5.5" text-anchor="middle" font-size="8" fill="#efe6d6" font-family="Inter">N</text></svg>
+          <p class="nota">Mapa esquemático, sem escala.<br>Quanto mais alto, mais ocorrências.</p>
+          <div class="tip" id="tip" role="status"></div>
+        </div>
+        <div class="legenda" id="legenda" role="group" aria-label="Filtrar por situação"></div>
+        </div>
+        <aside class="ficha" id="ficha" aria-live="polite"></aside>
+      </section>
+
+      <section class="estratos" aria-label="Situação das unidades">
+        <h2>Situação das unidades <span id="estTotal"></span></h2>
+        <div class="strata" id="strata" aria-hidden="true"></div>
+        <div class="estleg" id="estleg"></div>
+      </section>
+
+      <div class="duas">
+        <section class="col" aria-label="Ocorrências prioritárias">
+          <h2>Ocorrências prioritárias <a href="#">Ver todas</a></h2>
+          <ul id="ocs"></ul>
+        </section>
+        <section class="col" aria-label="Vistorias de hoje">
+          <h2>Vistorias de hoje <a href="#">Ver lista</a></h2>
+          <ol class="trilha" id="vist" style="padding:0"></ol>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<nav class="base" aria-label="Áreas">
+  <a href="#" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 19c3-9 6-9 9-4s6 0 9-8"/><path d="M3 14c3-6 6-6 9-2s6 0 9-6" opacity=".6"/></svg>Gestão</a>
+  <a href="#"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m9 13 2 2 4-5M9 4V3h6v1"/></svg>Vistoria</a>
+  <a href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Admin</a>
+  <a href="#"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/></svg>Site</a>
+</nav>
+
+<script>
+/* ===== dados mock (copiados de src/mocks/unidades.ts, mocks/envios.ts e mocks/gestao.ts) ===== */
+const HOJE = '2026-11-13';
+const ESTADOS = {
+  liberado:   { label:'Liberado',   cor:'--musgo',    forma:'circulo' },
+  ocupado:    { label:'Ocupado',    cor:'--ocre',     forma:'losango' },
+  em_limpeza: { label:'Em limpeza', cor:'--quartzo',  forma:'anel' },
+  bloqueado:  { label:'Bloqueado',  cor:'--ferrugem', forma:'triangulo' },
+  manutencao: { label:'Manutenção', cor:'--cobre',    forma:'hexagono' },
+};
+const VALID = { gps:'GPS', qr:'QR Code', gps_qr:'GPS + QR Code' };
+const UNIDADES = [
+  { id:'chale-ipe', nome:'Chalé Ipê', curto:'Ipê', tipo:'Chalé', propriedade:'Pousada Solar do Espinhaço', estado:'liberado', validacao:'gps_qr', ambientes:5, ocorrencias:[], ultima:{tipo:'Entrada',data:'2026-11-13T10:42:00',assessor:'Ana Souza'}, pos:[235,285] },
+  { id:'chale-candeia', nome:'Chalé Candeia', curto:'Candeia', tipo:'Chalé', propriedade:'Pousada Solar do Espinhaço', estado:'ocupado', validacao:'gps', ambientes:4,
+    ocorrencias:[{id:'o-1',descricao:'Lâmpada do abajur queimada',gravidade:'baixa',prazo:'2026-11-16',ambiente:'Quarto'}], ultima:{tipo:'Entrada',data:'2026-11-12T14:05:00',assessor:'Ana Souza'}, pos:[345,225] },
+  { id:'chale-arnica', nome:'Chalé Arnica', curto:'Arnica', tipo:'Chalé', propriedade:'Pousada Solar do Espinhaço', estado:'em_limpeza', validacao:'qr', ambientes:4, ocorrencias:[], ultima:{tipo:'Saída',data:'2026-11-13T11:20:00',assessor:'Bruno Lima'}, pos:[300,395] },
+  { id:'chale-sempre-viva', nome:'Chalé Sempre-viva', curto:'Sempre-viva', tipo:'Chalé', propriedade:'Pousada Solar do Espinhaço', estado:'bloqueado', validacao:'gps_qr', ambientes:5,
+    ocorrencias:[{id:'o-2',descricao:'Vazamento na ducha do banheiro',gravidade:'critica',prazo:'2026-11-14',ambiente:'Banheiro'},{id:'o-3',descricao:'Toalha de rosto faltando',gravidade:'media',prazo:'2026-11-15',ambiente:'Banheiro'}],
+    ultima:{tipo:'Entrada',data:'2026-11-13T09:10:00',assessor:'Bruno Lima'}, pos:[440,335] },
+  { id:'quarto-101', nome:'Quarto 101', curto:'101', tipo:'Quarto', propriedade:'Hotel Lapinha', andar:'Térreo', estado:'manutencao', validacao:'qr', ambientes:2,
+    ocorrencias:[{id:'o-4',descricao:'Ar-condicionado sem refrigerar',gravidade:'critica',prazo:'2026-11-14',ambiente:'Quarto'}], ultima:{tipo:'Manutenção preventiva',data:'2026-11-11T16:30:00',assessor:'Carla Dias'}, pos:[690,305] },
+  { id:'quarto-102', nome:'Quarto 102', curto:'102', tipo:'Quarto', propriedade:'Hotel Lapinha', andar:'Térreo', estado:'liberado', validacao:'qr', ambientes:2, ocorrencias:[], ultima:{tipo:'Entrada',data:'2026-11-13T08:15:00',assessor:'Carla Dias'}, pos:[795,245] },
+  { id:'suite-201', nome:'Suíte 201', curto:'201', tipo:'Suíte', propriedade:'Hotel Lapinha', andar:'1º andar', estado:'ocupado', validacao:'gps_qr', ambientes:3, ocorrencias:[], ultima:{tipo:'Entrada',data:'2026-11-12T12:00:00',assessor:'Carla Dias'}, pos:[805,385] },
+];
+const VISTORIAS = [
+  { id:'v-1018', unidadeId:'chale-sempre-viva', tipo:'Entrada', inicio:'09:07', fim:'09:10', status:'concluida', sinal:['Duração abaixo de 4 min'], responsavel:'Bruno Lima' },
+  { id:'v-1009', unidadeId:'chale-arnica', tipo:'Saída', inicio:'11:02', fim:'11:20', status:'concluida', sinal:[], responsavel:'Bruno Lima' },
+  { id:'v-1021', unidadeId:'chale-candeia', tipo:'Entrada', inicio:'13:48', fim:'14:05', status:'concluida', sinal:[], responsavel:'Ana Souza' },
+];
+const PESO = { critica:1, media:.6, baixa:.3 };
+const GRAV = { critica:{label:'Crítica',cor:'--ferrugem',alt:26}, media:{label:'Média',cor:'--ocre',alt:19}, baixa:{label:'Baixa',cor:'--quartzo',alt:12} };
+UNIDADES.forEach(u => { u.carga = u.ocorrencias.reduce((s,o)=>s+PESO[o.gravidade],0); });
+const un = id => UNIDADES.find(u=>u.id===id);
+const cor = v => `var(${v})`;
+const dia = iso => new Date(iso.length===10?iso+'T12:00':iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ===== estado ===== */
+const S = { prop:'', sel:'chale-sempre-viva', est:'' };
+const props = [...new Set(UNIDADES.map(u=>u.propriedade))];
+const visiveis = () => UNIDADES.filter(u => !S.prop || u.propriedade===S.prop);
+
+/* ===== formas por situação (não depende só de cor) ===== */
+function forma(est, r=11){
+  const c = cor(ESTADOS[est].cor), k = ESTADOS[est].forma;
+  const base = `stroke="rgba(12,12,20,.9)" stroke-width="2"`;
+  if(k==='circulo') return `<circle r="${r}" fill="${c}" ${base}/>`;
+  if(k==='losango') return `<path d="M0-${r+3}L${r+3} 0 0 ${r+3}-${r+3} 0z" fill="${c}" ${base}/>`;
+  if(k==='anel') return `<circle r="${r}" fill="${c}" fill-opacity=".25" stroke="${c}" stroke-width="3"/><circle r="3.2" fill="${c}"/>`;
+  if(k==='triangulo') return `<path d="M0-${r+3}L${r+3} ${r}-${r+3} ${r}z" fill="${c}" ${base} stroke-linejoin="round"/>`;
+  const p=[0,1,2,3,4,5].map(i=>{const a=Math.PI/3*i+Math.PI/6;return (Math.cos(a)*(r+2)).toFixed(1)+' '+(Math.sin(a)*(r+2)).toFixed(1)}).join('L');
+  return `<path d="M${p}z" fill="${c}" ${base}/><path d="M${p}z" fill="url(#hach)"/>`;
+}
+const icone = (est,s=16) => `<svg width="${s}" height="${s}" viewBox="-15 -15 30 30" aria-hidden="true" style="flex:none">${forma(est,9)}</svg>`;
+
+/* ===== cabeçalho: serras em camadas ===== */
+(function serras(){
+  const svg = document.getElementById('serras');
+  const W=1600,H=250; svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  const camadas=[ {y:.46,amp:70,cor:'#4b3552',op:.9,d:.4},{y:.6,amp:62,cor:'#2f2845',op:1,d:.8},{y:.74,amp:54,cor:'#1d1d33',op:1,d:1.3},{y:.9,amp:34,cor:'#12121c',op:1,d:2} ];
+  let g='';
+  camadas.forEach((c,i)=>{
+    const pts=[]; const n=26;
+    let fase=rnd()*6;
+    for(let k=0;k<=n;k++){
+      const x=k/n*W;
+      const y=H*c.y - Math.abs(Math.sin(k*.55+fase))*c.amp*.6 - Math.sin(k*1.3+fase*2)*c.amp*.25 - rnd()*c.amp*.25;
+      pts.push([x,y]);
+    }
+    let d=`M-20 ${H+10} L${pts[0][0]} ${pts[0][1]}`;
+    for(let k=1;k<pts.length;k++){const [x0,y0]=pts[k-1],[x1,y1]=pts[k];d+=` Q${(x0+x1)/2} ${Math.min(y0,y1)-8} ${x1} ${y1}`}
+    d+=` L${W+20} ${H+10}z`;
+    g+=`<g data-d="${c.d}"><path d="${d}" fill="${c.cor}" opacity="${c.op}"/></g>`;
+  });
+  svg.innerHTML=g;
+  svg.parentElement.addEventListener('pointermove',e=>{
+    const r=svg.getBoundingClientRect(); const dx=(e.clientX-r.left)/r.width-.5;
+    svg.querySelectorAll('g').forEach(el=>el.style.transform=`translateX(${(-dx*14*el.dataset.d).toFixed(1)}px)`);
+  });
+})();
+document.getElementById('dataHoje').textContent = new Date(HOJE+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,m=>m.toUpperCase());
+
+/* ===== campo de altura (relevo) ===== */
+const X0=-200,Y0=-150,X1=1200,Y1=750;
+const TERRENO=[[-100,120,170,.55],[150,90,150,.7],[420,55,170,.85],[700,105,180,.7],[1000,80,160,.6],[1150,150,150,.5],[80,650,200,.5],[450,705,210,.58],[900,655,200,.5],[1190,430,180,.4],[-150,430,170,.35]];
+function altura(x,y){
+  let h=0.05;
+  for(const [cx,cy,s,a] of TERRENO) h+=a*Math.exp(-((x-cx)**2+(y-cy)**2)/(2*s*s));
+  for(const u of UNIDADES){ const a=.17+u.carga*.52; h+=a*Math.exp(-((x-u.pos[0])**2+(y-u.pos[1])**2)/(2*58*58)); }
+  return h;
+}
+const NIVEIS=[]; for(let l=.12;l<1.6;l+=.1) NIVEIS.push(+l.toFixed(2));
+const TINTAS=[[0,[22,33,27]],[.3,[30,47,38]],[.55,[44,62,45]],[.8,[66,78,48]],[1.0,[96,86,50]],[1.2,[122,78,46]],[1.5,[150,62,42]]];
+function tinta(h){
+  for(let i=1;i<TINTAS.length;i++){ if(h<=TINTAS[i][0]){ const [a,ca]=TINTAS[i-1],[b,cb]=TINTAS[i]; const t=Math.max(0,(h-a)/(b-a)); return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t)); } }
+  return TINTAS[TINTAS.length-1][1];
+}
+function faixas(){ // tintas hipsométricas em bandas
+  const W=700,Hc=450,cv=document.createElement('canvas'); cv.width=W;cv.height=Hc; const ctx=cv.getContext('2d'); const im=ctx.createImageData(W,Hc);
+  const sx=(X1-X0)/W, sy=(Y1-Y0)/Hc;
+  for(let j=0;j<Hc;j++)for(let i=0;i<W;i++){
+    const h=altura(X0+i*sx,Y0+j*sy); const q=Math.floor(h/.1)*.1; const c=tinta(q);
+    const o=(j*W+i)*4; im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255;
+  }
+  ctx.putImageData(im,0,0); return cv.toDataURL();
+}
+function isolinhas(){
+  const cell=10,nx=(X1-X0)/cell,ny=(Y1-Y0)/cell; const v=[];
+  for(let j=0;j<=ny;j++){v[j]=[];for(let i=0;i<=nx;i++)v[j][i]=altura(X0+i*cell,Y0+j*cell);}
+  return NIVEIS.map(l=>{
+    let d='';
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+      const a=v[j][i],b=v[j][i+1],c=v[j+1][i+1],dd=v[j+1][i];
+      const idx=(a>=l?8:0)|(b>=l?4:0)|(c>=l?2:0)|(dd>=l?1:0);
+      if(idx===0||idx===15)continue;
+      const x=X0+i*cell,y=Y0+j*cell;
+      const P={ t:()=>[x+cell*(l-a)/(b-a),y], r:()=>[x+cell,y+cell*(l-b)/(c-b)], b:()=>[x+cell*(l-dd)/(c-dd),y+cell], l:()=>[x,y+cell*(l-a)/(dd-a)] };
+      const T={1:['l','b'],2:['b','r'],3:['l','r'],4:['t','r'],5:['t','r','l','b'],6:['t','b'],7:['t','l'],8:['t','l'],9:['t','b'],10:['t','l','b','r'],11:['t','r'],12:['l','r'],13:['b','r'],14:['l','b']}[idx];
+      for(let k=0;k<T.length;k+=2){const p=P[T[k]](),q=P[T[k+1]](); d+=`M${p[0].toFixed(1)} ${p[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}`;}
+    }
+    return {l,d};
+  });
+}
+
+/* ===== mapa ===== */
+const cv=document.getElementById('cv'), mapaEl=document.getElementById('mapa'), tip=document.getElementById('tip');
+const vb={x:0,y:0,w:1000,h:600};
+function montaMapa(){
+  const linhas=isolinhas().map((n,i)=>{
+    const idx=i%5===4;
+    return `<path class="nivel" style="animation-delay:${(i*70+250)}ms" d="${n.d}" fill="none" stroke="${idx?'rgba(236,226,255,.62)':'rgba(215,205,245,.3)'}" stroke-width="${idx?1.5:.9}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+  }).join('');
+  const marc = UNIDADES.map(u=>{
+    const crit=u.ocorrencias.some(o=>o.gravidade==='critica');
+    return `<g class="un" data-id="${u.id}" transform="translate(${u.pos[0]} ${u.pos[1]})" tabindex="0" role="button" aria-label="${u.nome}, ${ESTADOS[u.estado].label}, ${u.ocorrencias.length} ocorrência(s) em aberto">
+      <circle r="26" fill="transparent"/>
+      ${crit?'<circle class="pulso" r="12"/>':''}
+      <circle class="anel" r="19"/>
+      <g class="mk">${forma(u.estado)}</g>
+      <text class="nome" y="30" text-anchor="middle" style="transform:scale(1)"></text>
+    </g>`;
+  }).join('');
+  cv.innerHTML=`<defs><pattern id="hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2.4" height="6" fill="rgba(0,0,0,.45)"/></pattern></defs>
+    <image class="tintas" href="${faixas()}" x="${X0}" y="${Y0}" width="${X1-X0}" height="${Y1-Y0}" preserveAspectRatio="none"/>
+    ${linhas}
+    <path class="estrada" d="M470 345 C 540 380, 600 330, 670 310" fill="none" stroke="rgba(239,230,214,.5)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>
+    <text class="serra-nome" x="260" y="30" style="--fs:var(--fs)">Serra do Espinhaço</text>
+    <ellipse cx="335" cy="310" rx="200" ry="150" fill="none" stroke="rgba(239,230,214,.28)" stroke-dasharray="3 6" vector-effect="non-scaling-stroke"/>
+    <ellipse cx="750" cy="315" rx="125" ry="115" fill="none" stroke="rgba(239,230,214,.28)" stroke-dasharray="3 6" vector-effect="non-scaling-stroke"/>
+    <text class="prop" x="335" y="150" text-anchor="middle">Pousada Solar do Espinhaço</text>
+    <text class="prop" x="750" y="188" text-anchor="middle">Hotel Lapinha</text>
+    ${marc}`;
+  UNIDADES.forEach(u=>{ const g=cv.querySelector(`[data-id="${u.id}"] text`); g.textContent=u.curto; });
+  cv.querySelectorAll('g.un').forEach(g=>{
+    const id=g.dataset.id;
+    g.addEventListener('click',()=>seleciona(id,true));
+    g.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();seleciona(id,true);} });
+    g.addEventListener('pointerenter',()=>mostraTip(id)); g.addEventListener('pointerleave',()=>tip.classList.remove('on'));
+    g.addEventListener('focus',()=>mostraTip(id)); g.addEventListener('blur',()=>tip.classList.remove('on'));
+  });
+}
+function mostraTip(id){
+  const u=un(id), g=cv.querySelector(`[data-id="${id}"]`).getBoundingClientRect(), m=mapaEl.getBoundingClientRect();
+  tip.innerHTML=`<b>${u.nome}</b><small>${ESTADOS[u.estado].label} · ${u.ocorrencias.length} em aberto</small>`;
+  tip.style.left=(g.left+g.width/2-m.left)+'px'; tip.style.top=(g.top-m.top)+'px'; tip.classList.add('on');
+}
+function aplicaVB(){
+  const r=mapaEl.getBoundingClientRect(); if(!r.width)return;
+  cv.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+  const k=r.width/vb.w; // pixels de tela por unidade do mapa
+  cv.style.setProperty('--mk',(1/k).toFixed(4));
+  cv.style.setProperty('--fs',(13/k).toFixed(3));
+  cv.querySelectorAll('g.un text.nome').forEach(t=>{t.setAttribute('y',(30/k).toFixed(2));});
+}
+function alvo(){ // enquadra as unidades escolhidas respeitando o formato da caixa
+  const r=mapaEl.getBoundingClientRect(); const asp=r.width/r.height;
+  const us=S.prop?visiveis():UNIDADES;
+  const xs=us.map(u=>u.pos[0]),ys=us.map(u=>u.pos[1]);
+  const mx=S.prop?150:210, my=S.prop?130:150;
+  let minx=Math.min(...xs)-mx,maxx=Math.max(...xs)+mx,miny=Math.min(...ys)-my-30,maxy=Math.max(...ys)+my+60;
+  let w=maxx-minx,h=maxy-miny;
+  if(w/h<asp){const nw=h*asp;minx-=(nw-w)/2;w=nw}else{const nh=w/asp;miny-=(nh-h)/2;h=nh}
+  return {x:minx,y:miny,w,h};
+}
+let anim=0;
+function voaPara(t,dur=800,instant=false){
+  cancelAnimationFrame(anim);
+  if(instant||matchMedia('(prefers-reduced-motion:reduce)').matches){Object.assign(vb,t);aplicaVB();return}
+  const a={...vb},t0=performance.now();
+  const f=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,4);
+    for(const k of ['x','y','w','h'])vb[k]=a[k]+(t[k]-a[k])*e; aplicaVB(); if(p<1)anim=requestAnimationFrame(f)};
+  anim=requestAnimationFrame(f);
+}
+
+/* ===== peças da interface ===== */
+function montaFiltros(){
+  const el=document.getElementById('props');
+  const pin='<svg viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  el.innerHTML='<span class="r">Propriedade</span>'+[['','Todas'],...props.map(p=>[p,p])].map(([v,l])=>`<button class="chip" type="button" data-v="${v}" aria-pressed="${S.prop===v}">${v?pin:''}${l}</button>`).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.prop=b.dataset.v; const vis=visiveis(); if(!vis.find(u=>u.id===S.sel)) S.sel=vis[0].id; render(true); });
+}
+function contaAte(el,n){
+  const fim=String(n); if(matchMedia('(prefers-reduced-motion:reduce)').matches||!/^\d+$/.test(fim)){el.textContent=fim;return}
+  const t0=performance.now();(function f(now){const p=Math.min(1,(now-t0)/700);el.textContent=Math.round(n*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0);
+}
+function montaCotas(primeira){
+  const l=visiveis(), ids=new Set(l.map(u=>u.id));
+  const ocs=l.flatMap(u=>u.ocorrencias.map(o=>({...o,u})));
+  const crit=ocs.filter(o=>o.gravidade==='critica').length;
+  const vh=VISTORIAS.filter(v=>ids.has(v.unidadeId)); const feitas=vh.filter(v=>v.status==='concluida').length, sinal=vh.filter(v=>v.sinal.length).length;
+  const props_n=new Set(l.map(u=>u.propriedade)).size;
+  const itens=[
+    ['Unidades',l.length,'',`em ${props_n} ${props_n===1?'propriedade':'propriedades'}`],
+    ['Liberadas',l.filter(u=>u.estado==='liberado').length,'ok','prontas para receber'],
+    ['Ocorrências abertas',ocs.length,crit?'alerta':'',crit?`${crit} ${crit===1?'crítica':'críticas'}`:'nenhuma crítica'],
+    ['Vistorias hoje',`${feitas}/${vh.length}`,'',sinal?`${sinal} ${sinal===1?'sinalizada':'sinalizadas'}`:'nenhuma sinalizada'],
+  ];
+  const el=document.getElementById('cotas');
+  el.innerHTML=itens.map(([t,n,c,s])=>`<div class="cota ${c}"><dt>${t}</dt><dd class="n tab">${n}</dd><dd class="s">${s}</dd></div>`).join('');
+  if(primeira) el.querySelectorAll('dd.n').forEach((d,i)=>{ if(/^\d+$/.test(d.textContent)) contaAte(d,+d.textContent); });
+}
+function montaLegenda(){
+  const l=visiveis(); const el=document.getElementById('legenda');
+  el.innerHTML=Object.keys(ESTADOS).map(e=>{const n=l.filter(u=>u.estado===e).length;
+    return `<button type="button" data-e="${e}" aria-pressed="${S.est===e}">${icone(e,15)}${ESTADOS[e].label}<b>${n}</b></button>`}).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.est=S.est===b.dataset.e?'':b.dataset.e;montaLegenda();marcaMapa()});
+}
+function marcaMapa(){
+  const ok=new Set(visiveis().filter(u=>!S.est||u.estado===S.est).map(u=>u.id));
+  cv.querySelectorAll('g.un').forEach(g=>{g.classList.toggle('apagado',!ok.has(g.dataset.id));g.classList.toggle('sel',g.dataset.id===S.sel);g.setAttribute('aria-pressed',g.dataset.id===S.sel)});
+}
+const picoSVG=(g,w=26)=>{const a=GRAV[g].alt,c=cor(GRAV[g].cor);return `<svg class="mt" width="${w}" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M1 27 13 ${27-a} 25 27z" fill="${c}" fill-opacity=".85"/><path d="M13 ${27-a}l3.5 ${a*.34}-3.5-2-3.5 2z" fill="#fff" fill-opacity=".35"/></svg>`};
+function montaFicha(anima){
+  const u=un(S.sel), el=document.getElementById('ficha');
+  const e=ESTADOS[u.estado];
+  const nivel=Math.min(7,Math.round(u.carga*4));
+  const barra=Array.from({length:7},(_,i)=>`<i class="${i<nivel?'on':''}" style="height:${28+i*10}%"></i>`).join('');
+  el.innerHTML=`
+    <div><p class="tipo">${u.tipo} · ${u.propriedade}${u.andar?' · '+u.andar:''}</p>
+      <h2>${u.nome}</h2>
+      <span class="sit" style="color:${cor(e.cor)}">${icone(u.estado,18)}${e.label}</span></div>
+    <div class="relevo"><div class="barra" aria-hidden="true">${barra}</div>
+      <p>${u.carga?`Relevo ${u.carga.toFixed(1).replace('.',',')}: ${u.ocorrencias.length} ${u.ocorrencias.length===1?'ocorrência':'ocorrências'} em aberto`:'Terreno plano: nenhuma ocorrência em aberto'}</p></div>
+    <dl><dt>Presença</dt><dd>${VALID[u.validacao]}</dd><dt>Ambientes</dt><dd>${u.ambientes}</dd>
+      <dt>Última vistoria</dt><dd>${u.ultima.tipo}, ${dia(u.ultima.data)}</dd><dt>Vistoriador</dt><dd>${u.ultima.assessor}</dd></dl>
+    <div><h3>Ocorrências</h3>${u.ocorrencias.length?`<ul>${u.ocorrencias.map(o=>`<li class="oc">${picoSVG(o.gravidade)}<div><div class="t">${o.descricao}</div><div class="m"><b style="color:${cor(GRAV[o.gravidade].cor)}">${GRAV[o.gravidade].label}</b> · ${o.ambiente} · prazo ${dia(o.prazo)}</div></div></li>`).join('')}</ul>`:'<p class="vazio">Nada em aberto aqui. A unidade está em dia.</p>'}</div>
+    <div class="acoes"><a class="btn p" href="#">Abrir unidade</a><a class="btn s" href="#">Ver vistorias</a></div>`;
+  if(anima){el.classList.remove('troca');void el.offsetWidth;el.classList.add('troca')}
+}
+function montaEstratos(){
+  const l=visiveis(), el=document.getElementById('strata');
+  const clips=['polygon(0 22%,14% 10%,31% 26%,52% 6%,70% 20%,86% 8%,100% 24%,100% 100%,0 100%)','polygon(0 12%,18% 28%,36% 9%,55% 24%,73% 10%,100% 26%,100% 100%,0 100%)','polygon(0 26%,22% 8%,40% 22%,63% 12%,82% 28%,100% 14%,100% 100%,0 100%)'];
+  const es=Object.keys(ESTADOS).map(e=>({e,n:l.filter(u=>u.estado===e).length})).filter(x=>x.n);
+  el.innerHTML=es.map((x,i)=>`<div class="est ${x.e==='manutencao'?'hat':''}" style="flex:${x.n};--c:${cor(ESTADOS[x.e].cor)};--clip:${clips[i%3]};animation-delay:${i*110+150}ms"></div>`).join('');
+  document.getElementById('estleg').innerHTML=Object.keys(ESTADOS).map(e=>`<span>${icone(e,16)}${ESTADOS[e].label} <b>${l.filter(u=>u.estado===e).length}</b></span>`).join('');
+  document.getElementById('estTotal').textContent=`${l.length} unidades`;
+}
+function montaOcs(){
+  const ids=new Set(visiveis().map(u=>u.id)), ord={critica:0,media:1,baixa:2};
+  const l=UNIDADES.filter(u=>ids.has(u.id)).flatMap(u=>u.ocorrencias.map(o=>({...o,u}))).sort((a,b)=>ord[a.gravidade]-ord[b.gravidade]);
+  const el=document.getElementById('ocs');
+  el.innerHTML=l.length?l.map(o=>`<li><button type="button" class="oc" data-u="${o.u.id}">${picoSVG(o.gravidade)}<div><div class="t">${o.descricao}</div><div class="m"><b style="color:${cor(GRAV[o.gravidade].cor)}">${GRAV[o.gravidade].label}</b> · ${o.u.nome} · ${o.ambiente} · prazo ${dia(o.prazo)}</div></div></button></li>`).join(''):'<li class="vazio" style="padding:1rem 0">Nenhuma ocorrência aberta.</li>';
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{seleciona(b.dataset.u,true);document.getElementById('mapa').scrollIntoView({behavior:'smooth',block:'center'})});
+}
+function montaVist(){
+  const ids=new Set(visiveis().map(u=>u.id)); const l=VISTORIAS.filter(v=>ids.has(v.unidadeId));
+  const el=document.getElementById('vist');
+  el.innerHTML=l.length?l.map(v=>{const u=un(v.unidadeId);const s=v.sinal.length;const c=s?'--ocre':'--musgo';
+    return `<li><svg class="pt" width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#12121c" stroke="${cor(c)}" stroke-width="2"/>${s?`<path d="M-2.5 4.5v-9l7 2.6-7 2.6" fill="${cor(c)}"/>`:`<path d="m-4 0 3 3 5-6" fill="none" stroke="${cor(c)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`}</svg>
+      <div class="t">${u.nome}, ${v.tipo.toLowerCase()}</div><div class="m">${v.inicio} a ${v.fim} · ${v.responsavel}</div>
+      <div class="st" style="color:${cor(c)}">${s?'Concluída, sinalizada: '+v.sinal[0].toLowerCase():'Concluída'}</div></li>`}).join(''):'<li class="vazio" style="padding:1rem 0">Nenhuma vistoria para hoje.</li>';
+}
+
+function seleciona(id,voar){
+  S.sel=id; marcaMapa(); montaFicha(true);
+  if(voar){const u=un(id);const r=mapaEl.getBoundingClientRect();const k=Math.max(r.width/vb.w,.001);
+    const t={...vb};const w=Math.min(vb.w,Math.max(420,vb.w*.8));const h=w*(vb.h/vb.w);
+    // centraliza suavemente na unidade escolhida sem perder o contexto
+    t.w=w;t.h=h;t.x=u.pos[0]-w/2;t.y=u.pos[1]-h/2;
+    if(!S.prop){const a=alvo();if(t.w>a.w){Object.assign(t,a)}}
+    voaPara(t,700);
+  }
+}
+function render(voar){
+  montaFiltros();montaCotas(!voar);montaLegenda();montaEstratos();montaOcs();montaVist();marcaMapa();montaFicha(!!voar);
+  if(voar) voaPara(alvo(),900);
+}
+
+/* ===== início ===== */
+montaMapa();
+Object.assign(vb,alvo());aplicaVB();
+S.est='';render(false);
+addEventListener('resize',()=>{Object.assign(vb,alvo());aplicaVB()});
+if(window.ResizeObserver)new ResizeObserver(()=>{Object.assign(vb,alvo());aplicaVB()}).observe(mapaEl);
+</script>
+</body>
+</html>
