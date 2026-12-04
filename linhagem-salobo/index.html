@@ -123,6 +123,18 @@ button{font:inherit;color:inherit}
 .edge.sel .lbl{fill:var(--accent-strong)}
 .edge.sel .pill{stroke:var(--accent-strong);stroke-width:2.4!important}
 .dot{fill:var(--accent-strong);stroke:var(--page);stroke-width:3}
+.shadow{fill:var(--line);opacity:.75}
+.badge{stroke-width:1.5}
+.edge .ink.icon{stroke:var(--text);stroke-width:1.5;stroke-dasharray:none}
+.ants{fill:none;stroke:var(--accent-strong);stroke-width:2.4;stroke-dasharray:3 13;stroke-linecap:round;opacity:0}
+.edge.on .ants{opacity:1;animation:march .9s linear infinite}
+@keyframes march{to{stroke-dashoffset:-16}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:12px 0 6px;max-width:780px}
+.kpi{position:relative;padding:10px 14px 10px}
+.kpi svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kpi b{position:relative;display:block;font-size:28px;font-weight:600;line-height:1.1}
+.kpi span{position:relative;display:block;font-size:12.5px;color:var(--text-soft)}
+.kpi.auto b{color:var(--accent)}
 
 /* ---------- Painel de detalhe ---------- */
 .det h3{margin:0 0 2px;font-size:19px;font-weight:600;line-height:1.25}
@@ -154,6 +166,7 @@ button{font:inherit;color:inherit}
   .wrap{padding:16px 12px 32px}
   .dash-titulo h1{font-size:22px}
   .acoes .btn span{display:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   .topbar{padding:0 12px}
 }
 @media (min-width:2200px){ body{font-size:17px} .wrap{max-width:2000px} }
@@ -200,6 +213,7 @@ button{font:inherit;color:inherit}
     <section class="card" id="card-diagrama">
       <h2 id="fluxo-t"></h2>
       <p class="resumo" id="resumo" aria-live="polite"></p>
+      <div class="kpis" id="kpis"></div>
       <div class="scroll"><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg></div>
       <p class="dica" data-i18n="dica">Deslize o diagrama para os lados para ver o caminho inteiro.</p>
     </section>
@@ -226,7 +240,7 @@ const I18N = {
     lManual:'Etapa manual: alguém monta, envia ou consolida',lPlan:'Excel com ETL VBA ou conexão',lAuto:'Automático, sem planilha no meio',
     tipos:'Tipos de etapa',tEquipe:'Equipe',tSistema:'Sistema',tExcel:'Excel',tPipeline:'Pipeline',tBanco:'Banco de dados',tNuvem:'Nuvem',
     caminho:'Caminho até o destino',recebe:'Recebe de',envia:'Envia para',aberto:'Em aberto',nesteTrecho:'Conjuntos de dados neste trecho',limpar:'Limpar seleção',
-    kManual:'Etapa manual',kPlan:'Excel com ETL VBA ou conexão',kAuto:'Automático',para:'para',e:'e',
+    kDs:'Conjuntos de dados',kMan:'Com etapa manual',kAut:'Automáticos',kOpen:'Pontos em aberto',kManual:'Etapa manual',kPlan:'Excel com ETL VBA ou conexão',kAuto:'Automático',para:'para',e:'e',
     pngOk:'PNG exportado',pngErro:'Não foi possível exportar o PNG. Tente pelo Chrome ou Edge.',
     aria:(m)=>`Diagrama de linhagem de ${m}: cinco conjuntos de dados saem do IBP, do sistema de despacho e dos sistemas da mina e chegam ao destino.`},
   en:{app:'VBM Data lineage',config:'Settings',tema:'Theme',claro:'Light',escuro:'Dark',sistema:'System',idioma:'Language',numeros:'Numbers',
@@ -243,7 +257,7 @@ const I18N = {
     lManual:'Manual step: someone builds, sends or consolidates',lPlan:'Excel with VBA ETL or a connection',lAuto:'Automatic, no spreadsheet in between',
     tipos:'Step types',tEquipe:'Team',tSistema:'System',tExcel:'Excel',tPipeline:'Pipeline',tBanco:'Database',tNuvem:'Cloud',
     caminho:'Path to the destination',recebe:'Receives from',envia:'Sends to',aberto:'Open question',nesteTrecho:'Datasets on this link',limpar:'Clear selection',
-    kManual:'Manual step',kPlan:'Excel with VBA ETL or a connection',kAuto:'Automatic',para:'to',e:'and',
+    kDs:'Datasets',kMan:'With a manual step',kAut:'Automatic',kOpen:'Open questions',kManual:'Manual step',kPlan:'Excel with VBA ETL or a connection',kAuto:'Automatic',para:'to',e:'and',
     pngOk:'PNG exported',pngErro:'The PNG could not be exported. Try Chrome or Edge.',
     aria:(m)=>`${m} lineage diagram: five datasets leave IBP, the dispatch system and the mine systems and reach their destination.`}
 };
@@ -258,7 +272,7 @@ const DATASETS = [
 
 /* ================= Grafo ================= */
 const H = 72, OY = 80;
-const W = {team:180, system:180, sheet:210, pipe:210, cloud:200};
+const W = {team:180, system:180, sheet:220, pipe:220, cloud:200};
 const COL = [0, 280, 550, 880];
 const SQLX = 880, SQLW = 200, SQLY = 50;
 const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArquivo'},{x:980,k:'laneDestino'}];
@@ -487,16 +501,31 @@ function hachure(x,y,w,h,seed,gap=11){
   }
   return d;
 }
-/* ícones desenhados à mão */
-function icon(kind,cx,cy,seed){
-  const C=(p)=>roughClosed(p,seed++,.45), O=(p)=>roughOpen(p,seed++,.45,2);
+/* ícones das ferramentas, desenhados à mão */
+const ICON = {plan:'people',mina:'helmet',desp:'truck',siam:'gauge',cian:'eye',adf:'adf',adfS:'adf',azure:'azure'};
+const EDGE_ICON = {e4:'code',e5:'code',e6:'code',e9:'code',e8:'mail',e10:'plug',s1:'plug',f1:'bolt',f2:'bolt',f3:'bolt',s2:'bolt',e7:'down'};
+function icon(kind,cx,cy,seed,k=1){
+  const A={team:'people',system:'monitor',sheet:'excel',pipe:'adf',bank:'sql',cloud:'azure'}; kind=A[kind]||kind;
+  const PI=Math.PI, ps=a=>a.map(([x,y])=>[cx+x*k,cy+y*k]);
+  const E=(x,y,rx,ry,a0=0,a1=PI*2,n=14)=>ps(ellPts(x,y,rx,ry,a0,a1,n));
+  const Rr=(x,y,w,h,r)=>ps(rrectPts(x,y,w,h,r));
+  const am=.35*k+.1, C=p=>roughClosed(p,seed++,am), O=p=>roughOpen(ps(p),seed++,am,2), Oa=p=>roughOpen(p,seed++,am,2);
   switch(kind){
-    case 'team': return C(ellPts(cx-3,cy-6,4.5,4.5)) + O(ellPts(cx-3,cy+10,8.5,8.5,Math.PI,Math.PI*2,8)) + O(ellPts(cx+7,cy-8,3.6,3.6,-2.4,2.6,8)) + O(ellPts(cx+8,cy+6,6.5,6.5,Math.PI*1.35,Math.PI*2,6));
-    case 'system': return C(rrectPts(cx-11,cy-10,22,15,2)) + O([[cx,cy+5],[cx,cy+10]]) + O([[cx-7,cy+11],[cx+7,cy+11]]);
-    case 'sheet': return C(rrectPts(cx-9,cy-11,18,22,2)) + O([[cx-9,cy-4],[cx+9,cy-4]]) + O([[cx-9,cy+3],[cx+9,cy+3]]) + O([[cx-2,cy-11],[cx-2,cy+11]]);
-    case 'pipe': return O([[cx-12,cy+10],[cx-12,cy-1],[cx-6,cy-6],[cx-6,cy-1],[cx,cy-6],[cx,cy-1],[cx+6,cy-6],[cx+6,cy-13],[cx+11,cy-13],[cx+11,cy+10],[cx-12,cy+10]]);
-    case 'bank': return C(ellPts(cx,cy-9,10,3.5)) + O([[cx-10,cy-9],[cx-10,cy+9]]) + O([[cx+10,cy-9],[cx+10,cy+9]]) + O(ellPts(cx,cy+9,10,3.5,0,Math.PI,8)) + O(ellPts(cx,cy,10,3.5,0,Math.PI,8));
-    case 'cloud': return C(ellPts(cx-6,cy+2,6,5.5,Math.PI*.5,Math.PI*1.6,6).concat(ellPts(cx+1,cy-3,7,7,Math.PI*1.1,Math.PI*1.95,6),ellPts(cx+8,cy+2,5.5,5.5,Math.PI*1.5,Math.PI*2.5,6)));
+    case 'people': return C(E(-4,-6,4.5,4.5).slice(0,-1))+Oa(E(-4,10,8.5,8.5,PI,PI*2,8))+Oa(E(7,-8,3.6,3.6,-2.4,2.6,8))+Oa(E(8,6,6.5,6.5,PI*1.35,PI*2,6));
+    case 'helmet': return Oa(E(0,5,12,13,PI,PI*2,10))+O([[-16,6],[16,6]])+O([[-4,-7],[-4,5]])+O([[4,-7],[4,5]])+C(E(0,0,2.8,2.8).slice(0,-1));
+    case 'truck':  return O([[-14,-7],[3,-7],[3,3],[-12,3],[-14,-7]])+O([[3,-2],[9,-2],[13,3],[3,3]])+C(E(-8,7,3.8,3.8).slice(0,-1))+C(E(8,7,3.8,3.8).slice(0,-1));
+    case 'gauge':  return Oa(E(0,5,12,12,PI,PI*2,10))+O([[-14,5],[14,5]])+O([[0,5],[6,-4]])+C(E(0,5,1.8,1.8).slice(0,-1));
+    case 'eye':    return O([[-14,0],[-7,-6],[0,-7.5],[7,-6],[14,0]])+O([[-14,0],[-7,6],[0,7.5],[7,6],[14,0]])+C(E(0,0,4,4).slice(0,-1));
+    case 'monitor':return C(Rr(-11,-10,22,15,2))+O([[0,5],[0,10]])+O([[-7,11],[7,11]]);
+    case 'excel':  return C(Rr(-1,-11,15,22,2))+O([[-1,-4],[14,-4]])+O([[-1,3],[14,3]])+O([[6,-11],[6,11]])+C(Rr(-15,-7,12,14,2))+O([[-12,-4],[-6,4]])+O([[-6,-4],[-12,4]]);
+    case 'adf':    return O([[-13,10],[-13,-1],[-7,-6],[-7,-1],[-1,-6],[-1,-1],[5,-6],[5,-13],[10,-13],[10,10],[-13,10]])+O([[-9,4],[-5,4]])+O([[-1,4],[3,4]]);
+    case 'sql':    return C(E(0,-9,10,3.5).slice(0,-1))+O([[-10,-9],[-10,9]])+O([[10,-9],[10,9]])+Oa(E(0,9,10,3.5,0,PI,8))+Oa(E(0,0,10,3.5,0,PI,8));
+    case 'azure':  return Oa(E(-7,2,6,6,PI*.5,PI*1.5,6))+Oa(E(1,-3,8,8,PI*1.05,PI*1.95,8))+Oa(E(9,2,6,6,PI*1.5,PI*2.5,6))+O([[-7,8],[9,8]]);
+    case 'mail':   return C(Rr(-11,-7,22,14,2))+O([[-11,-6],[0,2],[11,-6]]);
+    case 'code':   return O([[-6,-6],[-12,0],[-6,6]])+O([[6,-6],[12,0],[6,6]])+O([[2,-8],[-2,8]]);
+    case 'plug':   return C(Rr(-6,-4,12,10,3))+O([[-3,-4],[-3,-10]])+O([[3,-4],[3,-10]])+O([[0,6],[0,12]]);
+    case 'bolt':   return O([[3,-12],[-5,1],[1,1],[-3,12],[6,-2],[0,-2],[3,-12]]);
+    case 'down':   return O([[0,-10],[0,6]])+O([[-6,0],[0,6],[6,0]])+O([[-10,10],[10,10]]);
   }
   return '';
 }
@@ -531,13 +560,14 @@ function draw(){
   /* SQL Server: laje com hachura */
   const bank=el('g',{class:'node bank','data-id':'sql',tabindex:0,role:'button'},svg);
   const sp=rrectPts(SQLX,SQLY,SQLW,slabH,14);
+  el('path',{d:smooth(rrectPts(SQLX+6,SQLY+7,SQLW,slabH,14),true),class:'shadow'},bank);
   el('path',{d:smooth(wobble(sp,rng(9),2),true),class:'f-destino'},bank);
   el('path',{d:hachure(SQLX,SQLY,SQLW,slabH,hash('hach')),class:'hach','clip-path':'url(#slab)'},bank);
   el('path',{d:roughClosed(sp,hash('sql')),class:'ink shape'},bank);
   el('rect',{x:SQLX-6,y:SQLY-6,width:SQLW+12,height:slabH+12,rx:18,class:'ring'},bank);
   const bt=L(nodes.sql);
   el('path',{d:smooth(rrectPts(SQLX+12,SQLY+14,SQLW-24,62,10),true),class:'f-destino'},bank);
-  el('path',{d:icon('bank',SQLX+34,SQLY+45,hash('ib')),class:'ink icon'},bank);
+  el('path',{d:icon('sql',SQLX+34,SQLY+45,hash('ib')),class:'ink icon'},bank);
   el('text',{x:SQLX+56,y:SQLY+36,class:'bank-cap'},bank).textContent=bt.cap;
   el('text',{x:SQLX+56,y:SQLY+60,class:'bank-ttl'},bank).textContent=bt.title[0];
   bank.setAttribute('aria-label',`${bt.title[0]}. ${bt.desc}`);
@@ -561,6 +591,7 @@ function draw(){
     const clean=el('path',{d:smooth(bezierPts(a,b,40),false),class:'hit'},g);
     el('path',{d:roughOpen(pts,hash(e.id),1.6,e.kind==='manual'?2:1),class:'ink'},g);
     el('path',{d:arrowHead(pts[pts.length-1],pts[pts.length-4],hash(e.id+'h')),class:'ink head'},g);
+    el('path',{d:clean.getAttribute('d'),class:'ants'},g);
     const txt=L(e);
     g.setAttribute('aria-label',`${txt.l}: ${txt.t}`);
     e._clean=clean; e._g=g;
@@ -573,8 +604,10 @@ function draw(){
     const pill=el('path',{class:'ink pill'},g);
     const fillP=el('path',{class:'f-page'},g);
     g.insertBefore(fillP,pill);
-    const t=el('text',{x:mid.x,y:mid.y+4.5,class:'lbl'},g); t.textContent=txt.l;
-    const w=t.getComputedTextLength()+22, ph=24;
+    const ik=EDGE_ICON[e.id], iw=ik?18:0;
+    const t=el('text',{x:mid.x+iw/2,y:mid.y+4.5,class:'lbl'},g); t.textContent=txt.l;
+    const w=t.getComputedTextLength()+22+iw, ph=24;
+    if(ik) el('path',{d:icon(ik,mid.x-w/2+17,mid.y,hash(e.id+'i'),.55),class:'ink icon'},g);
     const pp=rrectPts(mid.x-w/2,mid.y-ph/2,w,ph,ph/2);
     fillP.setAttribute('d',smooth(pp,true));
     pill.setAttribute('d',roughClosed(pp,hash(e.id+'p'),.9));
@@ -593,6 +626,7 @@ function draw(){
       el('path',{d:roughClosed(back,s+7,1.2),class:'ink'},g);
     }
     const pts = rrectPts(x,y,w,H,rad);
+    if(n.type!=='sheet') el('path',{d:smooth(rrectPts(x+5,y+6,w,H,rad),true),class:'shadow'},g);
     el('path',{d:smooth(wobble(pts,rng(s+11),2.2),true),class:FILL[n.type]},g);
     el('path',{d:roughClosed(pts,s),class:'ink shape'},g);
     if(n.type==='system'){
@@ -600,10 +634,12 @@ function draw(){
     }
     el('rect',{x:x-6,y:y-6,width:w+(n.type==='sheet'?18:12),height:H+(n.type==='sheet'?18:12),rx:rad+6,class:'ring'},g);
     const c=L(n);
-    const ix = x + (n.type==='team'||n.type==='system'||n.type==='cloud'?30:24);
-    const icy = cy(n);
-    el('path',{d:icon(n.type,ix,icy,s+21),class:'ink icon'},g);
-    const tx = ix + 22;
+    const ix = x + (n.type==='team'?34:n.type==='system'?36:30), icy = cy(n);
+    const bp = ellPts(ix,icy,18,18,0,Math.PI*2,16).slice(0,-1);
+    el('path',{d:smooth(bp,true),class:'f-page'},g);
+    el('path',{d:roughClosed(bp,s+41,.7),class:'ink badge'},g);
+    el('path',{d:icon(ICON[id]||n.type,ix,icy,s+21),class:'ink icon'},g);
+    const tx = ix + 27;
     const lines = c.title.length + (c.sub?1:0);
     const top = cy(n) + (lines>1 ? -16 : -6);
     el('text',{x:tx,y:top,class:'cap'},g).textContent=c.cap;
@@ -666,6 +702,7 @@ function paint(){
   svg.querySelectorAll('.slotg').forEach(s=>s.classList.toggle('dim', !!a && !s.dataset.edges.split(',').some(i=>a.eds.has(i))));
   cur().edges.forEach(e=>{
     e._g.classList.toggle('dim', !!a && !a.eds.has(e.id));
+    e._g.classList.toggle('on', !!a && a.eds.has(e.id));
     e._g.classList.toggle('sel', state.edge===e.id);
     e._g.setAttribute('aria-pressed', state.edge===e.id);
   });
@@ -776,6 +813,10 @@ function resumo(){
   const man=DATASETS.filter(d=>E.some(e=>e.ds.includes(d.id)&&e.kind==='manual')).length;
   const aut=DATASETS.filter(d=>E.some(e=>e.ds.includes(d.id)&&e.kind==='auto')).length;
   document.getElementById('fluxo-t').textContent = M.fluxo;
+  const opens=Object.values(cur().nodes).filter(x=>L(x).open).length;
+  document.getElementById('kpis').innerHTML=[[n,'kDs',''],[man,'kMan',''],[aut,'kAut','auto'],[opens,'kOpen','']].map(([v,k,c],i)=>{
+    const pp=rrectPts(1,1,198,62,10);
+    return `<div class="kpi ${c}"><svg viewBox="0 0 200 64" preserveAspectRatio="none" aria-hidden="true"><path class="f-page" d="${smooth(pp,true)}"/><path class="ink" vector-effect="non-scaling-stroke" style="stroke-width:1.6" d="${roughClosed(pp,hash(k+state.mina),1.2)}"/></svg><b>${f(v)}</b><span>${T(k)}</span></div>`;}).join('');
   document.getElementById('resumo').textContent = state.cen==='hoje' ? T('resumoHoje')(f(man),f(n),M.extra) : T('resumoFut')(f(aut),f(man),f(n));
 }
 
