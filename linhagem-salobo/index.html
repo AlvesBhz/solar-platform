@@ -106,7 +106,7 @@ button{font:inherit;color:inherit}
 .slot{font-size:13px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:var(--fill-destino);stroke-width:6px;stroke-linejoin:round}
 .port{fill:var(--text)}
 .bank-cap{font-size:12px;font-weight:500;fill:var(--text-soft)}
-.bank-ttl{font-size:21px;font-weight:700;fill:var(--text)}
+.bank-ttl{font-size:16px;font-weight:700;fill:var(--text)}
 .hit{fill:none;stroke:transparent;stroke-width:22}
 .node,.edge{cursor:pointer;transition:opacity .2s}
 .node:focus,.edge:focus{outline:none}
@@ -601,19 +601,27 @@ const DATASETS = [
 const H = 72, OY = 80;
 const W = {team:180, system:180, sheet:220, pipe:220, cloud:200};
 const COL = [0, 280, 550, 880];
-let SQLX = 880; const SQLW = 200, SQLY = 50;
-const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArquivo'},{x:980,k:'laneDestino'}];
+let SQLX = 1070, SQLY = 50, SQLW = 220;
+const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArquivo'},{x:1180,k:'laneDestino'}];
 const SEP = [230, 505, 820], SEP0 = SEP.slice();
 LANES.forEach(l=>{ l.x0=l.x; });
 /* Espalha as colunas na largura disponível, sem aumentar textos e ícones */
 const ESC=0.68; /* escala fixa: textos e ícones menores, com rolagem nos dois sentidos */
-let VW=1960; /* lado esquerdo (mina) + banco no centro + lado direito espelhado (usina) */
+let VW=2360; /* lado esquerdo (mina) + banco no centro + lado direito espelhado (usina) */
+const GAPS=[100,90], LEQUE=300; /* LEQUE: espaço para as cargas convergirem até o banco */
 function espalhar(nodes,h){ h=h||720;
-  const cw=(svg.parentNode.clientWidth||1080)-32, vw=1960, ex=0; VW=vw;
-  svg.setAttribute('viewBox','0 0 '+vw+' '+h); svg.setAttribute('width',Math.round(vw*ESC)); svg.setAttribute('height',Math.round(h*ESC));
-  SQLX=880+ex*3; LANES.forEach((l,i)=>{ l.x=l.x0+ex*i; }); SEP0.forEach((x,i)=>{ SEP[i]=x+ex*(i+.5); });
-  Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c);
-    if(n.side==='r') n.x=vw-n.x-nW(n); });
+  const cw=[0,0,0];
+  Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.type==='bank') return; if(n.x0===undefined) n.x0=n.x;
+    const c=COL.indexOf(n.x0); if(c>=0&&c<3) cw[c]=Math.max(cw[c],nW(n)); });
+  const X=[0, cw[0]+GAPS[0], cw[0]+GAPS[0]+cw[1]+GAPS[1]], fim=X[2]+cw[2];
+  const bt=nodes.sql?L(nodes.sql):null;
+  SQLW=Math.max(220, Math.ceil(56+(bt?textoW(bt.title[0],16,700):0)+28));
+  SQLX=fim+LEQUE; VW=2*SQLX+SQLW;
+  LANES.forEach((l,i)=>{ l.x = i<3 ? X[i]+cw[i]/2 : SQLX+SQLW/2; });
+  SEP[0]=cw[0]+GAPS[0]/2; SEP[1]=X[1]+cw[1]+GAPS[1]/2; SEP[2]=SQLX-30;
+  Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.type==='bank') return; const c=COL.indexOf(n.x0);
+    n.x = c>=0&&c<3 ? X[c] : SQLX; if(n.side==='r') n.x=VW-n.x-nW(n); });
+  svg.setAttribute('viewBox','0 0 '+VW+' '+h); svg.setAttribute('width',Math.round(VW*ESC)); svg.setAttribute('height',Math.round(h*ESC));
 }
 
 const nPlan = {type:'team',x:COL[0],y:200,
@@ -621,17 +629,17 @@ const nPlan = {type:'team',x:COL[0],y:200,
   en:{cap:'Planning',title:['IBP Sossego'],desc:'Provides the Budget, the Supply Review (monthly plan for the current year) and D+30 (daily plan). These are production data and performance indicators.'}};
 const sheets = {
   xAnual:{type:'sheet',x:COL[2],y:90,tag:{pt:'1x ao ano',en:'yearly'},
-    pt:{cap:'Excel',title:['Budget'],sub:'(Produção e Performance)',desc:'Chega uma vez ao ano. O time do PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},
-    en:{cap:'Excel',title:['Budget'],sub:'(Production and Performance)',desc:'Arrives once a year. The PCI team runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}},
+    pt:{cap:'Excel',title:['Budget'],sub:'(Produção e Performance)',desc:'Chega uma vez ao ano. O time do PCI roda o ETL em VBA da planilha e os dados sobem para o Microsoft SQL Azure.'},
+    en:{cap:'Excel',title:['Budget'],sub:'(Production and Performance)',desc:'Arrives once a year. The PCI team runs the spreadsheet\'s VBA ETL and the data is loaded into Microsoft SQL Azure.'}},
   xSR:{type:'sheet',x:COL[2],y:200,tag:{pt:'mensal',en:'monthly'},
-    pt:{cap:'Excel',title:['Supply Review'],desc:'Chega uma vez ao mês, antes do fechamento. O time do PCI roda o ETL em VBA e sobe os dados para o SQL Server.'},
-    en:{cap:'Excel',title:['Supply Review'],desc:'Arrives once a month, before month close. The PCI team runs the VBA ETL and loads the data into SQL Server.'}},
+    pt:{cap:'Excel',title:['Supply Review'],desc:'Chega uma vez ao mês, antes do fechamento. O time do PCI roda o ETL em VBA e sobe os dados para o Microsoft SQL Azure.'},
+    en:{cap:'Excel',title:['Supply Review'],desc:'Arrives once a month, before month close. The PCI team runs the VBA ETL and loads the data into Microsoft SQL Azure.'}},
   xD30:{type:'sheet',x:COL[2],y:310,tag:{pt:'a confirmar',en:'to confirm'},
-    pt:{cap:'Excel',title:['D+30'],desc:'Segue o mesmo fluxo do Supply Review: Excel, ETL VBA e SQL Server.',open:'A frequência de envio do D+30 não foi informada. Confirmar com o IBP.'},
-    en:{cap:'Excel',title:['D+30'],desc:'Follows the same flow as the Supply Review: Excel, VBA ETL, SQL Server.',open:'How often D+30 is sent was not stated. Confirm with IBP.'}},
+    pt:{cap:'Excel',title:['D+30'],desc:'Segue o mesmo fluxo do Supply Review: Excel, ETL VBA e Microsoft SQL Azure.',open:'A frequência de envio do D+30 não foi informada. Confirmar com o IBP.'},
+    en:{cap:'Excel',title:['D+30'],desc:'Follows the same flow as the Supply Review: Excel, VBA ETL, Microsoft SQL Azure.',open:'How often D+30 is sent was not stated. Confirm with IBP.'}},
   xMensal:{type:'sheet',x:COL[2],y:420,tag:{pt:'mensal',en:'monthly'},
-    pt:{cap:'Excel',title:['Realizado mensal'],desc:'Recebida por e-mail. O PCI consolida a informação e roda o ETL em VBA para subir ao SQL Server.'},
-    en:{cap:'Excel',title:['Monthly actuals'],desc:'Received by email. PCI consolidates the information and runs the VBA ETL to load it into SQL Server.'}}
+    pt:{cap:'Excel',title:['Realizado mensal'],desc:'Recebida por e-mail. O PCI consolida a informação e roda o ETL em VBA para subir ao Microsoft SQL Azure.'},
+    en:{cap:'Excel',title:['Monthly actuals'],desc:'Received by email. PCI consolidates the information and runs the VBA ETL to load it into Microsoft SQL Azure.'}}
 };
 const nMina = y => ({type:'team',x:COL[1],y,
   pt:{cap:'Equipe',title:['Time de mina'],desc:'Extrai os dados do sistema de despacho, coloca em uma planilha e envia ao time do PCI uma vez ao mês.'},
@@ -639,20 +647,20 @@ const nMina = y => ({type:'team',x:COL[1],y,
 const nDesp = (y,pt,en) => ({type:'system',x:COL[0],y,
   pt:{cap:'Sistema',title:['Sistema de','despacho'],desc:pt},
   en:{cap:'System',title:['Dispatch','system'],desc:en}});
-const nSql = pt => ({type:'bank',pt:{cap:'Banco de dados',title:['SQL Server'],desc:pt.pt},en:{cap:'Database',title:['SQL Server'],desc:pt.en}});
+const nSql = pt => ({type:'bank',pt:{cap:'Banco de dados',title:['Microsoft SQL Azure'],desc:pt.pt},en:{cap:'Database',title:['Microsoft SQL Azure'],desc:pt.en}});
 
 const E_PLAN = [
   {id:'e1',from:'plan',to:'xAnual',ds:['anual'],kind:'manual',pt:{l:'1x ao ano',t:'O IBP disponibiliza o Budget de produção e performance em Excel, uma vez ao ano.'},en:{l:'yearly',t:'IBP provides the production and performance Budget in Excel, once a year.'}},
-  {id:'e4',from:'xAnual',to:'sql',ds:['anual'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}},
+  {id:'e4',from:'xAnual',to:'sql',ds:['anual'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o Microsoft SQL Azure.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into Microsoft SQL Azure.'}},
   {id:'e2',from:'plan',to:'xSR',ds:['sr'],kind:'manual',pt:{l:'1x ao mês',t:'O IBP envia o Supply Review uma vez ao mês, antes do fechamento.'},en:{l:'monthly',t:'IBP sends the Supply Review once a month, before close.'}},
-  {id:'e5',from:'xSR',to:'sql',ds:['sr'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}},
+  {id:'e5',from:'xSR',to:'sql',ds:['sr'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o Microsoft SQL Azure.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into Microsoft SQL Azure.'}},
   {id:'e3',from:'plan',to:'xD30',ds:['d30'],kind:'manual',pt:{l:'Excel',t:'O IBP envia o D+30, o planejamento diário, no mesmo fluxo do Supply Review.'},en:{l:'Excel',t:'IBP sends D+30, the daily plan, through the same flow as the Supply Review.'}},
-  {id:'e6',from:'xD30',to:'sql',ds:['d30'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}}
+  {id:'e6',from:'xD30',to:'sql',ds:['d30'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o Microsoft SQL Azure.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into Microsoft SQL Azure.'}}
 ];
 const E_MENSAL = [
   {id:'e7',from:'desp',to:'mina',ds:['mensal'],kind:'manual',pt:{l:'extração',t:'O time de mina extrai os dados realizados do sistema de despacho.'},en:{l:'extract',t:'The mine team extracts actual data from the dispatch system.'}},
   {id:'e8',from:'mina',to:'xMensal',ds:['mensal'],kind:'manual',pt:{l:'e-mail',t:'O time de mina coloca os dados em uma planilha e envia por e-mail ao PCI, uma vez ao mês.'},en:{l:'email',t:'The mine team puts the data in a spreadsheet and emails it to PCI, once a month.'}},
-  {id:'e9',from:'xMensal',to:'sql',ds:['mensal'],kind:'manual',pt:{l:'ETL VBA',t:'O PCI consolida a informação e roda o ETL em VBA para subir os dados ao SQL Server.'},en:{l:'VBA ETL',t:'PCI consolidates the information and runs the VBA ETL to load it into SQL Server.'}}
+  {id:'e9',from:'xMensal',to:'sql',ds:['mensal'],kind:'manual',pt:{l:'ETL VBA',t:'O PCI consolida a informação e roda o ETL em VBA para subir os dados ao Microsoft SQL Azure.'},en:{l:'VBA ETL',t:'PCI consolidates the information and runs the VBA ETL to load it into Microsoft SQL Azure.'}}
 ];
 
 const nPlanSal = Object.assign({}, nPlan, {
@@ -668,12 +676,12 @@ const MINAS = {
           desp:nDesp(475,'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, mensais e diários.','Records mine operations. It is the source of actual production and performance data, both monthly and daily.'),
           mina:nMina(420),
           xDiario:{type:'sheet',x:COL[2],y:530,tag:{pt:'diário',en:'daily'},
-            pt:{cap:'Excel',title:['Realizado diário'],desc:'Excel com conexão direta ao despacho. Lê os dados do dia e sobe para o SQL Server.'},
-            en:{cap:'Excel',title:['Daily actuals'],desc:'Excel with a direct connection to dispatch. It reads the day\'s data and loads it into SQL Server.'}},
+            pt:{cap:'Excel',title:['Realizado diário'],desc:'Excel com conexão direta ao despacho. Lê os dados do dia e sobe para o Microsoft SQL Azure.'},
+            en:{cap:'Excel',title:['Daily actuals'],desc:'Excel with a direct connection to dispatch. It reads the day\'s data and loads it into Microsoft SQL Azure.'}},
           sql:nSql({pt:'Destino final dos cinco conjuntos de dados de produção e performance de Salobo.',en:'Final destination of Salobo\'s five production and performance datasets.'})},
         edges:[...E_PLAN,...E_MENSAL,
           {id:'e10',from:'desp',to:'xDiario',ds:['diario'],kind:'planilha',pt:{l:'conexão do Excel',t:'Um Excel se conecta ao despacho e lê os dados do dia.'},en:{l:'Excel connection',t:'An Excel workbook connects to dispatch and reads the day\'s data.'}},
-          {id:'e11',from:'xDiario',to:'sql',ds:['diario'],kind:'planilha',pt:{l:'sobe todo dia',t:'O mesmo Excel sobe os dados para o SQL Server.'},en:{l:'daily load',t:'The same workbook loads the data into SQL Server.'}}]
+          {id:'e11',from:'xDiario',to:'sql',ds:['diario'],kind:'planilha',pt:{l:'sobe todo dia',t:'O mesmo Excel sobe os dados para o Microsoft SQL Azure.'},en:{l:'daily load',t:'The same workbook loads the data into Microsoft SQL Azure.'}}]
       },
       futuro:{slabH:640,
         nodes:{plan:nPlanSal,xAnual:sheets.xAnual,xSR:sheets.xSR,xD30:sheets.xD30,
@@ -682,19 +690,19 @@ const MINAS = {
             pt:{cap:'Projeto parado',title:['Cian'],desc:'Ferramenta que lê o sistema de despacho. O projeto de leitura direta está parado hoje.',open:'Retomar o projeto é o que libera a coleta automática.'},
             en:{cap:'Project on hold',title:['Cian'],desc:'Tool that reads the dispatch system. The direct-read project is currently on hold.',open:'Resuming the project is what unlocks automatic collection.'}},
           adf:{type:'pipe',x:COL[2],y:475,future:true,
-            pt:{cap:'Proposta',title:['Data Factory'],desc:'Iria ao Cian todo dia, coletaria os dados de produção e performance da mina e os levaria ao SQL Server. O mesmo valeria para o fechamento mensal.',open:'Presumimos que o Data Factory grava direto no SQL Server. Confirmar com o time técnico.'},
-            en:{cap:'Proposal',title:['Data Factory'],desc:'Would go to Cian every day, collect the mine\'s production and performance data and take it to SQL Server. The same would apply to month close.',open:'We assume Data Factory writes straight to SQL Server. Confirm with the technical team.'}},
+            pt:{cap:'Proposta',title:['Data Factory'],desc:'Iria ao Cian todo dia, coletaria os dados de produção e performance da mina e os levaria ao Microsoft SQL Azure. O mesmo valeria para o fechamento mensal.',open:'Presumimos que o Data Factory grava direto no Microsoft SQL Azure. Confirmar com o time técnico.'},
+            en:{cap:'Proposal',title:['Data Factory'],desc:'Would go to Cian every day, collect the mine\'s production and performance data and take it to Microsoft SQL Azure. The same would apply to month close.',open:'We assume Data Factory writes straight to Microsoft SQL Azure. Confirm with the technical team.'}},
           sql:nSql({pt:'Destino final dos cinco conjuntos de dados de produção e performance de Salobo.',en:'Final destination of Salobo\'s five production and performance datasets.'})},
         edges:[...E_PLAN,
           {id:'f1',from:'desp',to:'cian',ds:['mensal','diario'],kind:'auto',pt:{l:'leitura',t:'O Cian lê o sistema de despacho.'},en:{l:'reads',t:'Cian reads the dispatch system.'}},
           {id:'f2',from:'cian',to:'adf',ds:['mensal','diario'],kind:'auto',pt:{l:'coleta',t:'O Data Factory vai ao Cian todo dia e coleta os dados de produção e performance. O mesmo pode valer para o fechamento mensal.'},en:{l:'collects',t:'Data Factory goes to Cian every day and collects production and performance data. The same can apply to month close.'}},
-          {id:'f3',from:'adf',to:'sql',ds:['mensal','diario'],kind:'auto',pt:{l:'carga',t:'Os dados chegam ao SQL Server sem planilha no caminho.'},en:{l:'load',t:'Data reaches SQL Server with no spreadsheet in the way.'}}]
+          {id:'f3',from:'adf',to:'sql',ds:['mensal','diario'],kind:'auto',pt:{l:'carga',t:'Os dados chegam ao Microsoft SQL Azure sem planilha no caminho.'},en:{l:'load',t:'Data reaches Microsoft SQL Azure with no spreadsheet in the way.'}}]
       }
     }
   },
   sossego:{
-    pt:{nome:'Sossego',fluxo:'Fluxo 2, Sossego Mina',extra:'O realizado diário já chega sozinho: o Data Factory lê o SIAM, transforma os dados e grava no Microsoft Azure.'},
-    en:{nome:'Sossego',fluxo:'Flow 2, Sossego Mine',extra:'Daily actuals already arrive on their own: Data Factory reads SIAM, transforms the data and saves it to Microsoft Azure.'},
+    pt:{nome:'Sossego',fluxo:'Fluxo 2, Sossego Mina',extra:'O realizado diário já chega sozinho: o Data Factory lê o SIAM, o Blob Storage e o Data Lake e grava no Microsoft SQL Azure.'},
+    en:{nome:'Sossego',fluxo:'Flow 2, Sossego Mine',extra:'Daily actuals already arrive on their own: Data Factory reads SIAM, Blob Storage and the Data Lake and writes it to Microsoft SQL Azure.'},
     cenarios:{
       hoje:{slabH:500,
         nodes:{plan:nPlan,...sheets,
@@ -703,16 +711,21 @@ const MINAS = {
           siam:{type:'system',x:COL[0],y:530,
             pt:{cap:'Sistema',title:['SIAM'],desc:'Sistema de onde o realizado diário de Sossego é extraído automaticamente, por conexão direta.'},
             en:{cap:'System',title:['SIAM'],desc:'System from which Sossego\'s daily actuals are extracted automatically, through a direct connection.'}},
-          adfS:{type:'pipe',x:COL[2],y:530,tag:{pt:'diário',en:'daily'},
-            pt:{cap:'Pipeline em operação',title:['Data Factory'],desc:'Extrai os dados do SIAM, transforma e salva no Microsoft Azure, todo dia.'},
-            en:{cap:'Pipeline in production',title:['Data Factory'],desc:'Extracts data from SIAM, transforms it and saves it to Microsoft Azure, every day.'}},
-          azure:{type:'cloud',x:COL[3],y:530,
-            pt:{cap:'Nuvem',title:['Microsoft Azure'],desc:'Recebe o realizado diário de Sossego gravado pelo Data Factory.',open:'Confirmar se é o mesmo banco do SQL Server (Azure SQL) ou outro armazenamento no Azure.'},
-            en:{cap:'Cloud',title:['Microsoft Azure'],desc:'Receives Sossego\'s daily actuals saved by Data Factory.',open:'Confirm whether this is the same database as SQL Server (Azure SQL) or other Azure storage.'}},
-          sql:nSql({pt:'Destino do Budget, Supply Review, D+30 e realizado mensal de Sossego.',en:'Destination of Sossego\'s Budget, Supply Review, D+30 and monthly actuals.'})},
+          blob:{type:'cloud',x:COL[0],y:630,
+            pt:{cap:'Armazenamento',title:['Blob Storage'],desc:'Arquivos guardados no Azure que o Data Factory lê todo dia.'},
+            en:{cap:'Storage',title:['Blob Storage'],desc:'Files stored in Azure that Data Factory reads every day.'}},
+          lake:{type:'cloud',x:COL[0],y:730,
+            pt:{cap:'Armazenamento',title:['Data Lake'],desc:'Dados guardados no Data Lake que o Data Factory lê todo dia.'},
+            en:{cap:'Storage',title:['Data Lake'],desc:'Data stored in the Data Lake that Data Factory reads every day.'}},
+          adfS:{type:'pipe',x:COL[2],y:630,tag:{pt:'diário',en:'daily'},
+            pt:{cap:'Pipeline em operação',title:['Data Factory'],desc:'Lê o SIAM, o Blob Storage e o Data Lake, transforma os dados e grava no Microsoft SQL Azure, todo dia.'},
+            en:{cap:'Pipeline in production',title:['Data Factory'],desc:'Reads SIAM, Blob Storage and the Data Lake, transforms the data and writes it to Microsoft SQL Azure, every day.'}},
+          sql:nSql({pt:'Destino do Budget, Supply Review, D+30, realizado mensal e realizado diário de Sossego.',en:'Destination of Sossego\'s Budget, Supply Review, D+30, monthly and daily actuals.'})},
         edges:[...E_PLAN,...E_MENSAL,
           {id:'s1',from:'siam',to:'adfS',ds:['diario'],kind:'auto',pt:{l:'conexão direta',t:'O Data Factory se conecta direto ao SIAM e extrai os dados do dia.'},en:{l:'direct connection',t:'Data Factory connects directly to SIAM and extracts the day\'s data.'}},
-          {id:'s2',from:'adfS',to:'azure',ds:['diario'],kind:'auto',pt:{l:'salva',t:'O Data Factory transforma os dados e salva no Microsoft Azure.'},en:{l:'saves',t:'Data Factory transforms the data and saves it to Microsoft Azure.'}}]
+          {id:'b1',from:'blob',to:'adfS',ds:['diario'],kind:'auto',pt:{l:'leitura',t:'O Data Factory lê os arquivos do Blob Storage.'},en:{l:'read',t:'Data Factory reads the files in Blob Storage.'}},
+          {id:'l1',from:'lake',to:'adfS',ds:['diario'],kind:'auto',pt:{l:'leitura',t:'O Data Factory lê os dados do Data Lake.'},en:{l:'read',t:'Data Factory reads the data in the Data Lake.'}},
+          {id:'s2',from:'adfS',to:'sql',ds:['diario'],kind:'auto',pt:{l:'carga',t:'O Data Factory transforma os dados e grava no Microsoft SQL Azure.'},en:{l:'load',t:'Data Factory transforms the data and writes it to Microsoft SQL Azure.'}}]
       }
     }
   }
@@ -732,7 +745,7 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function applyLang(){ VBMSetup.traduzir(); document.title = T('titulo'); }
 
 /* ================= Estado (na URL) ================= */
-/* ================= Visão integrada: os dois fluxos chegam ao mesmo SQL Server ================= */
+/* ================= Visão integrada: os dois fluxos chegam ao mesmo Microsoft SQL Azure ================= */
 const OFF_SOS = 620, KY = 0.85; /* KY aproxima as linhas do fluxo na vertical */
 const YC = y => 50+(y-50)*KY;
 function combinar(a,b){
@@ -748,8 +761,8 @@ function combinar(a,b){
       {y:YC(OFF_SOS), bu:{pt:'Business unit Sossego',en:'Sossego business unit'}, esq:{pt:'Sossego Mina',en:'Sossego Mine'}}]};
 }
 MINAS.integrado = {
-  pt:{nome:'Salobo e Sossego',fluxo:'Salobo e Sossego, um único SQL Server',extra:'Em Salobo, só o realizado diário chega por conexão direta do Excel. Em Sossego, o realizado diário já chega sozinho pelo Data Factory, que grava no Microsoft Azure.'},
-  en:{nome:'Salobo and Sossego',fluxo:'Salobo and Sossego, one SQL Server',extra:'In Salobo, only daily actuals arrive through a direct Excel connection. In Sossego, daily actuals already arrive on their own through Data Factory, which writes to Microsoft Azure.'},
+  pt:{nome:'Salobo e Sossego',fluxo:'Salobo e Sossego, um único Microsoft SQL Azure',extra:'Em Salobo, só o realizado diário chega por conexão direta do Excel. Em Sossego, o realizado diário já chega sozinho: o Data Factory lê o SIAM, o Blob Storage e o Data Lake e grava no Microsoft SQL Azure.'},
+  en:{nome:'Salobo and Sossego',fluxo:'Salobo and Sossego, one Microsoft SQL Azure',extra:'In Salobo, only daily actuals arrive through a direct Excel connection. In Sossego, daily actuals already arrive on their own: Data Factory reads SIAM, Blob Storage and the Data Lake and writes to Microsoft SQL Azure.'},
   cenarios:{hoje:combinar(MINAS.salobo.cenarios.hoje,MINAS.sossego.cenarios.hoje),
             futuro:combinar(MINAS.salobo.cenarios.futuro,MINAS.sossego.cenarios.hoje)}
 };
@@ -844,8 +857,8 @@ function hachure(x,y,w,h,seed,gap=11){
   return d;
 }
 /* ícones das ferramentas, desenhados à mão */
-const ICON = {plan:'people',mina:'helmet',desp:'truck',siam:'gauge',cian:'eye',adf:'adf',adfS:'adf',azure:'azure'};
-const EDGE_ICON = {e4:'code',e5:'code',e6:'code',e9:'code',e8:'mail',e10:'plug',s1:'plug',f1:'bolt',f2:'bolt',f3:'bolt',s2:'bolt',e7:'down'};
+const ICON = {plan:'people',mina:'helmet',desp:'truck',siam:'gauge',cian:'eye',adf:'adf',adfS:'adf',azure:'azure',blob:'blob',lake:'lake'};
+const EDGE_ICON = {e4:'code',e5:'code',e6:'code',e9:'code',e8:'mail',e10:'plug',s1:'plug',b1:'down',l1:'down',f1:'bolt',f2:'bolt',f3:'bolt',s2:'bolt',e7:'down'};
 function icon(kind,cx,cy,seed,k=1){
   const A={team:'people',system:'monitor',sheet:'excel',pipe:'adf',bank:'sql',cloud:'azure'}; kind=A[kind]||kind;
   const PI=Math.PI, ps=a=>a.map(([x,y])=>[cx+x*k,cy+y*k]);
@@ -863,6 +876,8 @@ function icon(kind,cx,cy,seed,k=1){
     case 'adf':    return O([[-13,10],[-13,-1],[-7,-6],[-7,-1],[-1,-6],[-1,-1],[5,-6],[5,-13],[10,-13],[10,10],[-13,10]])+O([[-9,4],[-5,4]])+O([[-1,4],[3,4]]);
     case 'sql':    return C(E(0,-9,10,3.5).slice(0,-1))+O([[-10,-9],[-10,9]])+O([[10,-9],[10,9]])+Oa(E(0,9,10,3.5,0,PI,8))+Oa(E(0,0,10,3.5,0,PI,8));
     case 'azure':  return Oa(E(-7,2,6,6,PI*.5,PI*1.5,6))+Oa(E(1,-3,8,8,PI*1.05,PI*1.95,8))+Oa(E(9,2,6,6,PI*1.5,PI*2.5,6))+O([[-7,8],[9,8]]);
+    case 'blob':   return Oa(E(-7,2,6,6,PI*.5,PI*1.5,6))+Oa(E(1,-3,8,8,PI*1.05,PI*1.95,8))+Oa(E(9,2,6,6,PI*1.5,PI*2.5,6))+O([[-7,8],[9,8]])+C(Rr(-3,-1,7,6,1.5));
+    case 'lake':   return O([[-12,-5],[-8,-8],[-4,-5],[0,-8],[4,-5],[8,-8],[12,-5]])+O([[-12,1],[-8,-2],[-4,1],[0,-2],[4,1],[8,-2],[12,1]])+O([[-12,7],[-8,4],[-4,7],[0,4],[4,7],[8,4],[12,7]]);
     case 'mail':   return C(Rr(-11,-7,22,14,2))+O([[-11,-6],[0,2],[11,-6]]);
     case 'code':   return O([[-6,-6],[-12,0],[-6,6]])+O([[6,-6],[12,0],[6,6]])+O([[2,-8],[-2,8]]);
     case 'plug':   return C(Rr(-6,-4,12,10,3))+O([[-3,-4],[-3,-10]])+O([[3,-4],[3,-10]])+O([[0,6],[0,12]]);
@@ -879,14 +894,23 @@ let svg=SVGS.integrado;
 function usar(m){ state.mina=m; svg=SVGS[m]; }
 function foco(m){ if(state.mina===m) return; state.node=state.edge=state.hover=state.ds=null; paint(); pulse(); usar(m); syncURL(); resumo(); detail(); }
 const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
-const nW = n => n.type==='bank'?SQLW:W[n.type];
+/* largura dinâmica: o card cresce para caber o texto, em qualquer fonte */
+const medidor=document.createElement('canvas').getContext('2d'), medidas={};
+function textoW(t,px,peso){ if(!t) return 0; const fam=getComputedStyle(svg).fontFamily, k=t+'|'+px+'|'+peso+'|'+fam;
+  if(medidas[k]===undefined){ medidor.font=peso+' '+px+'px '+fam; medidas[k]=medidor.measureText(t).width; } return medidas[k]; }
+const nW = n => {
+  if(n.type==='bank') return SQLW;
+  const c=L(n), off=(n.type==='team'?34:n.type==='system'?36:30)+27;
+  const tw=Math.max(textoW(c.cap,11.5,500), textoW(c.sub,12,500), Math.max.apply(null,c.title.map(t=>textoW(t,15,600))));
+  return Math.max(W[n.type], Math.ceil(off+tw+20));
+};
 const cy = n => n.y+OY;
 const FILL = {team:'f-equipe',system:'f-sistema',sheet:'f-excel',pipe:'f-pipeline',cloud:'f-destino'};
 function ends(e){
   const N=cur().nodes, a=N[e.from], b=N[e.to];
-  if(a.side==='r'){ const q1=[a.x, cy(a)]; return [q1, e.to==='sql' ? [SQLX+SQLW, q1[1]] : [b.x+nW(b), cy(b)]]; }
+  if(a.side==='r'){ const q1=[a.x, cy(a)]; return [q1, e.to==='sql' ? [SQLX+SQLW, e._py!=null?e._py:q1[1]] : [b.x+nW(b), cy(b)]]; }
   const p1=[a.x+nW(a), cy(a)];
-  const p2= e.to==='sql' ? [SQLX, p1[1]] : [b.x, cy(b)];
+  const p2= e.to==='sql' ? [SQLX, e._py!=null?e._py:p1[1]] : [b.x, cy(b)];
   return [p1,p2];
 }
 let raf=0;
@@ -894,8 +918,12 @@ let raf=0;
 function draw(){
   cancelAnimationFrame(raf);
   svg.innerHTML='';
-  const sc=cur(), {nodes,edges}=sc, slabH=sc.slabH;
-  const VH=sc.h||720; espalhar(nodes,VH);
+  const sc=cur(), {nodes,edges}=sc;
+  const VH=Math.round(Math.max(sc.h||720, Math.max.apply(null,Object.keys(nodes).filter(k=>nodes[k].type!=='bank').map(k=>cy(nodes[k])))+H/2+30)); espalhar(nodes,VH);
+  /* banco compacto no centro: as cargas convergem para portas na lateral */
+  const toSql=edges.filter(e=>e.to==='sql').sort((p,q)=>cy(nodes[p.from])-cy(nodes[q.from])), PS=32;
+  const slabH=Math.max(150,toSql.length*PS+92); SQLY=Math.round(VH/2-slabH/2);
+  edges.forEach(e=>{ e._py=null; }); toSql.forEach((e,i)=>{ e._py=SQLY+92+i*PS; });
   svg.setAttribute('aria-label',T('aria')(L(MINAS[state.mina]).nome));
   const defs=el('defs',{},svg);
   const clip=el('clipPath',{id:'slab'},defs); el('rect',{x:SQLX,y:SQLY,width:SQLW,height:slabH,rx:14},clip);
@@ -923,7 +951,7 @@ function draw(){
   });
   LANES.forEach(l=>{ el('text',{x:l.x,y:24,class:'lane-t'},svg).textContent=T(l.k); });
 
-  /* SQL Server: laje com hachura */
+  /* Microsoft SQL Azure: laje com hachura */
   const bank=el('g',{class:'node bank','data-id':'sql',tabindex:0,role:'button'},svg);
   const sp=rrectPts(SQLX,SQLY,SQLW,slabH,14);
   el('path',{d:smooth(rrectPts(SQLX+6,SQLY+7,SQLW,slabH,14),true),class:'shadow'},bank);
@@ -939,7 +967,7 @@ function draw(){
   bank.setAttribute('aria-label',`${bt.title[0]}. ${bt.desc}`);
   const entries={};
   edges.filter(e=>e.to==='sql').forEach(e=>{
-    const y=ends(e)[0][1]; if(!entries[y]) entries[y]={y:y,ids:[],names:[]}; entries[y].ids.push(e.id);
+    const y=ends(e)[1][1]; if(!entries[y]) entries[y]={y:y,ids:[],names:[]}; entries[y].ids.push(e.id);
     e.ds.forEach(d=>{const nm=L(DATASETS.find(x=>x.id===d)).short; if(!entries[y].names.includes(nm)) entries[y].names.push(nm);});
   });
   Object.values(entries).forEach(en=>{
