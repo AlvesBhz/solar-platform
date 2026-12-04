@@ -77,7 +77,7 @@ button{font:inherit;color:inherit}
 .ph-s{font-size:13px;font-style:italic;fill:var(--text-soft)}
 .grupo-sep{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 6}
 .fluxo-h{position:sticky;left:0;margin:10px 0 0;font-size:14px;font-weight:600;color:var(--chart-title)}
-#diagram,#diagram2{display:block;max-width:none;font-family:var(--font)}
+#diagram,#diagram2{display:block;max-width:none;margin:0 auto;font-family:var(--font)}
 .dica{display:none;font-size:12.5px;color:var(--text-soft);margin:6px 0 0}
 .atualizado{font-size:12px;color:var(--text-soft);margin:0}
 #card-diagrama{border:0;border-radius:0;padding:10px 16px 0;display:flex;flex-direction:column;height:calc(100vh - 64px)}
@@ -606,10 +606,10 @@ const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArqui
 const SEP = [230, 505, 820], SEP0 = SEP.slice();
 LANES.forEach(l=>{ l.x0=l.x; });
 /* Espalha as colunas na largura disponível, sem aumentar textos e ícones */
-const ESC=0.78; /* escala fixa: textos e ícones menores, com rolagem nos dois sentidos */
+const ESC=0.68; /* escala fixa: textos e ícones menores, com rolagem nos dois sentidos */
 let VW=1960; /* lado esquerdo (mina) + banco no centro + lado direito espelhado (usina) */
 function espalhar(nodes,h){ h=h||720;
-  const cw=(svg.parentNode.clientWidth||1080)-32, vw=Math.max(1960,Math.min(3200,Math.round(cw/ESC))), ex=(vw-1960)/6; VW=vw;
+  const cw=(svg.parentNode.clientWidth||1080)-32, vw=1960, ex=0; VW=vw;
   svg.setAttribute('viewBox','0 0 '+vw+' '+h); svg.setAttribute('width',Math.round(vw*ESC)); svg.setAttribute('height',Math.round(h*ESC));
   SQLX=880+ex*3; LANES.forEach((l,i)=>{ l.x=l.x0+ex*i; }); SEP0.forEach((x,i)=>{ SEP[i]=x+ex*(i+.5); });
   Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c);
@@ -733,18 +733,19 @@ function applyLang(){ VBMSetup.traduzir(); document.title = T('titulo'); }
 
 /* ================= Estado (na URL) ================= */
 /* ================= Visão integrada: os dois fluxos chegam ao mesmo SQL Server ================= */
-const OFF_SOS = 620;
+const OFF_SOS = 620, KY = 0.85; /* KY aproxima as linhas do fluxo na vertical */
+const YC = y => 50+(y-50)*KY;
 function combinar(a,b){
   const P=(p,id)=>id==='sql'?id:p+':'+id, nodes={}, edges=[];
   [[a,'sa',0],[b,'so',OFF_SOS]].forEach(([sc,p,dy])=>{
-    Object.keys(sc.nodes).forEach(id=>{ const n=sc.nodes[id]; nodes[P(p,id)]=Object.assign({},n,{y:n.y+dy}); });
+    Object.keys(sc.nodes).forEach(id=>{ const n=sc.nodes[id]; nodes[P(p,id)]=Object.assign({},n,{y:YC(n.y+dy)}); });
     sc.edges.forEach(e=>edges.push(Object.assign({},e,{id:p+':'+e.id,from:P(p,e.from),to:P(p,e.to)})));
   });
-  return {slabH:OFF_SOS+b.slabH, h:720+OFF_SOS, nodes:nodes, edges:edges,
+  return {slabH:(OFF_SOS+b.slabH)*KY, h:Math.round(YC(720+OFF_SOS)), nodes:nodes, edges:edges,
     grupos:[
       {y:0, bu:{pt:'Business unit Salobo',en:'Salobo business unit'}, esq:{pt:'Salobo Mina',en:'Salobo Mine'},
-       dir:{pt:'Salobo Usina',en:'Salobo Plant'}, vazio:{pt:'Processo a descrever',en:'Process to be described'}, alt:520},
-      {y:OFF_SOS, bu:{pt:'Business unit Sossego',en:'Sossego business unit'}, esq:{pt:'Sossego Mina',en:'Sossego Mine'}}]};
+       dir:{pt:'Salobo Usina',en:'Salobo Plant'}, vazio:{pt:'Processo a descrever',en:'Process to be described'}, alt:Math.round(520*KY)},
+      {y:YC(OFF_SOS), bu:{pt:'Business unit Sossego',en:'Sossego business unit'}, esq:{pt:'Sossego Mina',en:'Sossego Mine'}}]};
 }
 MINAS.integrado = {
   pt:{nome:'Salobo e Sossego',fluxo:'Salobo e Sossego, um único SQL Server',extra:'Em Salobo, só o realizado diário chega por conexão direta do Excel. Em Sossego, o realizado diário já chega sozinho pelo Data Factory, que grava no Microsoft Azure.'},
