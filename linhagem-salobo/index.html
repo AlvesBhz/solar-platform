@@ -70,6 +70,8 @@ button{font:inherit;color:inherit}
 .card h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--chart-title)}
 .resumo{margin:0 0 6px;font-size:15px;max-width:80ch}
 .scroll{overflow:auto;flex:1 1 auto;min-height:0;margin:8px -16px 0;padding:0 16px 16px}
+.grupo-t{font-size:15px;font-weight:600;fill:var(--chart-title)}
+.grupo-sep{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 6}
 .fluxo-h{position:sticky;left:0;margin:10px 0 0;font-size:14px;font-weight:600;color:var(--chart-title)}
 #diagram,#diagram2{display:block;max-width:none;font-family:var(--font)}
 .dica{display:none;font-size:12.5px;color:var(--text-soft);margin:6px 0 0}
@@ -382,8 +384,7 @@ button{font:inherit;color:inherit}
       <p class="resumo" id="resumo" aria-live="polite"></p>
       <div class="kpis" id="kpis"></div></div>
       <div class="scroll" id="area">
-        <h2 class="fluxo-h" id="fh-salobo"></h2><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg>
-        <h2 class="fluxo-h" id="fh-sossego"></h2><svg id="diagram2" viewBox="0 0 1080 720" role="img"></svg>
+        <svg id="diagram" viewBox="0 0 1080 720" role="img"></svg>
       </div>
     </section>
     <aside class="gaveta" id="legenda" role="dialog" aria-labelledby="legenda-t" aria-hidden="true">
@@ -602,9 +603,9 @@ const SEP = [230, 505, 820], SEP0 = SEP.slice();
 LANES.forEach(l=>{ l.x0=l.x; });
 /* Espalha as colunas na largura disponível, sem aumentar textos e ícones */
 const ESC=0.78; /* escala fixa: textos e ícones menores, com rolagem nos dois sentidos */
-function espalhar(nodes){
+function espalhar(nodes,h){ h=h||720;
   const cw=(svg.parentNode.clientWidth||1080)-32, vw=Math.max(1080,Math.min(2600,Math.round(cw/ESC))), ex=(vw-1080)/3;
-  svg.setAttribute('viewBox','0 0 '+vw+' 720'); svg.setAttribute('width',Math.round(vw*ESC)); svg.setAttribute('height',Math.round(720*ESC));
+  svg.setAttribute('viewBox','0 0 '+vw+' '+h); svg.setAttribute('width',Math.round(vw*ESC)); svg.setAttribute('height',Math.round(h*ESC));
   SQLX=880+ex*3; LANES.forEach((l,i)=>{ l.x=l.x0+ex*i; }); SEP0.forEach((x,i)=>{ SEP[i]=x+ex*(i+.5); });
   Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c); });
 }
@@ -725,9 +726,26 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function applyLang(){ VBMSetup.traduzir(); document.title = T('titulo'); }
 
 /* ================= Estado (na URL) ================= */
+/* ================= Visão integrada: os dois fluxos chegam ao mesmo SQL Server ================= */
+const OFF_SOS = 620;
+function combinar(a,b){
+  const P=(p,id)=>id==='sql'?id:p+':'+id, nodes={}, edges=[];
+  [[a,'sa',0],[b,'so',OFF_SOS]].forEach(([sc,p,dy])=>{
+    Object.keys(sc.nodes).forEach(id=>{ const n=sc.nodes[id]; nodes[P(p,id)]=Object.assign({},n,{y:n.y+dy}); });
+    sc.edges.forEach(e=>edges.push(Object.assign({},e,{id:p+':'+e.id,from:P(p,e.from),to:P(p,e.to)})));
+  });
+  return {slabH:OFF_SOS+b.slabH, h:720+OFF_SOS, nodes:nodes, edges:edges,
+    grupos:[{y:0,m:'salobo'},{y:OFF_SOS,m:'sossego'}]};
+}
+MINAS.integrado = {
+  pt:{nome:'Salobo e Sossego',fluxo:'Salobo e Sossego, um único SQL Server',extra:'Em Salobo, só o realizado diário chega por conexão direta do Excel. Em Sossego, o realizado diário já chega sozinho pelo Data Factory, que grava no Microsoft Azure.'},
+  en:{nome:'Salobo and Sossego',fluxo:'Salobo and Sossego, one SQL Server',extra:'In Salobo, only daily actuals arrive through a direct Excel connection. In Sossego, daily actuals already arrive on their own through Data Factory, which writes to Microsoft Azure.'},
+  cenarios:{hoje:combinar(MINAS.salobo.cenarios.hoje,MINAS.sossego.cenarios.hoje),
+            futuro:combinar(MINAS.salobo.cenarios.futuro,MINAS.sossego.cenarios.hoje)}
+};
 const q = new URLSearchParams(location.search);
 const state = {
-  mina: MINAS[q.get('mina')] ? q.get('mina') : 'salobo',
+  mina: 'integrado',
   cen: q.get('cenario')==='futuro'?'futuro':'hoje',
   ds: DATASETS.some(d=>d.id===q.get('conjunto')) ? q.get('conjunto') : null,
   node:null, edge:null, hover:null
@@ -738,7 +756,6 @@ Object.keys(MINAS).forEach(m=>Object.keys(MINAS[m].cenarios).forEach(c=>{ const 
 const cur = () => MINAS[state.mina].cenarios[state.cen] || MINAS[state.mina].cenarios.hoje;
 function syncURL(){
   const p = new URLSearchParams();
-  if(state.mina!=='salobo') p.set('mina',state.mina);
   if(state.cen!=='hoje') p.set('cenario',state.cen);
   if(state.ds) p.set('conjunto',state.ds);
   const s = p.toString();
@@ -847,8 +864,8 @@ function icon(kind,cx,cy,seed,k=1){
 
 /* ================= Desenho ================= */
 const NS='http://www.w3.org/2000/svg';
-const SVGS={salobo:document.getElementById('diagram'),sossego:document.getElementById('diagram2')};
-let svg=SVGS[state.mina]||SVGS.salobo;
+const SVGS={integrado:document.getElementById('diagram')};
+let svg=SVGS.integrado;
 function usar(m){ state.mina=m; svg=SVGS[m]; }
 function foco(m){ if(state.mina===m) return; state.node=state.edge=state.hover=state.ds=null; paint(); pulse(); usar(m); syncURL(); resumo(); detail(); }
 const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
@@ -867,13 +884,17 @@ function draw(){
   cancelAnimationFrame(raf);
   svg.innerHTML='';
   const sc=cur(), {nodes,edges}=sc, slabH=sc.slabH;
-  espalhar(nodes);
+  const VH=sc.h||720; espalhar(nodes,VH);
   svg.setAttribute('aria-label',T('aria')(L(MINAS[state.mina]).nome));
   const defs=el('defs',{},svg);
   const clip=el('clipPath',{id:'slab'},defs); el('rect',{x:SQLX,y:SQLY,width:SQLW,height:slabH,rx:14},clip);
 
   /* colunas */
-  SEP.forEach((x,i)=>el('path',{d:roughOpen([[x,16],[x,360],[x,712]],hash('lane'+i),1.2,1),class:'lane'},svg));
+  SEP.forEach((x,i)=>el('path',{d:roughOpen([[x,16],[x,VH/2],[x,VH-8]],hash('lane'+i),1.2,1),class:'lane'},svg));
+  (sc.grupos||[]).forEach((gr,i)=>{
+    if(i) el('path',{d:roughOpen([[0,gr.y+34],[(SQLX-24)/2,gr.y+33],[SQLX-24,gr.y+34]],hash('grp'+i),1,1),class:'grupo-sep'},svg);
+    el('text',{x:0,y:gr.y+(i?66:56),class:'grupo-t'},svg).textContent=L(MINAS[gr.m]).fluxo;
+  });
   LANES.forEach(l=>{ el('text',{x:l.x,y:24,class:'lane-t'},svg).textContent=T(l.k); });
 
   /* SQL Server: laje com hachura */
@@ -921,7 +942,7 @@ function draw(){
     const pill=el('path',{class:'ink pill'},g);
     const fillP=el('path',{class:'f-page'},g);
     g.insertBefore(fillP,pill);
-    const ik=EDGE_ICON[e.id], iw=ik?18:0;
+    const ik=EDGE_ICON[e.id.split(':').pop()], iw=ik?18:0;
     const t=el('text',{x:mid.x+iw/2,y:mid.y+4.5,class:'lbl'},g); t.textContent=txt.l;
     const w=t.getComputedTextLength()+22+iw, ph=24;
     if(ik) el('path',{d:icon(ik,mid.x-w/2+17,mid.y,hash(e.id+'i'),.55),class:'ink icon'},g);
@@ -955,7 +976,7 @@ function draw(){
     const bp = ellPts(ix,icy,18,18,0,Math.PI*2,16).slice(0,-1);
     el('path',{d:smooth(bp,true),class:'f-page'},g);
     el('path',{d:roughClosed(bp,s+41,.7),class:'ink badge'},g);
-    el('path',{d:icon(ICON[id]||n.type,ix,icy,s+21),class:'ink icon'},g);
+    el('path',{d:icon(ICON[id.split(':').pop()]||n.type,ix,icy,s+21),class:'ink icon'},g);
     const tx = ix + 27;
     const lines = c.title.length + (c.sub?1:0);
     const top = cy(n) + (lines>1 ? -16 : -6);
@@ -1160,7 +1181,7 @@ function altura(){ const c=document.getElementById('card-diagrama'), n=document.
 function renderAll(){ altura(); filters(); const ativa=state.mina;
   const sel={node:state.node,edge:state.edge,hover:state.hover,ds:state.ds};
   Object.keys(SVGS).forEach(k=>{ usar(k); if(k!==ativa){ state.node=state.edge=state.hover=state.ds=null; } else Object.assign(state,sel);
-    document.getElementById('fh-'+k).textContent=L(MINAS[k]).fluxo; draw(); });
+    draw(); });
   usar(ativa); Object.assign(state,sel); resumo(); detail(); pulse(); }
 VBMSetup.on('idioma',()=>{ applyLang(); renderAll(); });
 VBMSetup.on('numero',()=>resumo());
