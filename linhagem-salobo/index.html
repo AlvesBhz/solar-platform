@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Linhagem dos dados - Salobo Mina</title>
+<title>Linhagem dos dados de produção e performance</title>
 <style>
 /* ---------- Tokens VBM (claro, escuro explícito, escuro pelo sistema) ---------- */
 :root{
@@ -15,6 +15,8 @@
   --serie-b:#BCBEC0; --serie-p:#9DB1CF;
   --line:#D5D9DE;
   --bar-text:#E8EEF5;
+  /* preenchimento por tipo de etapa (novos) */
+  --fill-equipe:#F1EEF7; --fill-sistema:#E6ECF5; --fill-excel:#E3F2EE; --fill-pipeline:#DDF1FA; --fill-destino:#F3F4F5;
   --font:"Poppins","Segoe UI",system-ui,-apple-system,sans-serif;
 }
 :root[data-theme="dark"]{
@@ -24,6 +26,7 @@
   --chart-title:#5FD0C9;
   --serie-b:#8E949B; --serie-p:#9DB1CF;
   --line:#23405A;
+  --fill-equipe:#1E2440; --fill-sistema:#142C45; --fill-excel:#0F3134; --fill-pipeline:#0E3550; --fill-destino:#0C2438;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
@@ -33,6 +36,7 @@
     --chart-title:#5FD0C9;
     --serie-b:#8E949B; --serie-p:#9DB1CF;
     --line:#23405A;
+    --fill-equipe:#1E2440; --fill-sistema:#142C45; --fill-excel:#0F3134; --fill-pipeline:#0E3550; --fill-destino:#0C2438;
   }
 }
 
@@ -68,45 +72,56 @@ button{font:inherit;color:inherit}
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--page);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
 .seg button{border:0;background:none;min-height:32px;padding:0 13px;border-radius:7px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--text-soft)}
 .seg button:hover{color:var(--text)}
+.seg button:disabled{cursor:not-allowed;text-decoration:line-through;opacity:.6}
 .seg button[aria-pressed="true"]{background:var(--vbm-blue-deep);color:#FFFFFF}
 :root[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--vbm-blue);color:var(--vbm-blue-navy)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--vbm-blue);color:var(--vbm-blue-navy)}}
+.f-nota{display:block;font-size:12px;color:var(--text-soft);margin-top:4px;min-height:1em}
 
 .panel{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
 .panel > *{min-width:0}
 .card{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px}
 .card h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--chart-title)}
-.resumo{margin:0 0 6px;font-size:15px;max-width:78ch}
+.resumo{margin:0 0 6px;font-size:15px;max-width:80ch}
 .scroll{overflow-x:auto;margin:0 -6px}
-#diagram{display:block;width:100%;min-width:760px;height:auto;font-family:var(--font)}
+#diagram{display:block;width:100%;min-width:780px;height:auto;font-family:var(--font)}
 .dica{display:none;font-size:12.5px;color:var(--text-soft);margin:6px 0 0}
 .atualizado{font-size:12.5px;color:var(--text-soft);margin:14px 2px 0}
 
 /* ---------- Traço à mão ---------- */
 .ink{fill:none;stroke:var(--text);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.fill{fill:var(--page);stroke:none}
-.hach{fill:none;stroke:var(--serie-p);stroke-width:1.3;opacity:.6;stroke-linecap:round}
-.e-manual .ink{stroke:var(--text);stroke-width:2.6}
-.e-planilha .ink{stroke:var(--text-soft);stroke-width:1.8}
-.e-auto .ink{stroke:var(--accent);stroke-width:2;stroke-dasharray:8 7}
-.e-auto .head{stroke-dasharray:none}
-.future .ink{stroke:var(--accent);stroke-dasharray:7 6}
+.icon{stroke-width:1.6}
+.f-equipe{fill:var(--fill-equipe)} .f-sistema{fill:var(--fill-sistema)} .f-excel{fill:var(--fill-excel)}
+.f-pipeline{fill:var(--fill-pipeline)} .f-destino{fill:var(--fill-destino)} .f-page{fill:var(--page)}
+.hach{fill:none;stroke:var(--serie-p);stroke-width:1.2;opacity:.5;stroke-linecap:round}
+.lane{fill:none;stroke:var(--line);stroke-width:1.6;stroke-dasharray:2 9;stroke-linecap:round}
+.lane-t{font-size:12.5px;font-style:italic;fill:var(--text-soft);text-anchor:middle}
+.e-manual .ink{stroke:var(--text);stroke-width:2.8}
+.e-planilha .ink{stroke:var(--text-soft);stroke-width:2}
+.e-auto .ink{stroke:var(--accent);stroke-width:2.4;stroke-dasharray:9 7}
+.e-auto .head,.e-auto .pill{stroke-dasharray:none}
+.pill{stroke-width:1.4!important}
+.e-manual .pill{stroke:var(--text)} .e-planilha .pill{stroke:var(--text-soft)} .e-auto .pill{stroke:var(--accent)}
+.future > .ink.shape{stroke:var(--accent);stroke-dasharray:7 6}
 .cap{font-size:11.5px;fill:var(--text-soft);font-weight:500}
 .future .cap{fill:var(--accent-strong);font-weight:600}
 .ttl{font-size:15px;fill:var(--text);font-weight:600}
-.lbl{font-size:13px;font-weight:500;fill:var(--text);paint-order:stroke;stroke:var(--page);stroke-width:7px;stroke-linejoin:round}
-.slot{font-size:13px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:var(--page);stroke-width:6px;stroke-linejoin:round}
-.bank-cap{font-size:12px;font-weight:500;fill:var(--text-soft);paint-order:stroke;stroke:var(--page);stroke-width:6px}
-.bank-ttl{font-size:22px;font-weight:700;fill:var(--text);paint-order:stroke;stroke:var(--page);stroke-width:7px;stroke-linejoin:round}
+.sub{font-size:12px;fill:var(--text);font-weight:500}
+.lbl{font-size:12.5px;font-weight:600;fill:var(--text);text-anchor:middle}
+.tag-t{font-size:11px;font-weight:600;fill:var(--text);text-anchor:middle}
+.slot{font-size:13px;font-weight:600;fill:var(--text);paint-order:stroke;stroke:var(--fill-destino);stroke-width:6px;stroke-linejoin:round}
+.port{fill:var(--text)}
+.bank-cap{font-size:12px;font-weight:500;fill:var(--text-soft)}
+.bank-ttl{font-size:21px;font-weight:700;fill:var(--text)}
 .hit{fill:none;stroke:transparent;stroke-width:22}
 .node,.edge{cursor:pointer;transition:opacity .2s}
 .node:focus,.edge:focus{outline:none}
 .ring{fill:none;stroke:var(--focus);stroke-width:3;opacity:0}
 .node:focus-visible .ring,.edge:focus-visible .ring{opacity:1}
-.dim{opacity:.18}
-.node.sel .ink{stroke:var(--accent-strong);stroke-width:3.2}
-.node.sel.future .ink{stroke-dasharray:none}
-.edge.sel .lbl{fill:var(--accent-strong);font-weight:700}
+.dim{opacity:.16}
+.node.sel > .ink.shape{stroke:var(--accent-strong);stroke-width:3.4;stroke-dasharray:none}
+.edge.sel .lbl{fill:var(--accent-strong)}
+.edge.sel .pill{stroke:var(--accent-strong);stroke-width:2.4!important}
 .dot{fill:var(--accent-strong);stroke:var(--page);stroke-width:3}
 
 /* ---------- Painel de detalhe ---------- */
@@ -124,6 +139,9 @@ button{font:inherit;color:inherit}
 .legenda{display:grid;gap:10px;margin:8px 0 16px}
 .legenda div{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;font-size:13.5px}
 .legenda svg{display:block;overflow:visible}
+.tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.tipos div{display:flex;align-items:center;gap:8px;font-size:13px}
+.tipos svg{flex:none;overflow:visible}
 
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--vbm-blue-deep);color:#FFFFFF;padding:10px 16px;border-radius:8px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -161,8 +179,8 @@ button{font:inherit;color:inherit}
 <main class="wrap">
   <div class="dash-titulo">
     <div>
-      <h1 data-i18n="titulo">Linhagem dos dados do Salobo Mina</h1>
-      <p data-i18n="sub">De onde vem cada dado de produção e performance até o SQL Server</p>
+      <h1 data-i18n="titulo">Linhagem dos dados de produção e performance</h1>
+      <p data-i18n="sub">De onde vem cada dado das minas até o banco de dados</p>
     </div>
     <div class="acoes">
       <button class="btn" id="png" type="button" data-i18n-aria="pngA" aria-label="Exportar o diagrama em PNG">
@@ -173,20 +191,21 @@ button{font:inherit;color:inherit}
   </div>
 
   <div class="filters">
-    <div><span class="f-label" data-i18n="cenario">Cenário</span><div class="seg" id="f-cenario"></div></div>
+    <div><span class="f-label" data-i18n="mina">Mina</span><div class="seg" id="f-mina"></div></div>
+    <div><span class="f-label" data-i18n="cenario">Cenário</span><div class="seg" id="f-cenario"></div><span class="f-nota" id="nota-cenario"></span></div>
     <div><span class="f-label" data-i18n="conjunto">Conjunto de dados</span><div class="seg" id="f-conjunto"></div></div>
   </div>
 
   <div class="panel">
     <section class="card" id="card-diagrama">
-      <h2 data-i18n="fluxo">Fluxo 1, Salobo Mina</h2>
+      <h2 id="fluxo-t"></h2>
       <p class="resumo" id="resumo" aria-live="polite"></p>
-      <div class="scroll"><svg id="diagram" viewBox="0 0 1080 680" role="img"></svg></div>
+      <div class="scroll"><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg></div>
       <p class="dica" data-i18n="dica">Deslize o diagrama para os lados para ver o caminho inteiro.</p>
     </section>
     <aside class="card det" id="det" aria-live="polite"></aside>
   </div>
-  <p class="atualizado" data-i18n="atual">Last updated: descrição do fluxo de 04/12/2026</p>
+  <p class="atualizado" data-i18n="atual">Last updated: descrição dos fluxos de 04/12/2026</p>
 </main>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -194,111 +213,153 @@ button{font:inherit;color:inherit}
 /* ================= Textos (pt-BR / en) ================= */
 const I18N = {
   pt:{app:'VBM Linhagem de dados',config:'Configurações',tema:'Tema',claro:'Claro',escuro:'Escuro',sistema:'Sistema',idioma:'Idioma',numeros:'Números',
-    titulo:'Linhagem dos dados do Salobo Mina',sub:'De onde vem cada dado de produção e performance até o SQL Server',
+    titulo:'Linhagem dos dados de produção e performance',sub:'De onde vem cada dado das minas até o banco de dados',
     png:'PNG',pngA:'Exportar o diagrama em PNG',cheia:'Tela cheia',cheiaA:'Tela cheia',sair:'Sair da tela cheia',
-    cenario:'Cenário',hoje:'Hoje',futuro:'Com Data Factory',conjunto:'Conjunto de dados',todos:'Todos',
-    fluxo:'Fluxo 1, Salobo Mina',dica:'Deslize o diagrama para os lados para ver o caminho inteiro.',
-    atual:'Last updated: descrição do fluxo de 04/12/2026',
-    resumoHoje:(m,n)=>`Hoje, ${m} dos ${n} conjuntos de dados passam por uma etapa manual antes de chegar ao SQL Server. Só o realizado diário chega por conexão direta do Excel.`,
-    resumoFut:(a,m,n)=>`Com o Data Factory lendo o Cian, ${a} dos ${n} conjuntos chegariam sem planilha no caminho. Só ${m} continuariam com etapa manual: os três planos do time de planejamento.`,
-    comoLer:'Como ler',comoLerT:'Clique em uma etapa, em um trecho ou escolha um conjunto de dados para ver de onde ele vem e para onde vai.',
-    lManual:'Etapa manual: alguém monta, envia ou consolida',lPlan:'Planilha com botão ou conexão',lAuto:'Automático, sem planilha no meio (proposta)',
-    caminho:'Caminho até o banco',recebe:'Recebe de',envia:'Envia para',aberto:'Em aberto',nesteTrecho:'Conjuntos de dados neste trecho',limpar:'Limpar seleção',
-    kManual:'Etapa manual',kPlan:'Planilha com botão ou conexão',kAuto:'Automático (proposta)',para:'para',e:'e',
+    mina:'Mina',cenario:'Cenário',hoje:'Hoje',futuro:'Com Data Factory',conjunto:'Conjunto de dados',todos:'Todos',
+    soSalobo:'A proposta do Data Factory com o Cian é só de Salobo.',
+    dica:'Deslize o diagrama para os lados para ver o caminho inteiro.',
+    atual:'Last updated: descrição dos fluxos de 04/12/2026',
+    laneOrigem:'Origem',lanePreparo:'Preparo',laneArquivo:'Arquivo ou pipeline',laneDestino:'Destino',
+    resumoHoje:(m,n,x)=>`Hoje, ${m} dos ${n} conjuntos de dados passam por uma etapa manual antes de chegar ao banco. ${x}`,
+    resumoFut:(a,m,n)=>`Com o Data Factory lendo o Cian, ${a} dos ${n} conjuntos chegariam sem planilha no caminho. Só ${m} continuariam com etapa manual: os três planos do IBP.`,
+    comoLer:'Como ler',comoLerT:'Passe o mouse ou clique em uma etapa, em um trecho, ou escolha um conjunto de dados para ver de onde ele vem e para onde vai.',
+    lManual:'Etapa manual: alguém monta, envia ou consolida',lPlan:'Excel com ETL VBA ou conexão',lAuto:'Automático, sem planilha no meio',
+    tipos:'Tipos de etapa',tEquipe:'Equipe',tSistema:'Sistema',tExcel:'Excel',tPipeline:'Pipeline',tBanco:'Banco de dados',tNuvem:'Nuvem',
+    caminho:'Caminho até o destino',recebe:'Recebe de',envia:'Envia para',aberto:'Em aberto',nesteTrecho:'Conjuntos de dados neste trecho',limpar:'Limpar seleção',
+    kManual:'Etapa manual',kPlan:'Excel com ETL VBA ou conexão',kAuto:'Automático',para:'para',e:'e',
     pngOk:'PNG exportado',pngErro:'Não foi possível exportar o PNG. Tente pelo Chrome ou Edge.',
-    aria:(n)=>`Diagrama de linhagem: ${n} conjuntos de dados saem do time de planejamento e do sistema de despacho e chegam ao SQL Server.`},
+    aria:(m)=>`Diagrama de linhagem de ${m}: cinco conjuntos de dados saem do IBP, do sistema de despacho e dos sistemas da mina e chegam ao destino.`},
   en:{app:'VBM Data lineage',config:'Settings',tema:'Theme',claro:'Light',escuro:'Dark',sistema:'System',idioma:'Language',numeros:'Numbers',
-    titulo:'Salobo Mine data lineage',sub:'Where each production and performance figure comes from, all the way to SQL Server',
+    titulo:'Production and performance data lineage',sub:'Where each mine figure comes from, all the way to the database',
     png:'PNG',pngA:'Export the diagram as PNG',cheia:'Full screen',cheiaA:'Full screen',sair:'Exit full screen',
-    cenario:'Scenario',hoje:'Today',futuro:'With Data Factory',conjunto:'Dataset',todos:'All',
-    fluxo:'Flow 1, Salobo Mine',dica:'Swipe the diagram sideways to see the whole path.',
-    atual:'Last updated: flow description from 2026-12-04',
-    resumoHoje:(m,n)=>`Today, ${m} of the ${n} datasets go through a manual step before reaching SQL Server. Only daily actuals arrive through a direct Excel connection.`,
-    resumoFut:(a,m,n)=>`With Data Factory reading Cian, ${a} of the ${n} datasets would arrive with no spreadsheet in the way. Only ${m} would keep a manual step: the three plans from the planning team.`,
-    comoLer:'How to read',comoLerT:'Click a step or a link, or pick a dataset, to see where it comes from and where it goes.',
-    lManual:'Manual step: someone builds, sends or consolidates',lPlan:'Spreadsheet with a button or connection',lAuto:'Automatic, no spreadsheet in between (proposal)',
-    caminho:'Path to the database',recebe:'Receives from',envia:'Sends to',aberto:'Open question',nesteTrecho:'Datasets on this link',limpar:'Clear selection',
-    kManual:'Manual step',kPlan:'Spreadsheet with a button or connection',kAuto:'Automatic (proposal)',para:'to',e:'and',
+    mina:'Mine',cenario:'Scenario',hoje:'Today',futuro:'With Data Factory',conjunto:'Dataset',todos:'All',
+    soSalobo:'The Data Factory and Cian proposal applies to Salobo only.',
+    dica:'Swipe the diagram sideways to see the whole path.',
+    atual:'Last updated: flow descriptions from 2026-12-04',
+    laneOrigem:'Source',lanePreparo:'Preparation',laneArquivo:'File or pipeline',laneDestino:'Destination',
+    resumoHoje:(m,n,x)=>`Today, ${m} of the ${n} datasets go through a manual step before reaching the database. ${x}`,
+    resumoFut:(a,m,n)=>`With Data Factory reading Cian, ${a} of the ${n} datasets would arrive with no spreadsheet in the way. Only ${m} would keep a manual step: the three IBP plans.`,
+    comoLer:'How to read',comoLerT:'Hover or click a step or a link, or pick a dataset, to see where it comes from and where it goes.',
+    lManual:'Manual step: someone builds, sends or consolidates',lPlan:'Excel with VBA ETL or a connection',lAuto:'Automatic, no spreadsheet in between',
+    tipos:'Step types',tEquipe:'Team',tSistema:'System',tExcel:'Excel',tPipeline:'Pipeline',tBanco:'Database',tNuvem:'Cloud',
+    caminho:'Path to the destination',recebe:'Receives from',envia:'Sends to',aberto:'Open question',nesteTrecho:'Datasets on this link',limpar:'Clear selection',
+    kManual:'Manual step',kPlan:'Excel with VBA ETL or a connection',kAuto:'Automatic',para:'to',e:'and',
     pngOk:'PNG exported',pngErro:'The PNG could not be exported. Try Chrome or Edge.',
-    aria:(n)=>`Lineage diagram: ${n} datasets leave the planning team and the dispatch system and reach SQL Server.`}
+    aria:(m)=>`${m} lineage diagram: five datasets leave IBP, the dispatch system and the mine systems and reach their destination.`}
 };
 
 const DATASETS = [
-  {id:'anual', pt:{name:'Plano anual',freq:'1 vez ao ano'}, en:{name:'Annual plan',freq:'once a year'}},
-  {id:'sr',    pt:{name:'Supply Review',freq:'1 vez ao mês, antes do fechamento'}, en:{name:'Supply Review',freq:'once a month, before close'}},
-  {id:'d30',   pt:{name:'D+30',freq:'frequência a confirmar'}, en:{name:'D+30',freq:'frequency to be confirmed'}},
-  {id:'mensal',pt:{name:'Realizado mensal',freq:'1 vez ao mês'}, en:{name:'Monthly actuals',freq:'once a month'}},
-  {id:'diario',pt:{name:'Realizado diário',freq:'todo dia'}, en:{name:'Daily actuals',freq:'every day'}}
+  {id:'anual', pt:{name:'Budget (Produção e Performance)',short:'Budget',freq:'1 vez ao ano'}, en:{name:'Budget (Production and Performance)',short:'Budget',freq:'once a year'}},
+  {id:'sr',    pt:{name:'Supply Review',short:'Supply Review',freq:'1 vez ao mês, antes do fechamento'}, en:{name:'Supply Review',short:'Supply Review',freq:'once a month, before close'}},
+  {id:'d30',   pt:{name:'D+30',short:'D+30',freq:'frequência a confirmar'}, en:{name:'D+30',short:'D+30',freq:'frequency to be confirmed'}},
+  {id:'mensal',pt:{name:'Realizado mensal',short:'Realizado mensal',freq:'1 vez ao mês'}, en:{name:'Monthly actuals',short:'Monthly actuals',freq:'once a month'}},
+  {id:'diario',pt:{name:'Realizado diário',short:'Realizado diário',freq:'todo dia'}, en:{name:'Daily actuals',short:'Daily actuals',freq:'every day'}}
 ];
 
 /* ================= Grafo ================= */
-const H = 68, OY = 60;
-const W = {team:170, system:170, sheet:190};
-const SQL = {x:880, y:24, w:200, h:632};
+const H = 72, OY = 80;
+const W = {team:180, system:180, sheet:210, pipe:210, cloud:200};
+const COL = [0, 280, 550, 880];
+const SQLX = 880, SQLW = 200, SQLY = 50;
+const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArquivo'},{x:980,k:'laneDestino'}];
+const SEP = [230, 505, 820];
 
-const BASE = {
-  plan:{type:'team',x:0,y:200,
-    pt:{cap:'Equipe',title:['Time de','planejamento'],desc:'Disponibiliza o plano anual, o Supply Review (planejamento mensal do ano corrente) e o D+30 (planejamento diário). São dados de produção e indicadores de performance.'},
-    en:{cap:'Team',title:['Planning','team'],desc:'Provides the annual plan, the Supply Review (monthly plan for the current year) and D+30 (daily plan). These are production data and performance indicators.'}},
-  desp:{type:'system',x:0,y:475,
-    pt:{cap:'Sistema',title:['Sistema de','despacho'],desc:'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, mensais e diários.'},
-    en:{cap:'System',title:['Dispatch','system'],desc:'Records mine operations. It is the source of actual production and performance data, both monthly and daily.'}},
-  xAnual:{type:'sheet',x:540,y:90,
-    pt:{cap:'Planilha Excel',title:['Plano anual'],desc:'Chega uma vez ao ano. O time do PCI clica no botão da planilha e os dados sobem para o SQL Server.'},
-    en:{cap:'Excel spreadsheet',title:['Annual plan'],desc:'Arrives once a year. The PCI team clicks the spreadsheet button and the data is loaded into SQL Server.'}},
-  xSR:{type:'sheet',x:540,y:200,
-    pt:{cap:'Planilha Excel',title:['Supply Review'],desc:'Chega uma vez ao mês, antes do fechamento. O time do PCI usa a planilha, clica no botão e sobe os dados para o SQL Server.'},
-    en:{cap:'Excel spreadsheet',title:['Supply Review'],desc:'Arrives once a month, before month close. The PCI team uses the spreadsheet, clicks the button and loads the data into SQL Server.'}},
-  xD30:{type:'sheet',x:540,y:310,
-    pt:{cap:'Planilha Excel',title:['D+30'],desc:'Segue o mesmo fluxo do Supply Review: planilha, botão e SQL Server.',open:'A frequência de envio do D+30 não foi informada. Confirmar com o time de planejamento.'},
-    en:{cap:'Excel spreadsheet',title:['D+30'],desc:'Follows the same flow as the Supply Review: spreadsheet, button, SQL Server.',open:'How often D+30 is sent was not stated. Confirm with the planning team.'}},
-  sql:{type:'bank',
-    pt:{cap:'Banco de dados',title:['SQL Server'],desc:'Destino final dos cinco conjuntos de dados de produção e performance da mina.'},
-    en:{cap:'Database',title:['SQL Server'],desc:'Final destination of the five production and performance datasets.'}}
+const nPlan = {type:'team',x:COL[0],y:200,
+  pt:{cap:'Planejamento',title:['IBP Sossego'],desc:'Disponibiliza o Budget, o Supply Review (planejamento mensal do ano corrente) e o D+30 (planejamento diário). São dados de produção e indicadores de performance.'},
+  en:{cap:'Planning',title:['IBP Sossego'],desc:'Provides the Budget, the Supply Review (monthly plan for the current year) and D+30 (daily plan). These are production data and performance indicators.'}};
+const sheets = {
+  xAnual:{type:'sheet',x:COL[2],y:90,tag:{pt:'1x ao ano',en:'yearly'},
+    pt:{cap:'Excel',title:['Budget'],sub:'(Produção e Performance)',desc:'Chega uma vez ao ano. O time do PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},
+    en:{cap:'Excel',title:['Budget'],sub:'(Production and Performance)',desc:'Arrives once a year. The PCI team runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}},
+  xSR:{type:'sheet',x:COL[2],y:200,tag:{pt:'mensal',en:'monthly'},
+    pt:{cap:'Excel',title:['Supply Review'],desc:'Chega uma vez ao mês, antes do fechamento. O time do PCI roda o ETL em VBA e sobe os dados para o SQL Server.'},
+    en:{cap:'Excel',title:['Supply Review'],desc:'Arrives once a month, before month close. The PCI team runs the VBA ETL and loads the data into SQL Server.'}},
+  xD30:{type:'sheet',x:COL[2],y:310,tag:{pt:'a confirmar',en:'to confirm'},
+    pt:{cap:'Excel',title:['D+30'],desc:'Segue o mesmo fluxo do Supply Review: Excel, ETL VBA e SQL Server.',open:'A frequência de envio do D+30 não foi informada. Confirmar com o IBP.'},
+    en:{cap:'Excel',title:['D+30'],desc:'Follows the same flow as the Supply Review: Excel, VBA ETL, SQL Server.',open:'How often D+30 is sent was not stated. Confirm with IBP.'}},
+  xMensal:{type:'sheet',x:COL[2],y:420,tag:{pt:'mensal',en:'monthly'},
+    pt:{cap:'Excel',title:['Realizado mensal'],desc:'Recebida por e-mail. O PCI consolida a informação e roda o ETL em VBA para subir ao SQL Server.'},
+    en:{cap:'Excel',title:['Monthly actuals'],desc:'Received by email. PCI consolidates the information and runs the VBA ETL to load it into SQL Server.'}}
 };
+const nMina = y => ({type:'team',x:COL[1],y,
+  pt:{cap:'Equipe',title:['Time de mina'],desc:'Extrai os dados do sistema de despacho, coloca em uma planilha e envia ao time do PCI uma vez ao mês.'},
+  en:{cap:'Team',title:['Mine team'],desc:'Extracts data from the dispatch system, puts it in a spreadsheet and sends it to the PCI team once a month.'}});
+const nDesp = (y,pt,en) => ({type:'system',x:COL[0],y,
+  pt:{cap:'Sistema',title:['Sistema de','despacho'],desc:pt},
+  en:{cap:'System',title:['Dispatch','system'],desc:en}});
+const nSql = pt => ({type:'bank',pt:{cap:'Banco de dados',title:['SQL Server'],desc:pt.pt},en:{cap:'Database',title:['SQL Server'],desc:pt.en}});
+
 const E_PLAN = [
-  {id:'e1',from:'plan',to:'xAnual',ds:['anual'],kind:'manual',pt:{l:'planilha, 1x ao ano',t:'O time de planejamento disponibiliza o plano anual em planilha Excel, uma vez ao ano.'},en:{l:'spreadsheet, yearly',t:'The planning team provides the annual plan in an Excel spreadsheet, once a year.'}},
-  {id:'e4',from:'xAnual',to:'sql',ds:['anual'],kind:'planilha',pt:{l:'botão',t:'O PCI clica no botão da planilha e os dados sobem para o SQL Server.'},en:{l:'button',t:'PCI clicks the spreadsheet button and the data is loaded into SQL Server.'}},
-  {id:'e2',from:'plan',to:'xSR',ds:['sr'],kind:'manual',pt:{l:'planilha, 1x ao mês',t:'O time de planejamento envia o Supply Review uma vez ao mês, antes do fechamento.'},en:{l:'spreadsheet, monthly',t:'The planning team sends the Supply Review once a month, before close.'}},
-  {id:'e5',from:'xSR',to:'sql',ds:['sr'],kind:'planilha',pt:{l:'botão',t:'O PCI clica no botão da planilha e os dados sobem para o SQL Server.'},en:{l:'button',t:'PCI clicks the spreadsheet button and the data is loaded into SQL Server.'}},
-  {id:'e3',from:'plan',to:'xD30',ds:['d30'],kind:'manual',pt:{l:'planilha',t:'O time de planejamento envia o D+30, o planejamento diário, no mesmo fluxo do Supply Review.'},en:{l:'spreadsheet',t:'The planning team sends D+30, the daily plan, through the same flow as the Supply Review.'}},
-  {id:'e6',from:'xD30',to:'sql',ds:['d30'],kind:'planilha',pt:{l:'botão',t:'O PCI clica no botão da planilha e os dados sobem para o SQL Server.'},en:{l:'button',t:'PCI clicks the spreadsheet button and the data is loaded into SQL Server.'}}
+  {id:'e1',from:'plan',to:'xAnual',ds:['anual'],kind:'manual',pt:{l:'1x ao ano',t:'O IBP disponibiliza o Budget de produção e performance em Excel, uma vez ao ano.'},en:{l:'yearly',t:'IBP provides the production and performance Budget in Excel, once a year.'}},
+  {id:'e4',from:'xAnual',to:'sql',ds:['anual'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}},
+  {id:'e2',from:'plan',to:'xSR',ds:['sr'],kind:'manual',pt:{l:'1x ao mês',t:'O IBP envia o Supply Review uma vez ao mês, antes do fechamento.'},en:{l:'monthly',t:'IBP sends the Supply Review once a month, before close.'}},
+  {id:'e5',from:'xSR',to:'sql',ds:['sr'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}},
+  {id:'e3',from:'plan',to:'xD30',ds:['d30'],kind:'manual',pt:{l:'Excel',t:'O IBP envia o D+30, o planejamento diário, no mesmo fluxo do Supply Review.'},en:{l:'Excel',t:'IBP sends D+30, the daily plan, through the same flow as the Supply Review.'}},
+  {id:'e6',from:'xD30',to:'sql',ds:['d30'],kind:'planilha',pt:{l:'ETL VBA',t:'O PCI roda o ETL em VBA da planilha e os dados sobem para o SQL Server.'},en:{l:'VBA ETL',t:'PCI runs the spreadsheet\'s VBA ETL and the data is loaded into SQL Server.'}}
 ];
-const CENARIOS = {
-  hoje:{
-    nodes:{...BASE,
-      mina:{type:'team',x:270,y:420,
-        pt:{cap:'Equipe',title:['Time de mina'],desc:'Extrai os dados do sistema de despacho, coloca em uma planilha e envia ao time do PCI uma vez ao mês.'},
-        en:{cap:'Team',title:['Mine team'],desc:'Extracts data from the dispatch system, puts it in a spreadsheet and sends it to the PCI team once a month.'}},
-      xMensal:{type:'sheet',x:540,y:420,
-        pt:{cap:'Planilha Excel',title:['Realizado mensal'],desc:'Recebida por e-mail. O PCI consolida a informação e sobe para o SQL Server.'},
-        en:{cap:'Excel spreadsheet',title:['Monthly actuals'],desc:'Received by email. PCI consolidates the information and loads it into SQL Server.'}},
-      xDiario:{type:'sheet',x:540,y:530,
-        pt:{cap:'Planilha Excel',title:['Realizado diário'],desc:'Planilha Excel com conexão direta ao despacho. Ela lê os dados do dia e sobe para o SQL Server.'},
-        en:{cap:'Excel spreadsheet',title:['Daily actuals'],desc:'Excel spreadsheet with a direct connection to dispatch. It reads the day\'s data and loads it into SQL Server.'}}
-    },
-    edges:[...E_PLAN,
-      {id:'e7',from:'desp',to:'mina',ds:['mensal'],kind:'manual',pt:{l:'extração',t:'O time de mina extrai os dados realizados do sistema de despacho.'},en:{l:'extract',t:'The mine team extracts actual data from the dispatch system.'}},
-      {id:'e8',from:'mina',to:'xMensal',ds:['mensal'],kind:'manual',pt:{l:'e-mail',t:'O time de mina coloca os dados em uma planilha e envia por e-mail ao PCI, uma vez ao mês.'},en:{l:'email',t:'The mine team puts the data in a spreadsheet and emails it to PCI, once a month.'}},
-      {id:'e9',from:'xMensal',to:'sql',ds:['mensal'],kind:'manual',pt:{l:'consolida e sobe',t:'O PCI consolida a informação e sobe os dados para o SQL Server.'},en:{l:'consolidate, load',t:'PCI consolidates the information and loads it into SQL Server.'}},
-      {id:'e10',from:'desp',to:'xDiario',ds:['diario'],kind:'planilha',pt:{l:'conexão do Excel',t:'Uma planilha Excel se conecta ao despacho e lê os dados do dia.'},en:{l:'Excel connection',t:'An Excel spreadsheet connects to dispatch and reads the day\'s data.'}},
-      {id:'e11',from:'xDiario',to:'sql',ds:['diario'],kind:'planilha',pt:{l:'sobe todo dia',t:'A mesma planilha sobe os dados para o SQL Server.'},en:{l:'daily load',t:'The same spreadsheet loads the data into SQL Server.'}}
-    ]
+const E_MENSAL = [
+  {id:'e7',from:'desp',to:'mina',ds:['mensal'],kind:'manual',pt:{l:'extração',t:'O time de mina extrai os dados realizados do sistema de despacho.'},en:{l:'extract',t:'The mine team extracts actual data from the dispatch system.'}},
+  {id:'e8',from:'mina',to:'xMensal',ds:['mensal'],kind:'manual',pt:{l:'e-mail',t:'O time de mina coloca os dados em uma planilha e envia por e-mail ao PCI, uma vez ao mês.'},en:{l:'email',t:'The mine team puts the data in a spreadsheet and emails it to PCI, once a month.'}},
+  {id:'e9',from:'xMensal',to:'sql',ds:['mensal'],kind:'manual',pt:{l:'ETL VBA',t:'O PCI consolida a informação e roda o ETL em VBA para subir os dados ao SQL Server.'},en:{l:'VBA ETL',t:'PCI consolidates the information and runs the VBA ETL to load it into SQL Server.'}}
+];
+
+const MINAS = {
+  salobo:{
+    pt:{nome:'Salobo',fluxo:'Fluxo 1, Salobo Mina',extra:'Só o realizado diário chega por conexão direta do Excel.'},
+    en:{nome:'Salobo',fluxo:'Flow 1, Salobo Mine',extra:'Only daily actuals arrive through a direct Excel connection.'},
+    cenarios:{
+      hoje:{slabH:640,
+        nodes:{plan:nPlan,...sheets,
+          desp:nDesp(475,'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, mensais e diários.','Records mine operations. It is the source of actual production and performance data, both monthly and daily.'),
+          mina:nMina(420),
+          xDiario:{type:'sheet',x:COL[2],y:530,tag:{pt:'diário',en:'daily'},
+            pt:{cap:'Excel',title:['Realizado diário'],desc:'Excel com conexão direta ao despacho. Lê os dados do dia e sobe para o SQL Server.'},
+            en:{cap:'Excel',title:['Daily actuals'],desc:'Excel with a direct connection to dispatch. It reads the day\'s data and loads it into SQL Server.'}},
+          sql:nSql({pt:'Destino final dos cinco conjuntos de dados de produção e performance de Salobo.',en:'Final destination of Salobo\'s five production and performance datasets.'})},
+        edges:[...E_PLAN,...E_MENSAL,
+          {id:'e10',from:'desp',to:'xDiario',ds:['diario'],kind:'planilha',pt:{l:'conexão do Excel',t:'Um Excel se conecta ao despacho e lê os dados do dia.'},en:{l:'Excel connection',t:'An Excel workbook connects to dispatch and reads the day\'s data.'}},
+          {id:'e11',from:'xDiario',to:'sql',ds:['diario'],kind:'planilha',pt:{l:'sobe todo dia',t:'O mesmo Excel sobe os dados para o SQL Server.'},en:{l:'daily load',t:'The same workbook loads the data into SQL Server.'}}]
+      },
+      futuro:{slabH:640,
+        nodes:{plan:nPlan,xAnual:sheets.xAnual,xSR:sheets.xSR,xD30:sheets.xD30,
+          desp:nDesp(475,'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, mensais e diários.','Records mine operations. It is the source of actual production and performance data, both monthly and daily.'),
+          cian:{type:'system',x:COL[1],y:475,future:true,
+            pt:{cap:'Projeto parado',title:['Cian'],desc:'Ferramenta que lê o sistema de despacho. O projeto de leitura direta está parado hoje.',open:'Retomar o projeto é o que libera a coleta automática.'},
+            en:{cap:'Project on hold',title:['Cian'],desc:'Tool that reads the dispatch system. The direct-read project is currently on hold.',open:'Resuming the project is what unlocks automatic collection.'}},
+          adf:{type:'pipe',x:COL[2],y:475,future:true,
+            pt:{cap:'Proposta',title:['Data Factory'],desc:'Iria ao Cian todo dia, coletaria os dados de produção e performance da mina e os levaria ao SQL Server. O mesmo valeria para o fechamento mensal.',open:'Presumimos que o Data Factory grava direto no SQL Server. Confirmar com o time técnico.'},
+            en:{cap:'Proposal',title:['Data Factory'],desc:'Would go to Cian every day, collect the mine\'s production and performance data and take it to SQL Server. The same would apply to month close.',open:'We assume Data Factory writes straight to SQL Server. Confirm with the technical team.'}},
+          sql:nSql({pt:'Destino final dos cinco conjuntos de dados de produção e performance de Salobo.',en:'Final destination of Salobo\'s five production and performance datasets.'})},
+        edges:[...E_PLAN,
+          {id:'f1',from:'desp',to:'cian',ds:['mensal','diario'],kind:'auto',pt:{l:'leitura',t:'O Cian lê o sistema de despacho.'},en:{l:'reads',t:'Cian reads the dispatch system.'}},
+          {id:'f2',from:'cian',to:'adf',ds:['mensal','diario'],kind:'auto',pt:{l:'coleta',t:'O Data Factory vai ao Cian todo dia e coleta os dados de produção e performance. O mesmo pode valer para o fechamento mensal.'},en:{l:'collects',t:'Data Factory goes to Cian every day and collects production and performance data. The same can apply to month close.'}},
+          {id:'f3',from:'adf',to:'sql',ds:['mensal','diario'],kind:'auto',pt:{l:'carga',t:'Os dados chegam ao SQL Server sem planilha no caminho.'},en:{l:'load',t:'Data reaches SQL Server with no spreadsheet in the way.'}}]
+      }
+    }
   },
-  futuro:{
-    nodes:{...BASE,
-      cian:{type:'system',x:270,y:475,future:true,
-        pt:{cap:'Projeto parado',title:['Cian'],desc:'Ferramenta que lê o sistema de despacho. O projeto de leitura direta está parado hoje.',open:'Retomar o projeto é o que libera a coleta automática.'},
-        en:{cap:'Project on hold',title:['Cian'],desc:'Tool that reads the dispatch system. The direct-read project is currently on hold.',open:'Resuming the project is what unlocks automatic collection.'}},
-      adf:{type:'system',x:540,y:475,future:true,
-        pt:{cap:'Proposta',title:['Data Factory'],desc:'Iria ao Cian todo dia, coletaria os dados de produção e performance da mina e os levaria ao SQL Server. O mesmo valeria para o fechamento mensal.',open:'Presumimos que o Data Factory grava direto no SQL Server. Confirmar com o time técnico.'},
-        en:{cap:'Proposal',title:['Data Factory'],desc:'Would go to Cian every day, collect the mine\'s production and performance data and take it to SQL Server. The same would apply to month close.',open:'We assume Data Factory writes straight to SQL Server. Confirm with the technical team.'}}
-    },
-    edges:[...E_PLAN,
-      {id:'f1',from:'desp',to:'cian',ds:['mensal','diario'],kind:'auto',pt:{l:'leitura',t:'O Cian lê o sistema de despacho.'},en:{l:'reads',t:'Cian reads the dispatch system.'}},
-      {id:'f2',from:'cian',to:'adf',ds:['mensal','diario'],kind:'auto',pt:{l:'coleta',t:'O Data Factory vai ao Cian todo dia e coleta os dados de produção e performance. O mesmo pode valer para o fechamento mensal.'},en:{l:'collects',t:'Data Factory goes to Cian every day and collects production and performance data. The same can apply to month close.'}},
-      {id:'f3',from:'adf',to:'sql',ds:['mensal','diario'],kind:'auto',pt:{l:'carga automática',t:'Os dados chegam ao SQL Server sem planilha no caminho.'},en:{l:'automatic load',t:'Data reaches SQL Server with no spreadsheet in the way.'}}
-    ]
+  sossego:{
+    pt:{nome:'Sossego',fluxo:'Fluxo 2, Sossego Mina',extra:'O realizado diário já chega sozinho: o Data Factory lê o SIAM, transforma os dados e grava no Microsoft Azure.'},
+    en:{nome:'Sossego',fluxo:'Flow 2, Sossego Mine',extra:'Daily actuals already arrive on their own: Data Factory reads SIAM, transforms the data and saves it to Microsoft Azure.'},
+    cenarios:{
+      hoje:{slabH:500,
+        nodes:{plan:nPlan,...sheets,
+          desp:nDesp(420,'Registra a operação da mina. É a fonte do realizado mensal de produção e performance.','Records mine operations. It is the source of monthly actual production and performance data.'),
+          mina:nMina(420),
+          siam:{type:'system',x:COL[0],y:530,
+            pt:{cap:'Sistema',title:['SIAM'],desc:'Sistema de onde o realizado diário de Sossego é extraído automaticamente, por conexão direta.'},
+            en:{cap:'System',title:['SIAM'],desc:'System from which Sossego\'s daily actuals are extracted automatically, through a direct connection.'}},
+          adfS:{type:'pipe',x:COL[2],y:530,tag:{pt:'diário',en:'daily'},
+            pt:{cap:'Pipeline em operação',title:['Data Factory'],desc:'Extrai os dados do SIAM, transforma e salva no Microsoft Azure, todo dia.'},
+            en:{cap:'Pipeline in production',title:['Data Factory'],desc:'Extracts data from SIAM, transforms it and saves it to Microsoft Azure, every day.'}},
+          azure:{type:'cloud',x:COL[3],y:530,
+            pt:{cap:'Nuvem',title:['Microsoft Azure'],desc:'Recebe o realizado diário de Sossego gravado pelo Data Factory.',open:'Confirmar se é o mesmo banco do SQL Server (Azure SQL) ou outro armazenamento no Azure.'},
+            en:{cap:'Cloud',title:['Microsoft Azure'],desc:'Receives Sossego\'s daily actuals saved by Data Factory.',open:'Confirm whether this is the same database as SQL Server (Azure SQL) or other Azure storage.'}},
+          sql:nSql({pt:'Destino do Budget, Supply Review, D+30 e realizado mensal de Sossego.',en:'Destination of Sossego\'s Budget, Supply Review, D+30 and monthly actuals.'})},
+        edges:[...E_PLAN,...E_MENSAL,
+          {id:'s1',from:'siam',to:'adfS',ds:['diario'],kind:'auto',pt:{l:'conexão direta',t:'O Data Factory se conecta direto ao SIAM e extrai os dados do dia.'},en:{l:'direct connection',t:'Data Factory connects directly to SIAM and extracts the day\'s data.'}},
+          {id:'s2',from:'adfS',to:'azure',ds:['diario'],kind:'auto',pt:{l:'salva',t:'O Data Factory transforma os dados e salva no Microsoft Azure.'},en:{l:'saves',t:'Data Factory transforms the data and saves it to Microsoft Azure.'}}]
+      }
+    }
   }
 };
 
@@ -339,13 +400,16 @@ document.addEventListener('click',e=>{ if(!setupBox.contains(e.target)&&!gear.co
 /* ================= Estado (na URL) ================= */
 const q = new URLSearchParams(location.search);
 const state = {
+  mina: MINAS[q.get('mina')] ? q.get('mina') : 'salobo',
   cen: q.get('cenario')==='futuro'?'futuro':'hoje',
   ds: DATASETS.some(d=>d.id===q.get('conjunto')) ? q.get('conjunto') : null,
-  node:null, edge:null
+  node:null, edge:null, hover:null
 };
-const cur = () => CENARIOS[state.cen];
+if(!MINAS[state.mina].cenarios[state.cen]) state.cen='hoje';
+const cur = () => MINAS[state.mina].cenarios[state.cen];
 function syncURL(){
   const p = new URLSearchParams();
+  if(state.mina!=='salobo') p.set('mina',state.mina);
   if(state.cen!=='hoje') p.set('cenario',state.cen);
   if(state.ds) p.set('conjunto',state.ds);
   const s = p.toString();
@@ -378,6 +442,7 @@ function rrectPts(x,y,w,h,rad){
   line(x,y+h-rad,x,y+rad); arc(x+rad,y+rad,Math.PI);
   return pts;
 }
+function ellPts(cx,cy,rx,ry,a0=0,a1=Math.PI*2,n=14){const o=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;o.push([cx+rx*Math.cos(a),cy+ry*Math.sin(a)]);}return o;}
 /* dois traços sobrepostos; o segundo passa um pouco do ponto inicial, como no Excalidraw */
 function roughClosed(pts,seed,amp=1.6){
   const r=rng(seed);
@@ -392,13 +457,13 @@ function bezierPts(a,b,n=22){
 }
 function roughOpen(pts,seed,amp=1.4,passes=2){
   const r=rng(seed); let d='';
-  const n=pts.length-1;
+  const n=Math.max(1,pts.length-1);
   for(let k=0;k<passes;k++){
     const ph=r()*6.28, fr=1+r()*1.5;
     const q=pts.map(([x,y],i)=>{
       const a=pts[Math.max(0,i-1)], b=pts[Math.min(n,i+1)];
       let nx=-(b[1]-a[1]), ny=b[0]-a[0]; const len=Math.hypot(nx,ny)||1; nx/=len; ny/=len;
-      const edge = Math.sin(Math.PI*i/n); // menos tremor nas pontas
+      const edge = Math.sin(Math.PI*i/n);
       const off = (Math.sin(i/n*Math.PI*fr+ph)*amp + (r()-.5)*amp*.6)*(.35+.65*edge);
       return [x+nx*off, y+ny*off];
     });
@@ -406,9 +471,9 @@ function roughOpen(pts,seed,amp=1.4,passes=2){
   }
   return d;
 }
-function arrowHead(tip,prev,seed){
-  const a=Math.atan2(tip[1]-prev[1],tip[0]-prev[0]), len=13, r=rng(seed); let d='';
-  [-0.48,0.48].forEach(s=>{
+function arrowHead(tip,prev,seed,len=14){
+  const a=Math.atan2(tip[1]-prev[1],tip[0]-prev[0]), r=rng(seed); let d='';
+  [-0.46,0.46].forEach(s=>{
     const p=[tip[0]-len*Math.cos(a+s),tip[1]-len*Math.sin(a+s)];
     d+=roughOpen([p,[(p[0]+tip[0])/2,(p[1]+tip[1])/2],tip],seed+Math.floor(r()*999),.7,2);
   });
@@ -422,17 +487,31 @@ function hachure(x,y,w,h,seed,gap=11){
   }
   return d;
 }
+/* ícones desenhados à mão */
+function icon(kind,cx,cy,seed){
+  const C=(p)=>roughClosed(p,seed++,.45), O=(p)=>roughOpen(p,seed++,.45,2);
+  switch(kind){
+    case 'team': return C(ellPts(cx-3,cy-6,4.5,4.5)) + O(ellPts(cx-3,cy+10,8.5,8.5,Math.PI,Math.PI*2,8)) + O(ellPts(cx+7,cy-8,3.6,3.6,-2.4,2.6,8)) + O(ellPts(cx+8,cy+6,6.5,6.5,Math.PI*1.35,Math.PI*2,6));
+    case 'system': return C(rrectPts(cx-11,cy-10,22,15,2)) + O([[cx,cy+5],[cx,cy+10]]) + O([[cx-7,cy+11],[cx+7,cy+11]]);
+    case 'sheet': return C(rrectPts(cx-9,cy-11,18,22,2)) + O([[cx-9,cy-4],[cx+9,cy-4]]) + O([[cx-9,cy+3],[cx+9,cy+3]]) + O([[cx-2,cy-11],[cx-2,cy+11]]);
+    case 'pipe': return O([[cx-12,cy+10],[cx-12,cy-1],[cx-6,cy-6],[cx-6,cy-1],[cx,cy-6],[cx,cy-1],[cx+6,cy-6],[cx+6,cy-13],[cx+11,cy-13],[cx+11,cy+10],[cx-12,cy+10]]);
+    case 'bank': return C(ellPts(cx,cy-9,10,3.5)) + O([[cx-10,cy-9],[cx-10,cy+9]]) + O([[cx+10,cy-9],[cx+10,cy+9]]) + O(ellPts(cx,cy+9,10,3.5,0,Math.PI,8)) + O(ellPts(cx,cy,10,3.5,0,Math.PI,8));
+    case 'cloud': return C(ellPts(cx-6,cy+2,6,5.5,Math.PI*.5,Math.PI*1.6,6).concat(ellPts(cx+1,cy-3,7,7,Math.PI*1.1,Math.PI*1.95,6),ellPts(cx+8,cy+2,5.5,5.5,Math.PI*1.5,Math.PI*2.5,6)));
+  }
+  return '';
+}
 
 /* ================= Desenho ================= */
 const NS='http://www.w3.org/2000/svg';
 const svg=document.getElementById('diagram');
 const el=(tag,attrs={},parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;};
-const nW = n => n.type==='bank'?SQL.w:W[n.type];
+const nW = n => n.type==='bank'?SQLW:W[n.type];
 const cy = n => n.y+OY;
+const FILL = {team:'f-equipe',system:'f-sistema',sheet:'f-excel',pipe:'f-pipeline',cloud:'f-destino'};
 function ends(e){
   const N=cur().nodes, a=N[e.from], b=N[e.to];
   const p1=[a.x+nW(a), cy(a)];
-  const p2= e.to==='sql' ? [SQL.x, p1[1]] : [b.x, cy(b)];
+  const p2= e.to==='sql' ? [SQLX, p1[1]] : [b.x, cy(b)];
   return [p1,p2];
 }
 let raf=0;
@@ -440,46 +519,66 @@ let raf=0;
 function draw(){
   cancelAnimationFrame(raf);
   svg.innerHTML='';
-  const {nodes,edges}=cur();
-  svg.setAttribute('aria-label',T('aria')(DATASETS.length));
+  const sc=cur(), {nodes,edges}=sc, slabH=sc.slabH;
+  svg.setAttribute('aria-label',T('aria')(L(MINAS[state.mina]).nome));
   const defs=el('defs',{},svg);
-  const clip=el('clipPath',{id:'slab'},defs); el('rect',{x:SQL.x,y:SQL.y,width:SQL.w,height:SQL.h,rx:14},clip);
+  const clip=el('clipPath',{id:'slab'},defs); el('rect',{x:SQLX,y:SQLY,width:SQLW,height:slabH,rx:14},clip);
+
+  /* colunas */
+  SEP.forEach((x,i)=>el('path',{d:roughOpen([[x,16],[x,360],[x,712]],hash('lane'+i),1.2,1),class:'lane'},svg));
+  LANES.forEach(l=>{ el('text',{x:l.x,y:24,class:'lane-t'},svg).textContent=T(l.k); });
 
   /* SQL Server: laje com hachura */
   const bank=el('g',{class:'node bank','data-id':'sql',tabindex:0,role:'button'},svg);
-  const sp=rrectPts(SQL.x,SQL.y,SQL.w,SQL.h,14);
-  el('path',{d:smooth(sp,true),class:'fill'},bank);
-  el('path',{d:hachure(SQL.x,SQL.y,SQL.w,SQL.h,hash('hach')),class:'hach','clip-path':'url(#slab)'},bank);
-  el('path',{d:roughClosed(sp,hash('sql')),class:'ink'},bank);
-  el('rect',{x:SQL.x-6,y:SQL.y-6,width:SQL.w+12,height:SQL.h+12,rx:18,class:'ring'},bank);
+  const sp=rrectPts(SQLX,SQLY,SQLW,slabH,14);
+  el('path',{d:smooth(wobble(sp,rng(9),2),true),class:'f-destino'},bank);
+  el('path',{d:hachure(SQLX,SQLY,SQLW,slabH,hash('hach')),class:'hach','clip-path':'url(#slab)'},bank);
+  el('path',{d:roughClosed(sp,hash('sql')),class:'ink shape'},bank);
+  el('rect',{x:SQLX-6,y:SQLY-6,width:SQLW+12,height:slabH+12,rx:18,class:'ring'},bank);
   const bt=L(nodes.sql);
-  el('text',{x:SQL.x+20,y:SQL.y+38,class:'bank-cap'},bank).textContent=bt.cap;
-  el('text',{x:SQL.x+20,y:SQL.y+66,class:'bank-ttl'},bank).textContent=bt.title[0];
+  el('path',{d:smooth(rrectPts(SQLX+12,SQLY+14,SQLW-24,62,10),true),class:'f-destino'},bank);
+  el('path',{d:icon('bank',SQLX+34,SQLY+45,hash('ib')),class:'ink icon'},bank);
+  el('text',{x:SQLX+56,y:SQLY+36,class:'bank-cap'},bank).textContent=bt.cap;
+  el('text',{x:SQLX+56,y:SQLY+60,class:'bank-ttl'},bank).textContent=bt.title[0];
   bank.setAttribute('aria-label',`${bt.title[0]}. ${bt.desc}`);
   const entries={};
   edges.filter(e=>e.to==='sql').forEach(e=>{
     const y=ends(e)[0][1]; (entries[y] ||= {y,ids:[],names:[]}).ids.push(e.id);
-    e.ds.forEach(d=>{const nm=L(DATASETS.find(x=>x.id===d)).name; if(!entries[y].names.includes(nm)) entries[y].names.push(nm);});
+    e.ds.forEach(d=>{const nm=L(DATASETS.find(x=>x.id===d)).short; if(!entries[y].names.includes(nm)) entries[y].names.push(nm);});
   });
   Object.values(entries).forEach(en=>{
     const g=el('g',{class:'slotg','data-edges':en.ids.join(',')},bank);
+    el('circle',{cx:SQLX,cy:en.y,r:4.5,class:'port'},g);
     const lines = en.names.length>1 ? [en.names[0]+' '+T('e'), en.names[1]] : en.names;
-    lines.forEach((t,i)=>{ el('text',{x:SQL.x+22,y:en.y+5+(i-(lines.length-1)/2)*17,class:'slot'},g).textContent=t; });
+    lines.forEach((t,i)=>{ el('text',{x:SQLX+18,y:en.y+5+(i-(lines.length-1)/2)*17,class:'slot'},g).textContent=t; });
   });
 
   /* trechos */
+  const labelLayer=[];
   edges.forEach(e=>{
-    const [a,b]=ends(e), pts=bezierPts(a,[b[0]-2,b[1]]);
+    const [a,b]=ends(e), pts=bezierPts(a,[b[0]-3,b[1]]);
     const g=el('g',{class:`edge e-${e.kind}`,'data-id':e.id,tabindex:0,role:'button'},svg);
     const clean=el('path',{d:smooth(bezierPts(a,b,40),false),class:'hit'},g);
-    el('path',{d:roughOpen(pts,hash(e.id),1.5,e.kind==='manual'?2:1),class:'ink'},g);
+    el('path',{d:roughOpen(pts,hash(e.id),1.6,e.kind==='manual'?2:1),class:'ink'},g);
     el('path',{d:arrowHead(pts[pts.length-1],pts[pts.length-4],hash(e.id+'h')),class:'ink head'},g);
     const txt=L(e);
-    const mid=clean.getPointAtLength(clean.getTotalLength()/2);
-    const t=el('text',{x:mid.x,y:mid.y+4,'text-anchor':'middle',class:'lbl'},g); t.textContent=txt.l;
-    el('rect',{x:mid.x-48,y:mid.y-13,width:96,height:26,rx:8,class:'ring'},g);
     g.setAttribute('aria-label',`${txt.l}: ${txt.t}`);
     e._clean=clean; e._g=g;
+    labelLayer.push(e);
+  });
+  // rótulos em pílulas desenhadas à mão (por cima das linhas)
+  labelLayer.forEach(e=>{
+    const g=e._g, clean=e._clean, txt=L(e);
+    const mid=clean.getPointAtLength(clean.getTotalLength()/2);
+    const pill=el('path',{class:'ink pill'},g);
+    const fillP=el('path',{class:'f-page'},g);
+    g.insertBefore(fillP,pill);
+    const t=el('text',{x:mid.x,y:mid.y+4.5,class:'lbl'},g); t.textContent=txt.l;
+    const w=t.getComputedTextLength()+22, ph=24;
+    const pp=rrectPts(mid.x-w/2,mid.y-ph/2,w,ph,ph/2);
+    fillP.setAttribute('d',smooth(pp,true));
+    pill.setAttribute('d',roughClosed(pp,hash(e.id+'p'),.9));
+    el('rect',{x:mid.x-w/2-5,y:mid.y-ph/2-5,width:w+10,height:ph+10,rx:16,class:'ring'},g);
   });
 
   /* nós */
@@ -487,35 +586,54 @@ function draw(){
     if(id==='sql') return;
     const w=nW(n), x=n.x, y=cy(n)-H/2, s=hash(id);
     const g=el('g',{class:`node ${n.type}${n.future?' future':''}`,'data-id':id,tabindex:0,role:'button'},svg);
-    const rad = n.type==='team'?H/2 : n.type==='sheet'?7:4;
+    const rad = n.type==='team'?H/2 : n.type==='sheet'?7 : n.type==='cloud'?30 : n.type==='pipe'?12:4;
     if(n.type==='sheet'){ // folha empilhada
       const back=rrectPts(x+6,y+6,w,H,rad);
-      el('path',{d:smooth(back,true),class:'fill'},g);
+      el('path',{d:smooth(back,true),class:'f-page'},g);
       el('path',{d:roughClosed(back,s+7,1.2),class:'ink'},g);
     }
-    const pts=rrectPts(x,y,w,H,rad);
-    el('path',{d:smooth(pts,true),class:'fill'},g);
-    el('path',{d:roughClosed(pts,s),class:'ink'},g);
-    if(n.type==='system'){ // barra lateral de sistema
-      el('path',{d:roughOpen([[x+9,y+9],[x+9,y+H/2],[x+9,y+H-9]],s+3,.8,3),class:'ink'},g);
+    const pts = rrectPts(x,y,w,H,rad);
+    el('path',{d:smooth(wobble(pts,rng(s+11),2.2),true),class:FILL[n.type]},g);
+    el('path',{d:roughClosed(pts,s),class:'ink shape'},g);
+    if(n.type==='system'){
+      el('path',{d:roughOpen([[x+8,y+10],[x+8,y+H/2],[x+8,y+H-10]],s+3,.8,3),class:'ink'},g);
     }
     el('rect',{x:x-6,y:y-6,width:w+(n.type==='sheet'?18:12),height:H+(n.type==='sheet'?18:12),rx:rad+6,class:'ring'},g);
-    const c=L(n), tx=x+(n.type==='sheet'?16:22);
-    const two=c.title.length>1;
-    el('text',{x:tx,y:cy(n)+(two?-14:-7),class:'cap'},g).textContent=c.cap;
-    c.title.forEach((line,i)=>{ el('text',{x:tx,y:cy(n)+(two?4+i*17:13),class:'ttl'},g).textContent=line; });
-    g.setAttribute('aria-label',`${c.cap}: ${c.title.join(' ')}`);
+    const c=L(n);
+    const ix = x + (n.type==='team'||n.type==='system'||n.type==='cloud'?30:24);
+    const icy = cy(n);
+    el('path',{d:icon(n.type,ix,icy,s+21),class:'ink icon'},g);
+    const tx = ix + 22;
+    const lines = c.title.length + (c.sub?1:0);
+    const top = cy(n) + (lines>1 ? -16 : -6);
+    el('text',{x:tx,y:top,class:'cap'},g).textContent=c.cap;
+    c.title.forEach((line,i)=>{ el('text',{x:tx,y:top+19+i*17,class:'ttl'},g).textContent=line; });
+    if(c.sub) el('text',{x:tx,y:top+19+c.title.length*16,class:'sub'},g).textContent=c.sub;
+    if(n.tag){ // etiqueta de frequência
+      const tg=el('g',{},g);
+      const tt=el('text',{x:0,y:0,class:'tag-t'},tg); tt.textContent=L(n.tag);
+      const tw=tt.getComputedTextLength()+16, tx2=x+w-tw/2-10, ty=y;
+      tt.setAttribute('x',tx2); tt.setAttribute('y',ty+4);
+      const tp=rrectPts(tx2-tw/2,ty-10,tw,20,10);
+      const f=el('path',{d:smooth(tp,true),class:'f-page'}); const k=el('path',{d:roughClosed(tp,s+31,.6),class:'ink',style:'stroke-width:1.3'});
+      tg.insertBefore(k,tt); tg.insertBefore(f,k);
+    }
+    g.setAttribute('aria-label',`${c.cap}: ${c.title.join(' ')}${c.sub?' '+c.sub:''}`);
   });
 
   svg.querySelectorAll('.node').forEach(g=>{
-    const go=()=>pick({node:g.dataset.id});
+    const id=g.dataset.id, go=()=>pick({node:id});
     g.addEventListener('click',go);
     g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});
+    g.addEventListener('mouseenter',()=>{state.hover={node:id};paint();});
+    g.addEventListener('mouseleave',()=>{state.hover=null;paint();});
   });
   edges.forEach(e=>{
     const go=()=>pick({edge:e.id});
     e._g.addEventListener('click',go);
     e._g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();go();}});
+    e._g.addEventListener('mouseenter',()=>{state.hover={edge:e.id};paint();});
+    e._g.addEventListener('mouseleave',()=>{state.hover=null;paint();});
   });
   paint();
 }
@@ -532,8 +650,9 @@ function lineage(id){
 function active(){
   const E=cur().edges;
   if(state.ds){const eds=new Set(E.filter(e=>e.ds.includes(state.ds)).map(e=>e.id)),nodes=new Set();E.forEach(e=>{if(eds.has(e.id)){nodes.add(e.from);nodes.add(e.to);}});return {nodes,eds};}
-  if(state.node) return lineage(state.node);
-  if(state.edge){const e=E.find(x=>x.id===state.edge);return {nodes:new Set([e.from,e.to]),eds:new Set([e.id])};}
+  const node = state.node || (state.hover&&state.hover.node), edge = state.edge || (!state.node&&state.hover&&state.hover.edge);
+  if(state.node || (!state.edge && node)) return lineage(node);
+  if(edge){const e=E.find(x=>x.id===edge);return {nodes:new Set([e.from,e.to]),eds:new Set([e.id])};}
   return null;
 }
 function paint(){
@@ -550,6 +669,7 @@ function paint(){
     e._g.classList.toggle('sel', state.edge===e.id);
     e._g.setAttribute('aria-pressed', state.edge===e.id);
   });
+  document.querySelectorAll('#f-mina button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.mina));
   document.querySelectorAll('#f-cenario button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.cen));
   document.querySelectorAll('#f-conjunto button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v||'')===(state.ds||'')));
 }
@@ -577,26 +697,29 @@ function pulse(){
 }
 
 /* ================= Painel de detalhe ================= */
-const nodeName = id => L(cur().nodes[id]).title.join(' ');
+const nodeName = id => { const c=L(cur().nodes[id]); return c.title.join(' ')+(c.sub?' '+c.sub:''); };
 function legendSvg(kind){
   const d=roughOpen([[2,8],[18,7],[36,9],[54,8]],hash('lg'+kind),1,kind==='manual'?2:1);
   return `<svg width="56" height="16" aria-hidden="true"><g class="e-${kind}"><path class="ink" d="${d}"/></g></svg>`;
+}
+function typeSvg(kind){
+  const ic = kind==='bank'?'bank':kind;
+  const f = kind==='bank'?'f-destino':FILL[kind];
+  return `<svg width="34" height="30" aria-hidden="true"><path class="${f}" d="${smooth(rrectPts(1,1,32,28,kind==='team'?14:6),true)}"/><path class="ink" style="stroke-width:1.4" d="${roughClosed(rrectPts(1,1,32,28,kind==='team'?14:6),hash('t'+kind),.6)}"/><path class="ink icon" d="${icon(ic,17,15,hash('ti'+kind))}"/></svg>`;
 }
 function detail(){
   const D=document.getElementById('det'), {nodes,edges}=cur(); let h='';
   if(state.ds){
     const d=L(DATASETS.find(x=>x.id===state.ds)), steps=edges.filter(e=>e.ds.includes(state.ds));
     h+=`<h3>${esc(d.name)}</h3><p class="tipo">${esc(d.freq)}</p><h4>${T('caminho')}</h4><ol>${steps.map(e=>`<li>${esc(L(e).t)}</li>`).join('')}</ol>`;
-    let open=null;
-    if(state.ds==='d30') open=L(nodes.xD30).open;
-    else if(state.cen==='futuro'&&(state.ds==='mensal'||state.ds==='diario')) open=L(nodes.adf).open;
-    if(open) h+=`<h4>${T('aberto')}</h4><div class="aberto">${esc(open)}</div>`;
+    const opens=[...new Set(steps.flatMap(e=>[e.from,e.to]))].map(i=>L(nodes[i]).open).filter(Boolean);
+    opens.forEach(o=>{ h+=`<h4>${T('aberto')}</h4><div class="aberto">${esc(o)}</div>`; });
     h+=`<button class="limpar" type="button" data-clear>${T('limpar')}</button>`;
   } else if(state.node){
     const n=L(nodes[state.node]);
     const ins=[...new Set(edges.filter(e=>e.to===state.node).map(e=>e.from))];
     const outs=[...new Set(edges.filter(e=>e.from===state.node).map(e=>e.to))];
-    h+=`<h3>${esc(n.title.join(' '))}</h3><p class="tipo">${esc(n.cap)}</p><p>${esc(n.desc)}</p>`;
+    h+=`<h3>${esc(nodeName(state.node))}</h3><p class="tipo">${esc(n.cap)}</p><p>${esc(n.desc)}</p>`;
     if(ins.length) h+=`<h4>${T('recebe')}</h4><ul>${ins.map(i=>`<li><button type="button" data-go="${i}">${esc(nodeName(i))}</button></li>`).join('')}</ul>`;
     if(outs.length) h+=`<h4>${T('envia')}</h4><ul>${outs.map(i=>`<li><button type="button" data-go="${i}">${esc(nodeName(i))}</button></li>`).join('')}</ul>`;
     if(n.open) h+=`<h4>${T('aberto')}</h4><div class="aberto">${esc(n.open)}</div>`;
@@ -610,7 +733,11 @@ function detail(){
     h+=`<h3>${T('comoLer')}</h3><p>${T('comoLerT')}</p><div class="legenda">
       <div>${legendSvg('manual')}<span>${T('lManual')}</span></div>
       <div>${legendSvg('planilha')}<span>${T('lPlan')}</span></div>
-      <div>${legendSvg('auto')}<span>${T('lAuto')}</span></div></div>`;
+      <div>${legendSvg('auto')}<span>${T('lAuto')}</span></div></div>
+      <h4>${T('tipos')}</h4><div class="tipos">
+      <div>${typeSvg('team')}${T('tEquipe')}</div><div>${typeSvg('system')}${T('tSistema')}</div>
+      <div>${typeSvg('sheet')}${T('tExcel')}</div><div>${typeSvg('pipe')}${T('tPipeline')}</div>
+      <div>${typeSvg('bank')}${T('tBanco')}</div><div>${typeSvg('cloud')}${T('tNuvem')}</div></div>`;
   }
   D.innerHTML=h;
   D.querySelector('[data-clear]')?.addEventListener('click',()=>pick({}));
@@ -620,24 +747,36 @@ function detail(){
 
 /* ================= Filtros e resumo ================= */
 function filters(){
+  const fm=document.getElementById('f-mina');
+  fm.innerHTML=Object.keys(MINAS).map(k=>`<button type="button" data-v="${k}">${esc(L(MINAS[k]).nome)}</button>`).join('');
+  fm.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+    if(state.mina===b.dataset.v) return;
+    state.mina=b.dataset.v; if(!MINAS[state.mina].cenarios[state.cen]) state.cen='hoje';
+    state.node=state.edge=state.hover=null; syncURL(); filters(); draw(); resumo(); detail(); pulse();
+  }));
   const fc=document.getElementById('f-cenario');
-  fc.innerHTML=['hoje','futuro'].map(v=>`<button type="button" data-v="${v}">${T(v)}</button>`).join('');
-  fc.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  fc.innerHTML=['hoje','futuro'].map(v=>{
+    const off=!MINAS[state.mina].cenarios[v];
+    return `<button type="button" data-v="${v}"${off?' disabled aria-describedby="nota-cenario"':''}>${T(v)}</button>`;
+  }).join('');
+  document.getElementById('nota-cenario').textContent = MINAS[state.mina].cenarios.futuro ? '' : T('soSalobo');
+  fc.querySelectorAll('button:not(:disabled)').forEach(b=>b.addEventListener('click',()=>{
     if(state.cen===b.dataset.v) return;
-    state.cen=b.dataset.v; state.node=state.edge=null; syncURL(); draw(); resumo(); detail(); pulse();
+    state.cen=b.dataset.v; state.node=state.edge=state.hover=null; syncURL(); draw(); resumo(); detail(); pulse();
   }));
   const fd=document.getElementById('f-conjunto');
-  fd.innerHTML=`<button type="button" data-v="">${T('todos')}</button>`+DATASETS.map(d=>`<button type="button" data-v="${d.id}">${esc(L(d).name)}</button>`).join('');
+  fd.innerHTML=`<button type="button" data-v="">${T('todos')}</button>`+DATASETS.map(d=>`<button type="button" data-v="${d.id}">${esc(L(d).short)}</button>`).join('');
   fd.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     if(!b.dataset.v){state.ds=state.node=state.edge=null;syncURL();paint();detail();pulse();}
     else pick({ds:b.dataset.v});
   }));
 }
 function resumo(){
-  const E=cur().edges, f=VBMSetup.fmt, n=DATASETS.length;
+  const E=cur().edges, f=VBMSetup.fmt, n=DATASETS.length, M=L(MINAS[state.mina]);
   const man=DATASETS.filter(d=>E.some(e=>e.ds.includes(d.id)&&e.kind==='manual')).length;
   const aut=DATASETS.filter(d=>E.some(e=>e.ds.includes(d.id)&&e.kind==='auto')).length;
-  document.getElementById('resumo').textContent = state.cen==='hoje' ? T('resumoHoje')(f(man),f(n)) : T('resumoFut')(f(aut),f(man),f(n));
+  document.getElementById('fluxo-t').textContent = M.fluxo;
+  document.getElementById('resumo').textContent = state.cen==='hoje' ? T('resumoHoje')(f(man),f(n),M.extra) : T('resumoFut')(f(aut),f(man),f(n));
 }
 
 /* ================= Ações: PNG, tela cheia, toast ================= */
@@ -646,15 +785,15 @@ function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearT
 document.getElementById('png').addEventListener('click',()=>{
   try{
     const clone=svg.cloneNode(true), src=svg.querySelectorAll('*'), dst=clone.querySelectorAll('*');
-    const props=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-family','font-size','font-weight','paint-order'];
+    const props=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-family','font-size','font-weight','font-style','paint-order','text-anchor'];
     src.forEach((s,i)=>{const cs=getComputedStyle(s);dst[i].setAttribute('style',props.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'));});
     clone.querySelectorAll('.ring,.dot,.hit').forEach(x=>x.remove());
-    clone.setAttribute('xmlns',NS); clone.setAttribute('width',2160); clone.setAttribute('height',1360);
+    clone.setAttribute('xmlns',NS); clone.setAttribute('width',2160); clone.setAttribute('height',1440);
     const bg=getComputedStyle(document.querySelector('.card')).backgroundColor;
     const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(clone));
     const img=new Image();
-    img.onload=()=>{const c=document.createElement('canvas');c.width=2160;c.height=1360;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
-      const a=document.createElement('a');a.download='linhagem-salobo.png';a.href=c.toDataURL('image/png');a.click();toast(T('pngOk'));};
+    img.onload=()=>{const c=document.createElement('canvas');c.width=2160;c.height=1440;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
+      const a=document.createElement('a');a.download=`linhagem-${state.mina}.png`;a.href=c.toDataURL('image/png');a.click();toast(T('pngOk'));};
     img.onerror=()=>toast(T('pngErro'));
     img.src=url;
   }catch(err){toast(T('pngErro'));}
