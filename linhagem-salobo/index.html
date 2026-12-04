@@ -48,15 +48,12 @@ button{font:inherit;color:inherit}
 
 /* ---------- Título, filtros, cards ---------- */
 .wrap{max-width:1600px;margin:0 auto;padding:22px 24px 40px}
-.dash-titulo{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-.dash-titulo h1{margin:0;font-size:26px;font-weight:600;line-height:1.2}
-.dash-titulo p{margin:4px 0 0;color:var(--text-soft);font-size:14px}
-.acoes{display:flex;gap:8px}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);background:var(--page);border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500}
 .btn:hover{border-color:var(--accent-strong)}
 .btn svg{width:16px;height:16px}
 
 .filters{display:flex;flex-wrap:wrap;gap:14px 28px;margin-bottom:16px}
+.filters[hidden]{display:none}
 .f-label{display:block;font-style:italic;font-size:12.5px;color:var(--text-soft);margin-bottom:5px}
 .seg{display:inline-flex;flex-wrap:wrap;background:var(--page);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
 .seg button{border:0;background:none;min-height:32px;padding:0 13px;border-radius:7px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--text-soft)}
@@ -67,7 +64,7 @@ button{font:inherit;color:inherit}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--vbm-blue);color:var(--vbm-blue-navy)}}
 .f-nota{display:block;font-size:12px;color:var(--text-soft);margin-top:4px;min-height:1em}
 
-.panel{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.panel{display:block}
 .panel > *{min-width:0}
 .card{background:var(--page);border:1px solid var(--line);border-radius:12px;padding:18px 18px 16px}
 .card h2{margin:0 0 4px;font-size:15px;font-weight:600;color:var(--chart-title)}
@@ -147,14 +144,18 @@ button{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--vbm-blue-deep);color:#FFFFFF;padding:10px 16px;border-radius:8px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-.card.cheia{position:fixed;inset:0;z-index:500;border-radius:0;overflow:auto}
+.card-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.gaveta{position:fixed;top:64px;right:0;bottom:0;width:min(380px,100vw);background:var(--page);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:400;overflow:auto;padding:16px 18px 24px;transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+.gaveta.open{transform:none;visibility:visible;transition:transform .22s ease}
+.gaveta-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text-soft);text-transform:uppercase;letter-spacing:.04em}
+.btn-x{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text);cursor:pointer}
+.btn-x svg{width:18px;height:18px}
+.btn-x:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (max-width:1440px),(max-height:820px){ .gaveta{top:56px} }
 
-@media (max-width:1440px){ .panel{grid-template-columns:minmax(0,1fr) 300px} }
-@media (max-width:1100px){ .panel{grid-template-columns:minmax(0,1fr)} .dica{display:block} }
+@media (max-width:1100px){ .dica{display:block} }
 @media (max-width:720px){
   .wrap{padding:16px 12px 32px}
-  .dash-titulo h1{font-size:22px}
-  .acoes .btn span{display:none}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (min-width:2200px){ body{font-size:17px} .wrap{max-width:2000px} }
@@ -359,20 +360,7 @@ button{font:inherit;color:inherit}
 <!-- ═══ fim Setup Dashboards ═══ -->
 
 <main class="wrap">
-  <div class="dash-titulo">
-    <div>
-      <h1 data-i18n="titulo">Linhagem dos dados de produção e performance</h1>
-      <p data-i18n="sub">De onde vem cada dado das minas até o banco de dados</p>
-    </div>
-    <div class="acoes">
-      <button class="btn" id="png" type="button" data-i18n-aria="pngA" aria-label="Exportar o diagrama em PNG">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg><span data-i18n="png">PNG</span></button>
-      <button class="btn" id="cheia" type="button" data-i18n-aria="cheiaA" aria-label="Tela cheia">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span data-i18n="cheia">Tela cheia</span></button>
-    </div>
-  </div>
-
-  <div class="filters">
+  <div class="filters" hidden>
     <div><span class="f-label" data-i18n="mina">Mina</span><div class="seg" id="f-mina"></div></div>
     <div><span class="f-label" data-i18n="cenario">Cenário</span><div class="seg" id="f-cenario"></div><span class="f-nota" id="nota-cenario"></span></div>
     <div><span class="f-label" data-i18n="conjunto">Conjunto de dados</span><div class="seg" id="f-conjunto"></div></div>
@@ -380,13 +368,19 @@ button{font:inherit;color:inherit}
 
   <div class="panel">
     <section class="card" id="card-diagrama">
-      <h2 id="fluxo-t"></h2>
+      <div class="card-topo"><h2 id="fluxo-t"></h2>
+        <button class="btn" id="legendaBtn" type="button" aria-expanded="false" aria-controls="legenda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span data-i18n="legenda">Legenda</span></button></div>
       <p class="resumo" id="resumo" aria-live="polite"></p>
       <div class="kpis" id="kpis"></div>
       <div class="scroll"><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg></div>
       <p class="dica" data-i18n="dica">Deslize o diagrama para os lados para ver o caminho inteiro.</p>
     </section>
-    <aside class="card det" id="det" aria-live="polite"></aside>
+    <aside class="gaveta" id="legenda" role="dialog" aria-labelledby="legenda-t" aria-hidden="true">
+      <div class="gaveta-topo"><span id="legenda-t" data-i18n="legenda">Legenda</span>
+        <button class="btn-x" id="legendaX" type="button" data-i18n-aria="fechar" aria-label="Fechar legenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="det" id="det" aria-live="polite"></div>
+    </aside>
   </div>
   <p class="atualizado" data-i18n="atual">Last updated: descrição dos fluxos de 04/12/2026</p>
 </main>
@@ -547,7 +541,7 @@ window.VBMSetup = (function () {
 const I18N = {
   pt:{app:'VBM P&CI Arquitetura',config:'Configurações',tema:'Tema',claro:'Claro',escuro:'Escuro',sistema:'Sistema',idioma:'Idioma',numeros:'Números',
     titulo:'Linhagem dos dados de produção e performance',sub:'De onde vem cada dado das minas até o banco de dados',
-    png:'PNG',pngA:'Exportar o diagrama em PNG',cheia:'Tela cheia',cheiaA:'Tela cheia',sair:'Sair da tela cheia',
+    legenda:'Legenda',fechar:'Fechar legenda',png:'PNG',pngA:'Exportar o diagrama em PNG',cheia:'Tela cheia',cheiaA:'Tela cheia',sair:'Sair da tela cheia',
     mina:'Mina',cenario:'Cenário',hoje:'Hoje',futuro:'Com Data Factory',conjunto:'Conjunto de dados',todos:'Todos',
     soSalobo:'A proposta do Data Factory com o Cian é só de Salobo.',
     dica:'Deslize o diagrama para os lados para ver o caminho inteiro.',
@@ -564,7 +558,7 @@ const I18N = {
     aria:(m)=>`Diagrama de linhagem de ${m}: cinco conjuntos de dados saem do IBP, do sistema de despacho e dos sistemas da mina e chegam ao destino.`},
   en:{app:'VBM P&CI Architecture',config:'Settings',tema:'Theme',claro:'Light',escuro:'Dark',sistema:'System',idioma:'Language',numeros:'Numbers',
     titulo:'Production and performance data lineage',sub:'Where each mine figure comes from, all the way to the database',
-    png:'PNG',pngA:'Export the diagram as PNG',cheia:'Full screen',cheiaA:'Full screen',sair:'Exit full screen',
+    legenda:'Legend',fechar:'Close legend',png:'PNG',pngA:'Export the diagram as PNG',cheia:'Full screen',cheiaA:'Full screen',sair:'Exit full screen',
     mina:'Mine',cenario:'Scenario',hoje:'Today',futuro:'With Data Factory',conjunto:'Dataset',todos:'All',
     soSalobo:'The Data Factory and Cian proposal applies to Salobo only.',
     dica:'Swipe the diagram sideways to see the whole path.',
@@ -1121,38 +1115,20 @@ function resumo(){
 /* ================= Ações: PNG, tela cheia, toast ================= */
 const toastEl=document.getElementById('toast'); let toastT=0;
 function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>toastEl.classList.remove('show'),2600);}
-document.getElementById('png').addEventListener('click',()=>{
-  try{
-    const clone=svg.cloneNode(true), src=svg.querySelectorAll('*'), dst=clone.querySelectorAll('*');
-    const props=['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','opacity','font-family','font-size','font-weight','font-style','paint-order','text-anchor'];
-    src.forEach((s,i)=>{const cs=getComputedStyle(s);dst[i].setAttribute('style',props.map(p=>`${p}:${cs.getPropertyValue(p)}`).join(';'));});
-    clone.querySelectorAll('.ring,.dot,.hit').forEach(x=>x.remove());
-    clone.setAttribute('xmlns',NS); clone.setAttribute('width',2160); clone.setAttribute('height',1440);
-    const bg=getComputedStyle(document.querySelector('.card')).backgroundColor;
-    const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(clone));
-    const img=new Image();
-    img.onload=()=>{const c=document.createElement('canvas');c.width=2160;c.height=1440;const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);
-      const a=document.createElement('a');a.download=`linhagem-${state.mina}.png`;a.href=c.toDataURL('image/png');a.click();toast(T('pngOk'));};
-    img.onerror=()=>toast(T('pngErro'));
-    img.src=url;
-  }catch(err){toast(T('pngErro'));}
-});
-const card=document.getElementById('card-diagrama'), cheiaBtn=document.getElementById('cheia');
-cheiaBtn.addEventListener('click',()=>{
-  const on=!card.classList.contains('cheia'); card.classList.toggle('cheia',on);
-  cheiaBtn.querySelector('span').textContent=T(on?'sair':'cheia');
-  cheiaBtn.setAttribute('aria-label',T(on?'sair':'cheiaA'));
-});
+const legEl=document.getElementById('legenda'), legBtn=document.getElementById('legendaBtn');
+function legenda(on){ legEl.classList.toggle('open',on); legEl.setAttribute('aria-hidden',!on); legBtn.setAttribute('aria-expanded',on);
+  if(on) document.getElementById('legendaX').focus(); else legBtn.focus(); }
+legBtn.addEventListener('click',()=>legenda(!legEl.classList.contains('open')));
+document.getElementById('legendaX').addEventListener('click',()=>legenda(false));
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   if(document.getElementById('settingsPanel').classList.contains('open')) return;
-  if(card.classList.contains('cheia')){cheiaBtn.click();return;}
+  if(legEl.classList.contains('open')){legenda(false);return;}
   if(state.ds||state.node||state.edge) pick({});
 });
 
 /* ================= Início ================= */
-function renderAll(){ filters(); draw(); resumo(); detail(); pulse();
-  cheiaBtn.querySelector('span').textContent=T(card.classList.contains('cheia')?'sair':'cheia'); }
+function renderAll(){ filters(); draw(); resumo(); detail(); pulse(); }
 VBMSetup.on('idioma',()=>{ applyLang(); renderAll(); });
 VBMSetup.on('numero',()=>resumo());
 applyLang(); renderAll();
