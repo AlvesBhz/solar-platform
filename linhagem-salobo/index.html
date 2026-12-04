@@ -47,7 +47,7 @@ button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 
 /* ---------- Título, filtros, cards ---------- */
-.wrap{max-width:1600px;margin:0 auto;padding:22px 24px 40px}
+.wrap{margin:0;padding:12px 16px 24px}
 .btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border:1px solid var(--line);background:var(--page);border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500}
 .btn:hover{border-color:var(--accent-strong)}
 .btn svg{width:16px;height:16px}
@@ -144,7 +144,10 @@ button{font:inherit;color:inherit}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--vbm-blue-deep);color:#FFFFFF;padding:10px 16px;border-radius:8px;font-size:13.5px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-.card-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.card-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.acoes-card{display:flex;gap:8px}
+.resumo-box{margin-top:14px}
+.resumo-box[hidden]{display:none}
 .gaveta{position:fixed;top:64px;right:0;bottom:0;width:min(380px,100vw);background:var(--page);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.12);z-index:400;overflow:auto;padding:16px 18px 24px;transform:translateX(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
 .gaveta.open{transform:none;visibility:visible;transition:transform .22s ease}
 .gaveta-topo{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:600;color:var(--text-soft);text-transform:uppercase;letter-spacing:.04em}
@@ -158,7 +161,7 @@ button{font:inherit;color:inherit}
   .wrap{padding:16px 12px 32px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (min-width:2200px){ body{font-size:17px} .wrap{max-width:2000px} }
+@media (min-width:2200px){ body{font-size:17px} }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
 
 /* ═══ Setup Dashboards — barra superior + Configurações (padrão VBM Performance Studio / Kaizen) ═══
@@ -361,18 +364,20 @@ button{font:inherit;color:inherit}
 
 <main class="wrap">
   <div class="filters" hidden>
-    <div><span class="f-label" data-i18n="mina">Mina</span><div class="seg" id="f-mina"></div></div>
     <div><span class="f-label" data-i18n="cenario">Cenário</span><div class="seg" id="f-cenario"></div><span class="f-nota" id="nota-cenario"></span></div>
     <div><span class="f-label" data-i18n="conjunto">Conjunto de dados</span><div class="seg" id="f-conjunto"></div></div>
   </div>
 
   <div class="panel">
     <section class="card" id="card-diagrama">
-      <div class="card-topo"><h2 id="fluxo-t"></h2>
+      <div class="card-topo"><div class="seg abas" id="f-mina" role="group" data-i18n-aria="mina" aria-label="Fluxo"></div>
+        <div class="acoes-card"><button class="btn" id="resumoBtn" type="button" aria-expanded="false" aria-controls="resumoBox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span data-i18n="resumoB">Resumo</span></button>
         <button class="btn" id="legendaBtn" type="button" aria-expanded="false" aria-controls="legenda">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span data-i18n="legenda">Legenda</span></button></div>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span data-i18n="legenda">Legenda</span></button></div></div>
+      <div id="resumoBox" class="resumo-box" hidden><h2 id="fluxo-t"></h2>
       <p class="resumo" id="resumo" aria-live="polite"></p>
-      <div class="kpis" id="kpis"></div>
+      <div class="kpis" id="kpis"></div></div>
       <div class="scroll"><svg id="diagram" viewBox="0 0 1080 720" role="img"></svg></div>
       <p class="dica" data-i18n="dica">Deslize o diagrama para os lados para ver o caminho inteiro.</p>
     </section>
@@ -541,7 +546,7 @@ window.VBMSetup = (function () {
 const I18N = {
   pt:{app:'VBM P&CI Arquitetura',config:'Configurações',tema:'Tema',claro:'Claro',escuro:'Escuro',sistema:'Sistema',idioma:'Idioma',numeros:'Números',
     titulo:'Linhagem dos dados de produção e performance',sub:'De onde vem cada dado das minas até o banco de dados',
-    legenda:'Legenda',fechar:'Fechar legenda',png:'PNG',pngA:'Exportar o diagrama em PNG',cheia:'Tela cheia',cheiaA:'Tela cheia',sair:'Sair da tela cheia',
+    legenda:'Legenda',resumoB:'Resumo',fechar:'Fechar legenda',png:'PNG',pngA:'Exportar o diagrama em PNG',cheia:'Tela cheia',cheiaA:'Tela cheia',sair:'Sair da tela cheia',
     mina:'Mina',cenario:'Cenário',hoje:'Hoje',futuro:'Com Data Factory',conjunto:'Conjunto de dados',todos:'Todos',
     soSalobo:'A proposta do Data Factory com o Cian é só de Salobo.',
     dica:'Deslize o diagrama para os lados para ver o caminho inteiro.',
@@ -558,7 +563,7 @@ const I18N = {
     aria:(m)=>`Diagrama de linhagem de ${m}: cinco conjuntos de dados saem do IBP, do sistema de despacho e dos sistemas da mina e chegam ao destino.`},
   en:{app:'VBM P&CI Architecture',config:'Settings',tema:'Theme',claro:'Light',escuro:'Dark',sistema:'System',idioma:'Language',numeros:'Numbers',
     titulo:'Production and performance data lineage',sub:'Where each mine figure comes from, all the way to the database',
-    legenda:'Legend',fechar:'Close legend',png:'PNG',pngA:'Export the diagram as PNG',cheia:'Full screen',cheiaA:'Full screen',sair:'Exit full screen',
+    legenda:'Legend',resumoB:'Summary',fechar:'Close legend',png:'PNG',pngA:'Export the diagram as PNG',cheia:'Full screen',cheiaA:'Full screen',sair:'Exit full screen',
     mina:'Mine',cenario:'Scenario',hoje:'Today',futuro:'With Data Factory',conjunto:'Dataset',todos:'All',
     soSalobo:'The Data Factory and Cian proposal applies to Salobo only.',
     dica:'Swipe the diagram sideways to see the whole path.',
@@ -630,13 +635,16 @@ const E_MENSAL = [
   {id:'e9',from:'xMensal',to:'sql',ds:['mensal'],kind:'manual',pt:{l:'ETL VBA',t:'O PCI consolida a informação e roda o ETL em VBA para subir os dados ao SQL Server.'},en:{l:'VBA ETL',t:'PCI consolidates the information and runs the VBA ETL to load it into SQL Server.'}}
 ];
 
+const nPlanSal = Object.assign({}, nPlan, {
+  pt:Object.assign({}, nPlan.pt, {title:['IBP Salobo']}),
+  en:Object.assign({}, nPlan.en, {title:['IBP Salobo']})});
 const MINAS = {
   salobo:{
     pt:{nome:'Salobo',fluxo:'Fluxo 1, Salobo Mina',extra:'Só o realizado diário chega por conexão direta do Excel.'},
     en:{nome:'Salobo',fluxo:'Flow 1, Salobo Mine',extra:'Only daily actuals arrive through a direct Excel connection.'},
     cenarios:{
       hoje:{slabH:640,
-        nodes:{plan:nPlan,...sheets,
+        nodes:{plan:nPlanSal,...sheets,
           desp:nDesp(475,'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, mensais e diários.','Records mine operations. It is the source of actual production and performance data, both monthly and daily.'),
           mina:nMina(420),
           xDiario:{type:'sheet',x:COL[2],y:530,tag:{pt:'diário',en:'daily'},
@@ -648,7 +656,7 @@ const MINAS = {
           {id:'e11',from:'xDiario',to:'sql',ds:['diario'],kind:'planilha',pt:{l:'sobe todo dia',t:'O mesmo Excel sobe os dados para o SQL Server.'},en:{l:'daily load',t:'The same workbook loads the data into SQL Server.'}}]
       },
       futuro:{slabH:640,
-        nodes:{plan:nPlan,xAnual:sheets.xAnual,xSR:sheets.xSR,xD30:sheets.xD30,
+        nodes:{plan:nPlanSal,xAnual:sheets.xAnual,xSR:sheets.xSR,xD30:sheets.xD30,
           desp:nDesp(475,'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, mensais e diários.','Records mine operations. It is the source of actual production and performance data, both monthly and daily.'),
           cian:{type:'system',x:COL[1],y:475,future:true,
             pt:{cap:'Projeto parado',title:['Cian'],desc:'Ferramenta que lê o sistema de despacho. O projeto de leitura direta está parado hoje.',open:'Retomar o projeto é o que libera a coleta automática.'},
@@ -871,8 +879,6 @@ function draw(){
   Object.values(entries).forEach(en=>{
     const g=el('g',{class:'slotg','data-edges':en.ids.join(',')},bank);
     el('circle',{cx:SQLX,cy:en.y,r:4.5,class:'port'},g);
-    const lines = en.names.length>1 ? [en.names[0]+' '+T('e'), en.names[1]] : en.names;
-    lines.forEach((t,i)=>{ el('text',{x:SQLX+18,y:en.y+5+(i-(lines.length-1)/2)*17,class:'slot'},g).textContent=t; });
   });
 
   /* trechos */
@@ -1077,7 +1083,7 @@ function detail(){
 /* ================= Filtros e resumo ================= */
 function filters(){
   const fm=document.getElementById('f-mina');
-  fm.innerHTML=Object.keys(MINAS).map(k=>`<button type="button" data-v="${k}">${esc(L(MINAS[k]).nome)}</button>`).join('');
+  fm.innerHTML=Object.keys(MINAS).map(k=>`<button type="button" data-v="${k}">${esc(L(MINAS[k]).fluxo)}</button>`).join('');
   fm.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
     if(state.mina===b.dataset.v) return;
     state.mina=b.dataset.v; if(!MINAS[state.mina].cenarios[state.cen]) state.cen='hoje';
@@ -1120,6 +1126,8 @@ function legenda(on){ legEl.classList.toggle('open',on); legEl.setAttribute('ari
   if(on) document.getElementById('legendaX').focus(); else legBtn.focus(); }
 legBtn.addEventListener('click',()=>legenda(!legEl.classList.contains('open')));
 document.getElementById('legendaX').addEventListener('click',()=>legenda(false));
+const resBox=document.getElementById('resumoBox'), resBtn=document.getElementById('resumoBtn');
+resBtn.addEventListener('click',()=>{ const on=resBox.hidden; resBox.hidden=!on; resBtn.setAttribute('aria-expanded',on); });
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape') return;
   if(document.getElementById('settingsPanel').classList.contains('open')) return;
