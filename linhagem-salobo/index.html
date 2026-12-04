@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linhagem dos dados · Salobo Mina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rock:#E4E9EA;
+  --paper:#F7F9F9;
+  --ink:#14232B;
+  --slate:#5A6B73;
+  --safety:#F2B705;
+  --patina:#1E8A79;
+  --copper:#B4602B;
+  --line:#C5CED1;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --text:"Newsreader",Georgia,"Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--rock);color:var(--ink);font-family:var(--display);line-height:1.4}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+.page{max-width:1480px;margin:0 auto;padding:32px 28px 56px}
+
+/* Cabeçalho */
+.head{display:grid;grid-template-columns:1fr auto;gap:24px 48px;align-items:end;margin-bottom:28px}
+.head h1{margin:0;font-weight:800;font-size:clamp(34px,5vw,60px);line-height:.98;letter-spacing:-.025em;font-stretch:80%}
+.head h1 span{display:block;font-weight:400;color:var(--slate);font-size:.5em;letter-spacing:-.01em;margin-top:10px;font-stretch:100%}
+.mode{display:inline-flex;background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:4px}
+.mode button{border:0;background:none;padding:10px 20px;border-radius:999px;cursor:pointer;font-weight:600;font-size:15px}
+.mode button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.mode button[data-mode="futuro"][aria-pressed="true"]{background:var(--patina)}
+
+.sentence{font-family:var(--text);font-size:21px;line-height:1.45;max-width:62ch;margin:0 0 22px;min-height:3em}
+
+/* Conjuntos de dados */
+.sets{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.chip{border:1.5px solid var(--ink);background:var(--paper);border-radius:10px;padding:9px 14px 10px;text-align:left;cursor:pointer;min-width:150px}
+.chip b{display:block;font-weight:700;font-size:15px}
+.chip small{display:block;font-size:13px;color:var(--slate);margin-top:1px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.chip[aria-pressed="true"] small{color:#B8C4C9}
+.chip.all{min-width:0;display:flex;align-items:center;font-weight:600;background:none;border-style:dashed}
+.chip.all[aria-pressed="true"]{border-style:solid;background:var(--ink)}
+
+/* Palco */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+.stage > div{min-width:0}
+.canvas-wrap{overflow-x:auto;background:var(--paper);border:1.5px solid var(--ink);border-radius:14px}
+.canvas{position:relative;width:1080px;height:680px;margin:0 auto}
+.canvas.swap{animation:swap .45s ease}
+@keyframes swap{from{opacity:.2}to{opacity:1}}
+svg.edges{position:absolute;inset:0;width:1080px;height:680px;overflow:visible}
+
+.edge .hit{fill:none;stroke:transparent;stroke-width:22;cursor:pointer}
+.edge .ln{fill:none;stroke-width:3;transition:opacity .2s}
+.edge[data-kind="manual"] .ln{stroke:var(--safety);stroke-width:5}
+.edge[data-kind="planilha"] .ln{stroke:var(--slate)}
+.edge[data-kind="auto"] .ln{stroke:var(--patina);stroke-dasharray:9 7}
+.edge .pill rect{fill:var(--paper);stroke:var(--ink);stroke-width:1.2}
+.edge .pill text{font-family:var(--display);font-size:12.5px;font-weight:600;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+.edge{cursor:pointer;transition:opacity .2s}
+.edge.dim{opacity:.18}
+.edge.sel .pill rect{fill:var(--ink)}
+.edge.sel .pill text{fill:var(--paper)}
+.edge:focus,.edge:focus-visible{outline:none}
+.edge:focus-visible .pill rect{stroke-width:3}
+.dot{fill:var(--ink);stroke:var(--paper);stroke-width:3}
+
+/* Nós */
+.node{position:absolute;margin:0;border:1.5px solid var(--ink);background:#fff;padding:9px 14px 10px;text-align:left;cursor:pointer;transition:opacity .2s,transform .15s;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.node small{font-size:12px;color:var(--slate);font-weight:500}
+.node b{font-weight:700;font-size:16.5px;line-height:1.12;font-stretch:90%}
+.node:hover{transform:translateY(-2px)}
+.node.dim{opacity:.22}
+.node.sel{background:var(--ink);color:var(--paper)}
+.node.sel small{color:#B8C4C9}
+.node.team{border-radius:36px;padding-left:22px;padding-right:18px}
+.node.system{border-radius:3px;border-left-width:7px}
+.node.sheet{border-radius:4px;box-shadow:5px 5px 0 0 #fff,5px 5px 0 1.5px var(--ink)}
+.node.future{border-style:dashed;border-color:var(--patina);border-width:2px}
+.node.future small{color:var(--patina);font-weight:700}
+.node.future.sel{background:var(--patina);border-color:var(--patina)}
+.node.future.sel small{color:#fff}
+
+.bank{position:absolute;background:var(--ink);color:var(--paper);border-radius:6px 6px 14px 14px;border:0;padding:0;cursor:pointer;text-align:left;transition:opacity .2s}
+.bank::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:var(--copper);border-radius:6px 6px 0 0}
+.bank.dim{opacity:.3}
+.bank .cap{position:absolute;left:22px;top:30px}
+.bank .cap small{display:block;color:#9FB0B7;font-size:12px;font-weight:500}
+.bank .cap b{font-size:24px;font-weight:800;letter-spacing:-.01em}
+.slot{position:absolute;left:0;right:12px;transform:translateY(-50%);display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600}
+.slot i{display:block;width:16px;height:3px;background:var(--copper);flex:none}
+.slot span{transition:opacity .2s}
+.slot.dim span{opacity:.3}
+
+.hint{display:none;font-size:13px;color:var(--slate);margin:8px 2px 0}
+
+/* Painel */
+.panel{position:sticky;top:20px;background:var(--paper);border:1.5px solid var(--ink);border-radius:14px;padding:22px 22px 24px;min-height:300px}
+.panel h2{margin:0 0 4px;font-size:25px;line-height:1.08;font-weight:800;letter-spacing:-.015em;font-stretch:85%}
+.panel .cap{font-size:13px;color:var(--slate);font-weight:600;margin:0 0 12px}
+.panel p{font-family:var(--text);font-size:17.5px;line-height:1.5;margin:0 0 14px}
+.panel h3{font-size:14px;font-weight:700;margin:18px 0 8px}
+.panel ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.panel li button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;cursor:pointer;font-size:14.5px;font-weight:600;width:100%;text-align:left}
+.panel li button:hover{border-color:var(--ink)}
+.panel ol{margin:0;padding:0 0 0 22px;font-family:var(--text);font-size:17px;line-height:1.45}
+.panel ol li{margin-bottom:10px;padding-left:4px}
+.panel ol li::marker{font-family:var(--display);font-weight:700;font-size:14px}
+.open{border-left:5px solid var(--safety);background:#FFF6D6;padding:10px 12px;border-radius:0 8px 8px 0;font-size:15px;font-family:var(--text);line-height:1.45}
+.clear{margin-top:18px;border:0;background:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:600;font-size:14px;padding:0}
+
+.legend{display:grid;gap:12px;margin:6px 0 18px}
+.legend div{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;font-size:15px}
+.legend svg{display:block}
+.shapes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
+.shapes div{font-size:13px;color:var(--slate);font-weight:500}
+.shapes i{display:block;height:26px;border:1.5px solid var(--ink);background:#fff;margin-bottom:5px}
+.shapes .s-team{border-radius:14px}
+.shapes .s-sys{border-radius:2px;border-left-width:6px}
+.shapes .s-sheet{border-radius:3px;box-shadow:3px 3px 0 0 #fff,3px 3px 0 1.5px var(--ink)}
+.shapes .s-bank{background:var(--ink);border-top:5px solid var(--copper)}
+
+@media (max-width:1180px){
+  .stage{grid-template-columns:minmax(0,1fr)}
+  .panel{position:static;min-height:0}
+  .hint{display:block}
+}
+@media (max-width:720px){
+  .page{padding:20px 14px 40px}
+  .head{grid-template-columns:1fr}
+  .sentence{font-size:18px;min-height:0}
+  .chip{min-width:calc(50% - 5px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="head">
+    <h1>Linhagem dos dados<span>Salobo Mina: do despacho e das planilhas até o SQL Server</span></h1>
+    <div class="mode" role="group" aria-label="Cenário">
+      <button type="button" data-mode="hoje" aria-pressed="true">Hoje</button>
+      <button type="button" data-mode="futuro" aria-pressed="false">Com Data Factory</button>
+    </div>
+  </header>
+
+  <p class="sentence" id="sentence" aria-live="polite"></p>
+
+  <div class="sets" id="sets" role="group" aria-label="Conjuntos de dados"></div>
+
+  <div class="stage">
+    <div>
+      <div class="canvas-wrap" id="wrap">
+        <div class="canvas" id="canvas"></div>
+      </div>
+      <p class="hint">Deslize o diagrama para os lados para ver o caminho inteiro.</p>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+</main>
+
+<script>
+/* ---------- Dados ---------- */
+const NODE_W = {team:170, system:170, sheet:190};
+const NODE_H = 68;
+const OY = 60;
+const SQL = {x:880, w:200, y:24, h:632};
+
+const DATASETS = [
+  {id:'anual',  name:'Plano anual',      freq:'1× ao ano'},
+  {id:'sr',     name:'Supply Review',    freq:'1× ao mês'},
+  {id:'d30',    name:'D+30',             freq:'frequência a confirmar'},
+  {id:'mensal', name:'Realizado mensal', freq:'1× ao mês'},
+  {id:'diario', name:'Realizado diário', freq:'todo dia'}
+];
+
+const BASE_NODES = {
+  plan:{type:'team',cap:'Equipe',title:'Time de planejamento',x:0,y:200,
+    desc:'Disponibiliza o plano anual, o Supply Review (planejamento mensal do ano corrente) e o D+30 (planejamento diário). São dados de produção e indicadores de performance.'},
+  desp:{type:'system',cap:'Sistema',title:'Sistema de despacho',x:0,y:475,
+    desc:'Registra a operação da mina. É a fonte dos dados realizados de produção e performance, tanto mensais quanto diários.'},
+  xAnual:{type:'sheet',cap:'Planilha Excel',title:'Plano anual',x:540,y:90,
+    desc:'Chega uma vez ao ano. O time do PCI clica em um botão da planilha e os dados sobem para o SQL Server.'},
+  xSR:{type:'sheet',cap:'Planilha Excel',title:'Supply Review',x:540,y:200,
+    desc:'Chega uma vez ao mês, antes do fechamento do mês. O time do PCI usa a planilha, clica no botão e sobe os dados para o SQL Server.'},
+  xD30:{type:'sheet',cap:'Planilha Excel',title:'D+30',x:540,y:310,
+    desc:'Segue o mesmo fluxo do Supply Review: planilha, botão e SQL Server.',
+    open:'A frequência de envio do D+30 não foi informada. Confirmar com o time de planejamento.'},
+  sql:{type:'bank',cap:'Banco de dados',title:'SQL Server',
+    desc:'Destino final dos cinco conjuntos de dados de produção e performance da mina.'}
+};
+
+const HOJE = {
+  nodes:{
+    ...BASE_NODES,
+    mina:{type:'team',cap:'Equipe',title:'Time de mina',x:270,y:420,
+      desc:'Extrai os dados do sistema de despacho, coloca em uma planilha e disponibiliza para o time do PCI uma vez ao mês.'},
+    xMensal:{type:'sheet',cap:'Planilha Excel',title:'Realizado mensal',x:540,y:420,
+      desc:'Recebida por e-mail. O PCI consolida a informação e sobe para o SQL Server.'},
+    xDiario:{type:'sheet',cap:'Planilha Excel',title:'Realizado diário',x:540,y:530,
+      desc:'Planilha Excel com conexão direta ao despacho. Ela lê os dados do dia e sobe para o SQL Server.'}
+  },
+  edges:[
+    {id:'e1',from:'plan',to:'xAnual',ds:['anual'],kind:'manual',label:'planilha, 1× ao ano',text:'O time de planejamento disponibiliza o plano anual em planilha Excel, uma vez ao ano.'},
+    {id:'e4',from:'xAnual',to:'sql',ds:['anual'],kind:'planilha',label:'botão',text:'O PCI clica no botão da planilha e os dados sobem para o SQL Server.'},
+    {id:'e2',from:'plan',to:'xSR',ds:['sr'],kind:'manual',label:'planilha, 1× ao mês',text:'O time de planejamento envia o Supply Review uma vez ao mês, antes do fechamento.'},
+    {id:'e5',from:'xSR',to:'sql',ds:['sr'],kind:'planilha',label:'botão',text:'O PCI clica no botão da planilha e os dados sobem para o SQL Server.'},
+    {id:'e3',from:'plan',to:'xD30',ds:['d30'],kind:'manual',label:'planilha',text:'O time de planejamento envia o D+30, o planejamento diário, no mesmo fluxo do Supply Review.'},
+    {id:'e6',from:'xD30',to:'sql',ds:['d30'],kind:'planilha',label:'botão',text:'O PCI clica no botão da planilha e os dados sobem para o SQL Server.'},
+    {id:'e7',from:'desp',to:'mina',ds:['mensal'],kind:'manual',label:'extração',text:'O time de mina extrai os dados realizados do sistema de despacho.'},
+    {id:'e8',from:'mina',to:'xMensal',ds:['mensal'],kind:'manual',label:'e-mail',text:'O time de mina coloca os dados em uma planilha e envia por e-mail ao PCI, uma vez ao mês.'},
+    {id:'e9',from:'xMensal',to:'sql',ds:['mensal'],kind:'manual',label:'consolida e sobe',text:'O PCI consolida a informação e sobe os dados para o SQL Server.'},
+    {id:'e10',from:'desp',to:'xDiario',ds:['diario'],kind:'planilha',label:'conexão do Excel',text:'Uma planilha Excel se conecta ao despacho e lê os dados do dia.'},
+    {id:'e11',from:'xDiario',to:'sql',ds:['diario'],kind:'planilha',label:'sobe, todo dia',text:'A mesma planilha sobe os dados para o SQL Server.'}
+  ]
+};
+
+const FUTURO = {
+  nodes:{
+    ...BASE_NODES,
+    cian:{type:'system',cap:'Projeto parado',title:'Cian',x:270,y:475,future:true,
+      desc:'Ferramenta que lê o sistema de despacho. O projeto de leitura direta está parado hoje.',
+      open:'Retomar o projeto é o que libera a coleta automática.'},
+    adf:{type:'sheet',cap:'Proposta',title:'Data Factory',x:540,y:475,future:true,sheetless:true,
+      desc:'Iria ao Cian todo dia, coletaria os dados de produção e performance da mina e os levaria ao SQL Server. O mesmo valeria para o fechamento mensal.',
+      open:'Presumimos que o Data Factory grava direto no SQL Server. Confirmar com o time técnico.'}
+  },
+  edges:[
+    HOJE.edges[0],HOJE.edges[1],HOJE.edges[2],HOJE.edges[3],HOJE.edges[4],HOJE.edges[5],
+    {id:'f1',from:'desp',to:'cian',ds:['mensal','diario'],kind:'auto',label:'leitura',text:'O Cian lê o sistema de despacho.'},
+    {id:'f2',from:'cian',to:'adf',ds:['mensal','diario'],kind:'auto',label:'coleta',text:'O Data Factory vai ao Cian todo dia e coleta os dados de produção e performance. O mesmo pode valer para o fechamento mensal.'},
+    {id:'f3',from:'adf',to:'sql',ds:['mensal','diario'],kind:'auto',label:'carga automática',text:'Os dados chegam ao SQL Server sem planilha no caminho.'}
+  ]
+};
+
+/* ---------- Estado ---------- */
+const state = {mode:'hoje', ds:null, node:null, edge:null};
+const $ = s => document.querySelector(s);
+const cur = () => state.mode==='hoje' ? HOJE : FUTURO;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let raf = 0;
+
+const W = n => n.type==='bank' ? SQL.w : NODE_W[n.type];
+const cy = n => n.y + OY;
+const pt = (id, side) => {
+  const n = cur().nodes[id];
+  if(id==='sql') return {x:SQL.x, y:null};
+  return {x: side==='out' ? n.x+W(n) : n.x, y:cy(n)};
+};
+function edgePath(e){
+  const a = pt(e.from,'out');
+  const b = pt(e.to,'in');
+  if(b.y===null) b.y = a.y;
+  const dx = (b.x-a.x)*0.5;
+  return {d:`M${a.x} ${a.y} C${a.x+dx} ${a.y} ${b.x-dx} ${b.y} ${b.x} ${b.y}`, a, b};
+}
+
+/* ---------- Linhagem ---------- */
+function lineageOf(nodeId){
+  const E = cur().edges;
+  const nodes = new Set([nodeId]), edges = new Set();
+  const walk = (dir) => {
+    const stack=[nodeId], seen=new Set([nodeId]);
+    while(stack.length){
+      const x = stack.pop();
+      E.forEach(e=>{
+        const from = dir==='up' ? e.to : e.from;
+        const to = dir==='up' ? e.from : e.to;
+        if(from===x){ edges.add(e.id); nodes.add(to); if(!seen.has(to)){seen.add(to);stack.push(to);} }
+      });
+    }
+  };
+  walk('up'); walk('down');
+  return {nodes,edges};
+}
+function activeSets(){
+  const E = cur().edges;
+  if(state.ds){
+    const edges = new Set(E.filter(e=>e.ds.includes(state.ds)).map(e=>e.id));
+    const nodes = new Set();
+    E.forEach(e=>{ if(edges.has(e.id)){nodes.add(e.from);nodes.add(e.to);} });
+    return {nodes,edges};
+  }
+  if(state.node) return lineageOf(state.node);
+  if(state.edge){
+    const e = E.find(x=>x.id===state.edge);
+    return {nodes:new Set([e.from,e.to]),edges:new Set([e.id])};
+  }
+  return null;
+}
+
+/* ---------- Desenho ---------- */
+function build(){
+  const {nodes, edges} = cur();
+  const c = $('#canvas');
+  c.innerHTML = '';
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS,'svg');
+  svg.setAttribute('class','edges');
+  svg.setAttribute('viewBox','0 0 1080 680');
+  svg.setAttribute('aria-hidden','false');
+  c.appendChild(svg);
+
+  // laje do SQL Server
+  const bank = document.createElement('button');
+  bank.type='button'; bank.className='bank'; bank.dataset.id='sql';
+  Object.assign(bank.style,{left:SQL.x+'px',top:SQL.y+'px',width:SQL.w+'px',height:SQL.h+'px'});
+  bank.innerHTML = `<span class="cap"><small>Banco de dados</small><b>SQL Server</b></span>`;
+  // entradas na laje
+  const entries = {};
+  edges.filter(e=>e.to==='sql').forEach(e=>{
+    const y = edgePath(e).a.y;
+    (entries[y] ||= {y,ids:[],names:[]}).ids.push(e.id);
+    e.ds.forEach(d=>{ const nm = DATASETS.find(x=>x.id===d).name; if(!entries[y].names.includes(nm)) entries[y].names.push(nm); });
+  });
+  Object.values(entries).forEach(en=>{
+    const s = document.createElement('div');
+    s.className='slot'; s.dataset.edges = en.ids.join(',');
+    s.style.top = (en.y - SQL.y) + 'px';
+    s.innerHTML = `<i></i><span>${en.names.join(' e ')}</span>`;
+    bank.appendChild(s);
+  });
+  c.appendChild(bank);
+
+  // arestas
+  edges.forEach(e=>{
+    const {d,a,b} = edgePath(e);
+    const g = document.createElementNS(NS,'g');
+    g.setAttribute('class','edge'); g.dataset.id=e.id; g.dataset.kind=e.kind;
+    g.setAttribute('tabindex','0'); g.setAttribute('role','button');
+    g.setAttribute('aria-label',`${e.label}: ${e.text}`);
+    const hit = document.createElementNS(NS,'path'); hit.setAttribute('d',d); hit.setAttribute('class','hit');
+    const ln = document.createElementNS(NS,'path'); ln.setAttribute('d',d); ln.setAttribute('class','ln'); ln.dataset.path='1';
+    g.append(hit,ln);
+    const pill = document.createElementNS(NS,'g'); pill.setAttribute('class','pill');
+    const rect = document.createElementNS(NS,'rect');
+    const t = document.createElementNS(NS,'text'); t.textContent = e.label;
+    pill.append(rect,t); g.appendChild(pill);
+    svg.appendChild(g);
+    g.addEventListener('click',()=>pick({edge:e.id}));
+    g.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick({edge:e.id});} });
+    e._g = g; e._ln = ln; e._rect = rect; e._t = t; e._pill = pill;
+  });
+
+  // nós
+  Object.entries(nodes).forEach(([id,n])=>{
+    if(id==='sql') return;
+    const b = document.createElement('button');
+    b.type='button'; b.dataset.id=id;
+    b.className = `node ${n.type}${n.future?' future':''}`;
+    if(n.sheetless){ b.className = 'node system future'; b.style.borderLeftWidth='7px'; }
+    b.style.left = n.x+'px'; b.style.top = (cy(n)-NODE_H/2)+'px';
+    b.style.width = W(n)+'px'; b.style.height = NODE_H+'px';
+    b.innerHTML = `<small>${n.cap}</small><b>${n.title}</b>`;
+    b.addEventListener('click',()=>pick({node:id}));
+    c.appendChild(b);
+  });
+
+  // posicionar rótulos depois que o texto existe
+  requestAnimationFrame(()=>{
+    edges.forEach(e=>{
+      const len = e._ln.getTotalLength();
+      const p = e._ln.getPointAtLength(len*0.5);
+      const w = e._t.getComputedTextLength() + 20;
+      e._t.setAttribute('x',p.x); e._t.setAttribute('y',p.y);
+      e._rect.setAttribute('x',p.x-w/2); e._rect.setAttribute('y',p.y-12);
+      e._rect.setAttribute('width',w); e._rect.setAttribute('height',24); e._rect.setAttribute('rx',12);
+    });
+  });
+  c.classList.remove('swap'); void c.offsetWidth; if(!reduce) c.classList.add('swap');
+  bank.addEventListener('click',()=>pick({node:'sql'}));
+  paint();
+}
+
+function paint(){
+  const act = activeSets();
+  const {edges} = cur();
+  document.querySelectorAll('.node,.bank').forEach(el=>{
+    const id = el.dataset.id;
+    el.classList.toggle('dim', !!act && !act.nodes.has(id));
+    el.classList.toggle('sel', state.node===id);
+    el.setAttribute('aria-pressed', state.node===id);
+  });
+  edges.forEach(e=>{
+    e._g.classList.toggle('dim', !!act && !act.edges.has(e.id));
+    e._g.classList.toggle('sel', state.edge===e.id);
+  });
+  document.querySelectorAll('.slot').forEach(s=>{
+    const ids = s.dataset.edges.split(',');
+    s.classList.toggle('dim', !!act && !ids.some(i=>act.edges.has(i)));
+  });
+  document.querySelectorAll('.chip').forEach(ch=>{
+    ch.setAttribute('aria-pressed', (ch.dataset.ds||'')===(state.ds||''));
+  });
+  document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed', b.dataset.mode===state.mode));
+}
+
+/* ---------- Seleção ---------- */
+function pick({ds=null,node=null,edge=null}){
+  const same = (ds&&state.ds===ds)||(node&&state.node===node)||(edge&&state.edge===edge);
+  state.ds = same?null:ds; state.node = same?null:node; state.edge = same?null:edge;
+  paint(); panel(); pulse();
+}
+
+function pulse(){
+  cancelAnimationFrame(raf);
+  document.querySelectorAll('.dot').forEach(d=>d.remove());
+  if(!state.ds || reduce) return;
+  const svg = document.querySelector('svg.edges');
+  const seq = cur().edges.filter(e=>e.ds.includes(state.ds));
+  const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  dot.setAttribute('r',7); dot.setAttribute('class','dot'); svg.appendChild(dot);
+  const dur = 950; let i = 0, t0 = performance.now();
+  const step = now=>{
+    const e = seq[i]; if(!e){ dot.remove(); return; }
+    const k = Math.min(1,(now-t0)/dur);
+    const L = e._ln.getTotalLength();
+    const p = e._ln.getPointAtLength(L*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2));
+    dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y);
+    if(k>=1){ i++; t0 = now; }
+    raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+
+/* ---------- Painel ---------- */
+function nameOf(id){ return cur().nodes[id].title; }
+function panel(){
+  const P = $('#panel'), {edges,nodes} = cur();
+  let h = '';
+  if(state.ds){
+    const d = DATASETS.find(x=>x.id===state.ds);
+    const steps = edges.filter(e=>e.ds.includes(d.id));
+    h += `<h2>${d.name}</h2><p class="cap">${d.freq}</p><h3>Caminho até o banco</h3><ol>${steps.map(e=>`<li>${e.text}</li>`).join('')}</ol>`;
+    const open = steps.map(e=>e.to).concat(steps.map(e=>e.from)).map(i=>nodes[i].open).filter(Boolean);
+    if(state.ds==='d30') h += `<h3>Em aberto</h3><div class="open">${nodes.xD30.open}</div>`;
+    else if(state.mode==='futuro' && (state.ds==='mensal'||state.ds==='diario')) h += `<h3>Em aberto</h3><div class="open">${nodes.adf.open}</div>`;
+    h += `<button class="clear" data-clear>Limpar seleção</button>`;
+  } else if(state.node){
+    const n = nodes[state.node];
+    const ins = edges.filter(e=>e.to===state.node), outs = edges.filter(e=>e.from===state.node);
+    h += `<h2>${n.title}</h2><p class="cap">${n.cap}</p><p>${n.desc}</p>`;
+    if(ins.length) h += `<h3>Recebe de</h3><ul>${[...new Set(ins.map(e=>e.from))].map(i=>`<li><button data-go="${i}">${nameOf(i)}</button></li>`).join('')}</ul>`;
+    if(outs.length) h += `<h3>Envia para</h3><ul>${[...new Set(outs.map(e=>e.to))].map(i=>`<li><button data-go="${i}">${nameOf(i)}</button></li>`).join('')}</ul>`;
+    if(n.open) h += `<h3>Em aberto</h3><div class="open">${n.open}</div>`;
+    h += `<button class="clear" data-clear>Limpar seleção</button>`;
+  } else if(state.edge){
+    const e = edges.find(x=>x.id===state.edge);
+    const kind = {manual:'Etapa manual',planilha:'Planilha com botão ou conexão',auto:'Automático'}[e.kind];
+    h += `<h2>${nameOf(e.from)} para ${nameOf(e.to)}</h2><p class="cap">${kind}</p><p>${e.text}</p>`;
+    h += `<h3>Conjuntos de dados neste trecho</h3><ul>${e.ds.map(d=>`<li><button data-ds="${d}">${DATASETS.find(x=>x.id===d).name}</button></li>`).join('')}</ul>`;
+    h += `<button class="clear" data-clear>Limpar seleção</button>`;
+  } else {
+    h += `<h2>Como ler</h2><p class="cap">Clique em qualquer elemento para ver de onde ele vem e para onde vai.</p>
+    <div class="legend">
+      <div><svg width="54" height="10"><line x1="0" y1="5" x2="54" y2="5" stroke="#F2B705" stroke-width="5"/></svg><span>Etapa manual: alguém monta, envia ou consolida</span></div>
+      <div><svg width="54" height="10"><line x1="0" y1="5" x2="54" y2="5" stroke="#5A6B73" stroke-width="3"/></svg><span>Planilha com botão ou conexão</span></div>
+      <div><svg width="54" height="10"><line x1="0" y1="5" x2="54" y2="5" stroke="#1E8A79" stroke-width="3" stroke-dasharray="9 7"/></svg><span>Automático, sem planilha no meio</span></div>
+    </div>
+    <div class="shapes">
+      <div><i class="s-team"></i>Equipe</div><div><i class="s-sys"></i>Sistema</div>
+      <div><i class="s-sheet"></i>Planilha</div><div><i class="s-bank"></i>Banco de dados</div>
+    </div>`;
+  }
+  P.innerHTML = h;
+  P.querySelector('[data-clear]')?.addEventListener('click',()=>pick({}));
+  P.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{state.ds=null;state.edge=null;state.node=b.dataset.go;paint();panel();pulse();}));
+  P.querySelectorAll('[data-ds]').forEach(b=>b.addEventListener('click',()=>{state.node=null;state.edge=null;state.ds=b.dataset.ds;paint();panel();pulse();}));
+}
+
+/* ---------- Frase de resumo ---------- */
+function sentence(){
+  const E = cur().edges;
+  const manual = DATASETS.filter(d=>E.some(e=>e.ds.includes(d.id)&&e.kind==='manual')).length;
+  const auto = DATASETS.filter(d=>E.some(e=>e.ds.includes(d.id)&&e.kind==='auto')).length;
+  $('#sentence').textContent = state.mode==='hoje'
+    ? `Hoje, ${manual} dos ${DATASETS.length} conjuntos de dados passam por uma etapa manual antes de chegar ao SQL Server. Só o realizado diário chega por conexão direta do Excel.`
+    : `Com o Data Factory lendo o Cian, ${auto} dos ${DATASETS.length} conjuntos chegam sozinhos e só ${manual} continuam dependendo de uma etapa manual: os três planos, que vêm do time de planejamento.`;
+}
+
+/* ---------- Início ---------- */
+function chips(){
+  const box = $('#sets');
+  box.innerHTML = `<button type="button" class="chip all" data-ds="" aria-pressed="true">Todos</button>` +
+    DATASETS.map(d=>`<button type="button" class="chip" data-ds="${d.id}" aria-pressed="false"><b>${d.name}</b><small>${d.freq}</small></button>`).join('');
+  box.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+    const id = c.dataset.ds;
+    if(!id){ state.ds=state.node=state.edge=null; paint(); panel(); pulse(); }
+    else pick({ds:id});
+  }));
+}
+document.querySelectorAll('.mode button').forEach(b=>b.addEventListener('click',()=>{
+  if(state.mode===b.dataset.mode) return;
+  state.mode = b.dataset.mode; state.ds=state.node=state.edge=null;
+  cancelAnimationFrame(raf); build(); sentence(); panel();
+}));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && (state.ds||state.node||state.edge)) pick({}); });
+
+chips(); build(); sentence(); panel();
+</script>
+</body>
+</html>
