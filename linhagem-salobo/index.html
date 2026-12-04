@@ -592,9 +592,17 @@ const DATASETS = [
 const H = 72, OY = 80;
 const W = {team:180, system:180, sheet:220, pipe:220, cloud:200};
 const COL = [0, 280, 550, 880];
-const SQLX = 880, SQLW = 200, SQLY = 50;
+let SQLX = 880; const SQLW = 200, SQLY = 50;
 const LANES = [{x:90,k:'laneOrigem'},{x:370,k:'lanePreparo'},{x:655,k:'laneArquivo'},{x:980,k:'laneDestino'}];
-const SEP = [230, 505, 820];
+const SEP = [230, 505, 820], SEP0 = SEP.slice();
+LANES.forEach(l=>{ l.x0=l.x; });
+/* Espalha as colunas na largura disponível, sem aumentar textos e ícones */
+function espalhar(nodes){
+  const vw=Math.max(1080,Math.min(2200,Math.round((svg.parentNode.clientWidth||1080)/1.05))), ex=(vw-1080)/3;
+  svg.setAttribute('viewBox','0 0 '+vw+' 720');
+  SQLX=880+ex*3; LANES.forEach((l,i)=>{ l.x=l.x0+ex*i; }); SEP0.forEach((x,i)=>{ SEP[i]=x+ex*(i+.5); });
+  Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c); });
+}
 
 const nPlan = {type:'team',x:COL[0],y:200,
   pt:{cap:'Planejamento',title:['IBP Sossego'],desc:'Disponibiliza o Budget, o Supply Review (planejamento mensal do ano corrente) e o D+30 (planejamento diário). São dados de produção e indicadores de performance.'},
@@ -849,6 +857,7 @@ function draw(){
   cancelAnimationFrame(raf);
   svg.innerHTML='';
   const sc=cur(), {nodes,edges}=sc, slabH=sc.slabH;
+  espalhar(nodes);
   svg.setAttribute('aria-label',T('aria')(L(MINAS[state.mina]).nome));
   const defs=el('defs',{},svg);
   const clip=el('clipPath',{id:'slab'},defs); el('rect',{x:SQLX,y:SQLY,width:SQLW,height:slabH,rx:14},clip);
@@ -1140,6 +1149,7 @@ function renderAll(){ filters(); draw(); resumo(); detail(); pulse(); }
 VBMSetup.on('idioma',()=>{ applyLang(); renderAll(); });
 VBMSetup.on('numero',()=>resumo());
 applyLang(); renderAll();
+let rzT=0, rzW=window.innerWidth; window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(window.innerWidth!==rzW){ rzW=window.innerWidth; renderAll(); } },150); });
 </script>
 </body>
 </html>
