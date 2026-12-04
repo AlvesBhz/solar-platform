@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="noite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Inspect · Gestão · Variação 3 — Casa de máquinas acesa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ───────── Tokens: noite na serra, luz acesa na janela ───────── */
+:root{
+  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --pine:#2C3E35; --pine-deep:#1C2922; --pine-mid:#3D5547;
+  --ease:cubic-bezier(.2,1,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
+  /* "pedra de rio": cantos orgânicos, nunca simétricos */
+  --pedra:26px 10px 26px 10px;
+  --pedra-sm:16px 6px 16px 6px;
+}
+[data-tema="noite"]{
+  --bg:#141a16; --bg-2:#1c241f; --bg-3:#26312a; --bg-4:#303c34;
+  --linha:rgba(255,236,205,.11); --linha-2:rgba(255,236,205,.2);
+  --fg:#f4ecdd; --fg-2:#c1b9a8; --fg-3:#8f897a;
+  --ambar:#f2b64c; --ambar-bg:rgba(242,182,76,.14);
+  --brasa:#f0704a; --brasa-bg:rgba(240,112,74,.15);
+  --sálvia:#8fc4a3; --sálvia-bg:rgba(143,196,163,.14);
+  --crepusculo:#b9a5d6; --crepusculo-bg:rgba(185,165,214,.15);
+  --barro:#e0a283;
+  --ceu-1:#1e2b27; --ceu-2:#3b3a30; --ceu-3:#6b4b34;
+  --serra-1:#27352e; --serra-2:#1b2822; --serra-3:#121b17;
+  --sombra:0 14px 34px rgba(0,0,0,.35);
+  --sol:#ffd27a; --sol-halo:rgba(255,190,90,.35);
+}
+[data-tema="dia"]{
+  --bg:#e7e3d1; --bg-2:#f6f2e4; --bg-3:#ece6d2; --bg-4:#ded7be;
+  --linha:rgba(44,62,53,.14); --linha-2:rgba(44,62,53,.28);
+  --fg:#1d2a23; --fg-2:#4b574f; --fg-3:#76796b;
+  --ambar:#a8650a; --ambar-bg:rgba(214,140,30,.2);
+  --brasa:#b5301a; --brasa-bg:rgba(196,60,30,.13);
+  --sálvia:#2f7a57; --sálvia-bg:rgba(47,122,87,.14);
+  --crepusculo:#6f56a0; --crepusculo-bg:rgba(111,86,160,.13);
+  --barro:#a85c3a;
+  --ceu-1:#bcd3cc; --ceu-2:#e8dcb8; --ceu-3:#f0c488;
+  --serra-1:#7c9788; --serra-2:#4f6e5e; --serra-3:#2c3e35;
+  --sombra:0 12px 28px rgba(44,62,53,.16);
+  --sol:#ffb62e; --sol-halo:rgba(255,170,40,.4);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--fg);font-size:14px;line-height:1.5;min-height:100vh;transition:background .5s,color .5s;overflow-x:hidden}
+body::before{ /* grão de papel de arroz, quase imperceptível */
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;z-index:0;
+  background:radial-gradient(1200px 500px at 85% -10%,var(--ambar-bg),transparent 60%),radial-gradient(900px 500px at -10% 110%,var(--sálvia-bg),transparent 60%);
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--ambar);outline-offset:3px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.app{position:relative;z-index:1;max-width:1480px;margin:0 auto;padding:14px 14px 90px}
+
+/* ───────── Barra do posto ───────── */
+.barra{display:flex;align-items:center;gap:12px;padding:6px 4px 14px;flex-wrap:wrap}
+.marca{display:flex;align-items:center;gap:10px;margin-right:auto}
+.marca svg{width:34px;height:34px;flex:none}
+.marca b{font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:.01em;line-height:1}
+.marca small{display:block;color:var(--fg-3);font-size:11.5px;margin-top:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:99px 99px 99px 8px;border:1px solid var(--linha-2);color:var(--fg-2);font-size:13px;font-weight:500;transition:all .25s var(--ease);min-height:36px}
+.chip:hover{border-color:var(--ambar);color:var(--fg)}
+.chip[aria-pressed="true"]{background:var(--ambar);color:#1a1409;border-color:var(--ambar)}
+.chip kbd{font-family:var(--mono);font-size:10.5px;opacity:.65}
+.ico-btn{width:38px;height:38px;border-radius:50% 50% 50% 10px;border:1px solid var(--linha-2);display:grid;place-items:center;transition:transform .35s var(--spring),border-color .2s}
+.ico-btn:hover{border-color:var(--ambar);transform:rotate(-12deg) scale(1.06)}
+.ico-btn svg{width:18px;height:18px}
+
+/* ───────── Céu da serra: linha do tempo do dia ───────── */
+.ceu{position:relative;border-radius:34px 12px 34px 12px;overflow:hidden;background:linear-gradient(180deg,var(--ceu-1) 0%,var(--ceu-2) 62%,var(--ceu-3) 100%);box-shadow:var(--sombra);isolation:isolate;transition:background .6s}
+.ceu-topo{position:relative;z-index:5;padding:26px 28px 0;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:start}
+.ceu h1{font-family:var(--serif);font-weight:500;font-style:italic;font-size:clamp(2.6rem,6.5vw,4.6rem);line-height:.9;letter-spacing:-.025em;color:#fff7e6;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+[data-tema="dia"] .ceu h1{color:#1d2a23;text-shadow:none}
+.ceu .resumo{margin-top:12px;max-width:46ch;font-size:15px;color:#f1e6cf;line-height:1.5}
+[data-tema="dia"] .ceu .resumo{color:#33423a}
+.ceu .resumo b{color:#fff;font-weight:600}
+[data-tema="dia"] .ceu .resumo b{color:#8f2410}
+.relogio{text-align:right;font-variant-numeric:tabular-nums}
+.relogio .hh{font-family:var(--serif);font-size:clamp(2rem,4vw,3rem);font-weight:500;line-height:1;color:#fff7e6}
+[data-tema="dia"] .relogio .hh{color:#1d2a23}
+.relogio small{display:block;color:#f1e6cf;opacity:.85;font-size:12px;margin-top:4px}
+[data-tema="dia"] .relogio small{color:#33423a}
+.paisagem{position:relative;height:clamp(190px,26vw,270px);margin-top:-6px}
+.paisagem svg.serra{position:absolute;inset:0;width:100%;height:100%}
+.sol{position:absolute;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 38%,#fff6d4,var(--sol) 55%);box-shadow:0 0 0 18px var(--sol-halo),0 0 80px 30px var(--sol-halo);transform:translate(-50%,-50%);z-index:1;left:var(--x);top:var(--y);transition:left 2.4s var(--ease),top 2.4s var(--ease)}
+[data-tema="noite"] .sol{background:radial-gradient(circle at 60% 38%,#fff,#f5e9c9 55%,#d9c79a);box-shadow:0 0 0 14px rgba(255,240,200,.1),0 0 60px 14px rgba(255,240,200,.14)}
+.eixo{position:absolute;left:3%;right:3%;bottom:12px;height:0;border-top:1.5px dashed rgba(255,236,205,.35);z-index:3}
+[data-tema="dia"] .eixo{border-color:rgba(255,255,255,.7)}
+.hora{position:absolute;bottom:-1px;transform:translateX(-50%);font-size:10.5px;color:#f1e6cf;opacity:.75;font-variant-numeric:tabular-nums;z-index:3}
+[data-tema="dia"] .hora{color:#fff}
+.agora{position:absolute;bottom:6px;top:34%;width:0;border-left:1.5px solid var(--ambar);z-index:3;left:var(--x);transition:left 2.4s var(--ease)}
+.agora::after{content:"agora";position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:600;background:var(--ambar);color:#1a1409;padding:1px 8px;border-radius:99px 99px 99px 3px}
+.pino{position:absolute;z-index:4;width:30px;height:30px;transform:translate(-50%,0);transition:transform .3s var(--spring);bottom:calc(14px + var(--alt,0px))}
+.pino i{display:block;width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--c);border:2px solid #fff7e6;box-shadow:0 4px 12px rgba(0,0,0,.35);transition:transform .3s var(--spring)}
+.pino:hover i,.pino.on i,.pino:focus-visible i{transform:rotate(-45deg) scale(1.25)}
+.pino span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;color:#1a1409;pointer-events:none}
+.pino .dica{position:absolute;bottom:40px;left:50%;transform:translateX(-50%) translateY(6px);background:var(--bg-2);color:var(--fg);border:1px solid var(--linha-2);border-radius:12px 12px 12px 3px;padding:7px 11px;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none;transition:all .25s var(--ease);box-shadow:var(--sombra);font-weight:500;display:block;inset:auto;place-items:unset;line-height:1.35;text-align:left}
+.pino:hover .dica,.pino:focus-visible .dica{opacity:1;transform:translateX(-50%) translateY(0)}
+.pino .dica small{display:block;color:var(--fg-3);font-weight:400}
+
+/* ───────── Painel: corpo ───────── */
+.corpo{display:grid;gap:18px;margin-top:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1080px){.corpo{grid-template-columns:minmax(0,1.75fr) minmax(340px,1fr);align-items:start}}
+.secao{background:var(--bg-2);border:1px solid var(--linha);border-radius:var(--pedra);padding:18px 16px 16px;box-shadow:var(--sombra)}
+.secao>header{display:flex;align-items:baseline;gap:10px;margin:0 4px 14px}
+.secao h2{font-family:var(--serif);font-weight:600;font-size:1.65rem;line-height:1;letter-spacing:-.01em;color:var(--fg)}
+.secao header .nota{color:var(--fg-3);font-size:12.5px;margin-left:auto;text-align:right}
+
+/* Quadro de vistorias (kanban) */
+.quadro{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:820px){.quadro{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:0 -6px;padding:0 6px 8px}.quadro .col{scroll-snap-align:start}}
+.col{background:var(--bg-3);border-radius:22px 8px 22px 8px;padding:10px;min-height:150px;display:flex;flex-direction:column;gap:9px}
+.col-topo{display:flex;align-items:center;gap:10px;padding:2px 4px 4px}
+.arco{width:34px;height:38px;border-radius:99px 99px 8px 8px;display:grid;place-items:end center;padding-bottom:4px;font-family:var(--serif);font-weight:600;font-size:19px;line-height:1;color:#1a1409;background:var(--c)}
+.col-topo b{font-size:13.5px;font-weight:600}
+.col-topo small{display:block;color:var(--fg-3);font-size:11.5px;font-weight:400}
+.vist{position:relative;background:var(--bg-2);border:1px solid var(--linha);border-radius:var(--pedra-sm);padding:11px 12px 11px 14px;display:grid;gap:6px;transition:transform .3s var(--ease),border-color .2s,box-shadow .3s;animation:chega .45s var(--spring) both}
+.vist::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--c,var(--linha-2))}
+.vist:hover{transform:translateY(-2px);border-color:var(--linha-2)}
+.vist.on{border-color:var(--ambar);box-shadow:0 0 0 3px var(--ambar-bg)}
+.vist .l1{display:flex;align-items:center;gap:8px}
+.vist .hr{font-family:var(--serif);font-weight:600;font-size:21px;line-height:1;font-variant-numeric:tabular-nums}
+.vist .un{font-weight:600;font-size:13.5px;line-height:1.25}
+.vist .tp{color:var(--fg-3);font-size:12px}
+.vist .l2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--fg-2)}
+.avatar{width:22px;height:22px;border-radius:50% 50% 50% 4px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#1a1409;background:var(--barro);flex:none}
+.avatar.vazio{background:transparent;border:1.5px dashed var(--brasa);color:var(--brasa)}
+.sinal{display:inline-flex;align-items:center;gap:5px;color:var(--brasa);font-size:11.5px;font-weight:500}
+.sinal::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--brasa)}
+.btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 13px;border-radius:99px 99px 99px 6px;font-size:12.5px;font-weight:600;border:1px solid var(--linha-2);transition:all .25s var(--ease)}
+.btn:hover{border-color:var(--ambar);background:var(--ambar-bg)}
+.btn.cheio{background:var(--ambar);color:#1a1409;border-color:var(--ambar)}
+.btn.cheio:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.perigo{border-color:var(--brasa);color:var(--brasa)}
+.vist .btn{justify-self:start;margin-top:2px}
+.vazio-col{color:var(--fg-3);font-size:12.5px;padding:18px 8px;text-align:center;border:1.5px dashed var(--linha-2);border-radius:var(--pedra-sm)}
+
+/* Triagem de ocorrências */
+.triagem{display:grid;gap:9px;list-style:none;padding:0}
+.oc{position:relative;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;background:var(--bg-3);border:1px solid var(--linha);border-radius:var(--pedra-sm);padding:12px 14px;cursor:pointer;transition:transform .3s var(--ease),border-color .2s,opacity .4s,max-height .5s var(--ease),margin .4s,padding .4s;max-height:200px;animation:chega .45s var(--spring) both}
+.oc:hover{transform:translateX(3px)}
+.oc.on{border-color:var(--ambar);box-shadow:0 0 0 3px var(--ambar-bg)}
+.oc.sai{opacity:0;transform:translateX(40px) scale(.96);max-height:0;padding-top:0;padding-bottom:0;margin-top:-9px;overflow:hidden;border-width:0}
+.gv{grid-row:1/4;width:44px;align-self:start;display:grid;justify-items:center;gap:4px;padding-top:2px}
+.gv svg{width:36px;height:36px}
+.gv small{font-size:10.5px;font-weight:600;color:var(--c)}
+.oc h3{font-size:14px;font-weight:600;line-height:1.3}
+.oc .meta{color:var(--fg-3);font-size:12px}
+.oc .acoes{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.prazo{font-size:11.5px;font-weight:500;color:var(--fg-2);margin-left:auto}
+.prazo.quente{color:var(--brasa)}
+.estado-oc{font-size:11.5px;font-weight:500;color:var(--sálvia)}
+
+/* Casinhas das unidades */
+.unidades{margin-top:18px}
+.grupo{margin:2px 4px 8px;display:flex;align-items:center;gap:10px;color:var(--fg-2);font-size:13px;font-weight:600}
+.grupo::after{content:"";flex:1;height:1px;background:var(--linha)}
+.grupo:not(:first-of-type){margin-top:18px}
+.casas{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.casa{position:relative;text-align:left;display:grid;grid-template-columns:72px 1fr;gap:4px 10px;align-items:center;background:var(--bg-3);border:1px solid var(--linha);border-radius:var(--pedra);padding:12px 14px 12px 8px;transition:transform .35s var(--spring),border-color .2s,opacity .3s,background .3s}
+.casa:hover{transform:translateY(-3px) rotate(-.4deg);border-color:var(--c)}
+.casa.apagada{opacity:.28;transform:scale(.97)}
+.casa .casa-svg{grid-row:1/4;width:72px;height:64px}
+.casa b{font-size:14px;font-weight:600;line-height:1.2}
+.casa .est{font-size:12px;font-weight:600;color:var(--c);display:flex;align-items:center;gap:6px}
+.casa .est::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.casa .ult{font-size:11.5px;color:var(--fg-3);line-height:1.35}
+.casa .pontos{position:absolute;top:10px;right:12px;display:flex;gap:4px}
+.casa .pontos i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.casa .pontos i.pulsa{animation:pulsa 1.8s ease-in-out infinite}
+@keyframes pulsa{0%,100%{box-shadow:0 0 0 0 var(--brasa-bg),0 0 0 0 transparent}50%{box-shadow:0 0 0 5px var(--brasa-bg)}}
+@keyframes chega{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+/* ilustração: luz da janela, fumaça */
+.casa .luz{fill:var(--janela,#4d5a50);transition:fill .9s calc(var(--i,0)*.25s)}
+.casa.acesa .luz{fill:var(--ambar);filter:drop-shadow(0 0 4px var(--ambar))}
+.fumaca circle{fill:var(--fg-3);opacity:0;animation:sobe 3.4s ease-out infinite}
+.fumaca circle:nth-child(2){animation-delay:1.1s}.fumaca circle:nth-child(3){animation-delay:2.2s}
+@keyframes sobe{0%{opacity:.6;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(6px,-16px) scale(1.5)}}
+.brilho{animation:brilha 2.4s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.brilho:nth-of-type(2){animation-delay:.8s}
+@keyframes brilha{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+
+/* ───────── Gaveta de detalhe ───────── */
+.veu{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}
+.veu.on{opacity:1;pointer-events:auto}
+.gaveta{transition:transform .45s var(--ease),visibility 0s .45s;position:fixed;z-index:50;background:var(--bg-2);border:1px solid var(--linha-2);box-shadow:var(--sombra);padding:22px 20px 26px;overflow:auto;transition:transform .45s var(--ease);
+  right:0;top:0;bottom:0;width:min(420px,100%);border-radius:34px 0 0 34px;transform:translateX(105%);visibility:hidden}
+.gaveta.on{transform:none;visibility:visible;transition:transform .45s var(--ease),visibility 0s}
+@media(max-width:700px){.gaveta{top:auto;left:0;width:100%;max-height:86vh;border-radius:30px 30px 0 0;transform:translateY(105%)}.gaveta.on{transform:none}}
+.gaveta h2{font-family:var(--serif);font-size:2rem;font-weight:600;line-height:1;margin:6px 0 4px}
+.gaveta .fechar{position:absolute;top:14px;right:14px}
+.gaveta .sub{color:var(--fg-3);font-size:13px;margin-bottom:14px}
+.gaveta .bloco{margin-top:18px}
+.gaveta .bloco h4{font-size:12.5px;font-weight:600;color:var(--fg-2);margin-bottom:8px}
+.gaveta .linhas{display:flex;flex-wrap:wrap;gap:7px}
+.gaveta select{width:100%;min-height:40px;border-radius:12px 12px 12px 4px;border:1px solid var(--linha-2);background:var(--bg-3);color:var(--fg);padding:0 12px;font:inherit}
+.gaveta .aviso{margin-top:10px;padding:10px 12px;border-radius:14px 14px 14px 4px;background:var(--brasa-bg);color:var(--brasa);font-size:12.5px;font-weight:500}
+.mini{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linha);font-size:13px}
+.mini:last-child{border:0}
+.mini span{flex:1}
+.mini small{color:var(--fg-3)}
+.hist li{list-style:none;position:relative;padding:0 0 12px 18px;font-size:12.5px;color:var(--fg-2)}
+.hist li::before{content:"";position:absolute;left:3px;top:6px;width:7px;height:7px;border-radius:50%;background:var(--ambar)}
+.hist li::after{content:"";position:absolute;left:6px;top:15px;bottom:-2px;width:1px;background:var(--linha-2)}
+.hist li:last-child::after{display:none}
+
+/* ───────── Atalhos, toast ───────── */
+.atalhos{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;display:flex;gap:4px 14px;flex-wrap:wrap;justify-content:center;padding:8px 18px;border-radius:99px 99px 99px 12px;background:var(--bg-2);border:1px solid var(--linha-2);box-shadow:var(--sombra);font-size:12px;color:var(--fg-2);max-width:calc(100% - 20px)}
+.atalhos span{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+kbd{font-family:var(--mono);font-size:11px;min-width:22px;height:22px;padding:0 6px;display:inline-grid;place-items:center;border-radius:7px 7px 7px 2px;background:var(--bg-4);color:var(--fg);border:1px solid var(--linha-2);border-bottom-width:2px}
+@media(max-width:700px){.atalhos{display:none}}
+.toast{position:fixed;left:50%;bottom:70px;transform:translate(-50%,20px);opacity:0;z-index:60;background:var(--fg);color:var(--bg);padding:11px 18px;border-radius:99px 99px 99px 10px;font-weight:500;font-size:13.5px;display:flex;gap:14px;align-items:center;transition:all .4s var(--spring);pointer-events:none;max-width:calc(100% - 24px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){.toast{bottom:18px}}
+dialog{margin:auto;border:1px solid var(--linha-2);background:var(--bg-2);color:var(--fg);border-radius:34px 12px 34px 12px;padding:26px 28px;width:min(460px,92vw);box-shadow:var(--sombra)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{font-family:var(--serif);font-size:1.9rem;margin-bottom:12px}
+dialog .tabela{display:grid;grid-template-columns:auto 1fr;gap:9px 14px;align-items:center;font-size:13.5px}
+.rodape{margin-top:26px;text-align:center;color:var(--fg-3);font-size:12px}
+@media(max-width:700px){.ceu-topo{grid-template-columns:1fr;padding:20px 18px 0}.relogio{text-align:left;order:-1}.relogio .hh{font-size:1.6rem}.hora:nth-child(even){display:none}.pino .dica{white-space:normal;width:150px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="barra">
+    <div class="marca">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 32 L13 12 L20 22 L26 14 L38 32 Z" fill="var(--pine-mid)"/><path d="M2 32 L13 12 L20 22 L26 14 L38 32 Z" fill="none" stroke="var(--ambar)" stroke-width="1.6" stroke-linejoin="round"/><circle cx="29" cy="9" r="4" fill="var(--ambar)"/></svg>
+      <div><b>Solar Inspect</b><small>Gestão · visão do dia</small></div>
+    </div>
+    <div class="chips" id="chips-prop" role="group" aria-label="Pousada"></div>
+    <button class="ico-btn" id="btn-tema" aria-label="Alternar entre noite e dia (tecla T)" title="Noite / dia (T)"></button>
+    <button class="ico-btn" id="btn-ajuda" aria-label="Ver atalhos de teclado (tecla ?)" title="Atalhos (?)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></button>
+  </header>
+
+  <section class="ceu" aria-label="O dia nas pousadas">
+    <div class="ceu-topo">
+      <div>
+        <h1 id="saudacao">Boa tarde.</h1>
+        <p class="resumo" id="resumo"></p>
+      </div>
+      <div class="relogio"><div class="hh" id="hh">13:52</div><small id="data">sexta-feira, 13 de novembro</small></div>
+    </div>
+    <div class="paisagem" id="paisagem">
+      <svg class="serra" viewBox="0 0 1200 270" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="var(--serra-1)" d="M0 150 L90 108 L170 138 L270 70 L360 126 L450 96 L560 150 L660 84 L760 132 L850 92 L960 146 L1060 100 L1200 138 L1200 270 L0 270Z"/>
+        <path fill="var(--serra-2)" d="M0 190 L110 150 L210 176 L330 120 L430 170 L540 138 L650 186 L770 128 L880 172 L990 140 L1100 178 L1200 156 L1200 270 L0 270Z"/>
+        <path fill="var(--serra-3)" d="M0 232 L140 204 L260 226 L400 192 L520 224 L660 198 L790 228 L930 200 L1060 226 L1200 208 L1200 270 L0 270Z"/>
+      </svg>
+      <div class="sol" id="sol" style="--x:4%;--y:92%"></div>
+      <div class="eixo" id="eixo"></div>
+      <div class="agora" id="agora" style="--x:4%"></div>
+      <div id="pinos"></div>
+    </div>
+  </section>
+
+  <main class="corpo">
+    <section class="secao" aria-labelledby="t-quadro">
+      <header><h2 id="t-quadro">Vistorias de hoje</h2><span class="nota" id="nota-quadro"></span></header>
+      <div class="quadro" id="quadro"></div>
+    </section>
+
+    <section class="secao" aria-labelledby="t-triagem">
+      <header><h2 id="t-triagem">Quem pede primeiro</h2><span class="nota" id="nota-triagem"></span></header>
+      <ul class="triagem" id="triagem"></ul>
+    </section>
+  </main>
+
+  <section class="secao unidades" aria-labelledby="t-un">
+    <header><h2 id="t-un">Casas</h2>
+      <div class="chips" id="chips-estado" role="group" aria-label="Filtrar por situação" style="margin-left:auto"></div>
+    </header>
+    <div id="casas"></div>
+  </section>
+
+  <p class="rodape">Dados de demonstração copiados do protótipo · variação visual da tela T20 (/gestao)</p>
+</div>
+
+<div class="veu" id="veu"></div>
+<aside class="gaveta" id="gaveta" role="dialog" aria-modal="true" aria-label="Detalhe" tabindex="-1"></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="atalhos" aria-label="Atalhos de teclado">
+  <span><kbd>j</kbd><kbd>k</kbd> navegar ocorrências</span><span><kbd>↵</kbd> abrir</span><span><kbd>a</kbd> assumir</span><span><kbd>r</kbd> resolver</span><span><kbd>1</kbd>–<kbd>5</kbd> situação</span><span><kbd>p</kbd> pousada</span><span><kbd>t</kbd> noite/dia</span><span><kbd>?</kbd> ajuda</span>
+</div>
+<dialog id="ajuda"><h2>Atalhos do posto</h2>
+  <div class="tabela">
+    <span><kbd>j</kbd> <kbd>k</kbd></span><span>Próxima / anterior ocorrência da fila</span>
+    <span><kbd>↵</kbd></span><span>Abrir a ocorrência selecionada</span>
+    <span><kbd>a</kbd></span><span>Assumir o tratamento da ocorrência</span>
+    <span><kbd>r</kbd></span><span>Resolver a ocorrência</span>
+    <span><kbd>1</kbd>…<kbd>5</kbd></span><span>Filtrar casas: liberado, ocupado, limpeza, bloqueado, manutenção</span>
+    <span><kbd>0</kbd></span><span>Mostrar todas as casas</span>
+    <span><kbd>p</kbd></span><span>Trocar de pousada</span>
+    <span><kbd>t</kbd></span><span>Alternar noite e dia</span>
+    <span><kbd>Esc</kbd></span><span>Fechar painel</span>
+  </div>
+  <p style="margin-top:18px"><button class="btn cheio" id="fecha-ajuda" type="button">Entendi</button></p>
+</dialog>
+
+<script>
+/* ───────── Dados mock (copiados de src/mocks/unidades.ts, gestao.ts e envios.ts) ───────── */
+const HOJE = '2026-11-13';
+const ESTADOS = {
+  liberado:   { label:'Liberado',   cor:'var(--sálvia)',       tecla:'1' },
+  ocupado:    { label:'Ocupado',    cor:'var(--ambar)',        tecla:'2' },
+  em_limpeza: { label:'Em limpeza', cor:'var(--crepusculo)',   tecla:'3' },
+  bloqueado:  { label:'Bloqueado',  cor:'var(--brasa)',        tecla:'4' },
+  manutencao: { label:'Manutenção', cor:'var(--barro)',        tecla:'5' },
+};
+const GRAV = { critica:{label:'Crítica',cor:'var(--brasa)',ord:0}, media:{label:'Média',cor:'var(--ambar)',ord:1}, baixa:{label:'Baixa',cor:'var(--sálvia)',ord:2} };
+const RESPONSAVEIS = ['Equipe de manutenção','Governança','Carla Dias','Bruno Lima'];
+const unidades = [
+  { id:'chale-ipe', nome:'Chalé Ipê', tipo:'Chalé', prop:'Pousada Solar do Espinhaço', estado:'liberado', ult:{tipo:'Entrada',data:'2026-11-13T10:42:00',quem:'Ana Souza',sinal:false} },
+  { id:'chale-candeia', nome:'Chalé Candeia', tipo:'Chalé', prop:'Pousada Solar do Espinhaço', estado:'ocupado', ult:{tipo:'Entrada',data:'2026-11-12T14:05:00',quem:'Ana Souza',sinal:false} },
+  { id:'chale-arnica', nome:'Chalé Arnica', tipo:'Chalé', prop:'Pousada Solar do Espinhaço', estado:'em_limpeza', ult:{tipo:'Saída',data:'2026-11-13T11:20:00',quem:'Bruno Lima',sinal:false} },
+  { id:'chale-sempre-viva', nome:'Chalé Sempre-viva', tipo:'Chalé', prop:'Pousada Solar do Espinhaço', estado:'bloqueado', ult:{tipo:'Entrada',data:'2026-11-13T09:10:00',quem:'Bruno Lima',sinal:true} },
+  { id:'quarto-101', nome:'Quarto 101', tipo:'Quarto', prop:'Hotel Lapinha', andar:'Térreo', estado:'manutencao', ult:{tipo:'Manutenção preventiva',data:'2026-11-11T16:30:00',quem:'Carla Dias',sinal:false} },
+  { id:'quarto-102', nome:'Quarto 102', tipo:'Quarto', prop:'Hotel Lapinha', andar:'Térreo', estado:'liberado', ult:{tipo:'Entrada',data:'2026-11-13T08:15:00',quem:'Carla Dias',sinal:false} },
+  { id:'suite-201', nome:'Suíte 201', tipo:'Suíte', prop:'Hotel Lapinha', andar:'1º andar', estado:'ocupado', ult:{tipo:'Entrada',data:'2026-11-12T12:00:00',quem:'Carla Dias',sinal:false} },
+];
+const ocorrencias = [
+  { id:'o-1', unidadeId:'chale-candeia', descricao:'Lâmpada do abajur queimada', gravidade:'baixa', prazo:'2026-11-16', ambiente:'Quarto', status:'aberta', resp:null, hist:['Criada na vistoria (Entrada)'] },
+  { id:'o-2', unidadeId:'chale-sempre-viva', descricao:'Vazamento na ducha do banheiro', gravidade:'critica', prazo:'2026-11-14', ambiente:'Banheiro', status:'aberta', resp:null, hist:['Criada na vistoria (Entrada)','Unidade bloqueada automaticamente'] },
+  { id:'o-3', unidadeId:'chale-sempre-viva', descricao:'Toalha de rosto faltando', gravidade:'media', prazo:'2026-11-15', ambiente:'Banheiro', status:'aberta', resp:null, hist:['Criada na vistoria (Entrada)'] },
+  { id:'o-4', unidadeId:'quarto-101', descricao:'Ar-condicionado sem refrigerar', gravidade:'critica', prazo:'2026-11-14', ambiente:'Quarto', status:'aberta', resp:null, hist:['Criada na vistoria (Manutenção preventiva)'] },
+];
+/* Vistorias de hoje: v-1018 e v-1009 vêm de envios.ts; as demais são agenda fictícia para a demonstração. */
+const vistorias = [
+  { id:'v-1018', unidadeId:'chale-sempre-viva', tipo:'Entrada', hora:'09:07', status:'concluida', resp:'Bruno Lima', sinal:'Duração de 3 min, abaixo do mínimo de 4' },
+  { id:'v-1009', unidadeId:'chale-arnica', tipo:'Saída', hora:'11:02', status:'concluida', resp:'Bruno Lima' },
+  { id:'v-1040', unidadeId:'chale-ipe', tipo:'Entrada', hora:'13:48', status:'em_andamento', resp:'Ana Souza' },
+  { id:'v-1041', unidadeId:'quarto-102', tipo:'Conferência de enxoval', hora:'14:30', status:'agendada', resp:'Carla Dias' },
+  { id:'v-1042', unidadeId:'suite-201', tipo:'Saída', hora:'15:30', status:'agendada', resp:'Carla Dias' },
+  { id:'v-1043', unidadeId:'chale-candeia', tipo:'Saída', hora:'16:00', status:'agendada', resp:'Ana Souza' },
+  { id:'v-1044', unidadeId:'quarto-101', tipo:'Manutenção preventiva', hora:'17:00', status:'agendada', resp:null },
+];
+
+/* ───────── Estado da tela ───────── */
+const S = { luzes:false, prop:'', estado:'', sel:0, aberta:null, minutosExtra:0 };
+const $ = (s) => document.querySelector(s);
+const un = (id) => unidades.find((u) => u.id === id);
+const emAberto = (o) => o.status === 'aberta' || o.status === 'em_tratamento';
+const props = [...new Set(unidades.map((u) => u.prop))];
+const COL = { agendada:{t:'A caminho',cor:'var(--fg-3)',sub:'ainda não começaram'}, em_andamento:{t:'No local',cor:'var(--ambar)',sub:'vistoriador em campo'}, concluida:{t:'Entregues',cor:'var(--sálvia)',sub:'registro final'} };
+const inicial = (n) => n.split(' ').map((p) => p[0]).slice(0,2).join('');
+const dia = (iso) => new Date(iso.length === 10 ? iso + 'T12:00' : iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
+const hhmm = (iso) => new Date(iso).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const visiveis = () => new Set(unidades.filter((u) => !S.prop || u.prop === S.prop).map((u) => u.id));
+const ocFila = () => { const v = visiveis(); return ocorrencias.filter((o) => emAberto(o) && v.has(o.unidadeId)).sort((a,b) => GRAV[a.gravidade].ord - GRAV[b.gravidade].ord || a.prazo.localeCompare(b.prazo)); };
+const vsHoje = () => { const v = visiveis(); return vistorias.filter((x) => v.has(x.unidadeId)); };
+const minAgora = () => { const base = 13*60 + 52; return Math.min(base + S.minutosExtra, 19*60); };
+const fmtMin = (m) => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+const diasAte = (p) => Math.round((new Date(p+'T12:00') - new Date(HOJE+'T12:00')) / 864e5);
+const prazoTxt = (p) => { const d = diasAte(p); return d < 0 ? `venceu há ${-d} d` : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : `vence ${dia(p)}`; };
+
+/* ───────── Ilustrações ───────── */
+const ICONES = {
+  sol:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  lua:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+};
+function casaSvg(est){
+  const roof = { liberado:'#5c8d72', ocupado:'#c98a2e', em_limpeza:'#8c78ad', bloqueado:'#c4533a', manutencao:'#b5775a' }[est];
+  const extra = {
+    ocupado:'<g class="fumaca"><circle cx="50" cy="16" r="3"/><circle cx="50" cy="16" r="3"/><circle cx="50" cy="16" r="3"/></g>',
+    em_limpeza:'<path class="brilho" d="M58 8 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6z" fill="#e9dcff"/><path class="brilho" d="M10 20 l1.1 2.8 2.8 1.1 -2.8 1.1 -1.1 2.8 -1.1 -2.8 -2.8 -1.1 2.8 -1.1z" fill="#e9dcff"/>',
+    bloqueado:'<g transform="translate(50 44)"><rect x="-8" y="-2" width="16" height="12" rx="3" fill="#2a1410" stroke="#ffd9cf" stroke-width="1.6"/><path d="M-4 -2v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#ffd9cf" stroke-width="1.6"/></g>',
+    manutencao:'<g transform="translate(51 44)"><circle r="8" fill="#2a1d14" stroke="#ffe0cc" stroke-width="1.6"/><path d="M-3 3 L3 -3 M-1 -4 a3 3 0 0 1 5 2" stroke="#ffe0cc" stroke-width="1.8" stroke-linecap="round" fill="none"/></g>',
+    liberado:'',
+  }[est];
+  return `<svg class="casa-svg" viewBox="0 0 72 64" aria-hidden="true">
+    <ellipse cx="34" cy="58" rx="28" ry="4" fill="rgba(0,0,0,.25)"/>
+    <rect x="45" y="14" width="7" height="16" rx="1.5" fill="var(--bg-4)"/>
+    <path d="M6 32 L34 10 L62 32 Z" fill="${roof}"/>
+    <rect x="11" y="31" width="46" height="26" rx="3" fill="var(--bg-4)"/>
+    <path class="luz" d="M18 49 V43 a6 6 0 0 1 12 0 V49Z"/>
+    <path d="M38 57 V43 a5 5 0 0 1 10 0 V57Z" fill="var(--bg-2)"/>
+    ${extra}</svg>`;
+}
+function gravSvg(g){
+  const c = GRAV[g].cor;
+  const forma = { critica:`<path d="M18 4 L33 31 H3Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><path d="M18 14v8M18 26.5v.5" stroke="#1a1409" stroke-width="2.4" stroke-linecap="round"/>`,
+    media:`<path d="M18 3 L33 18 18 33 3 18Z" fill="${c}" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><path d="M18 11v9M18 24v.5" stroke="#1a1409" stroke-width="2.4" stroke-linecap="round"/>`,
+    baixa:`<circle cx="18" cy="18" r="14" fill="${c}"/><path d="M18 16v9M18 11v.5" stroke="#1a1409" stroke-width="2.4" stroke-linecap="round"/>` }[g];
+  return `<svg viewBox="0 0 36 36" aria-hidden="true">${forma}</svg>`;
+}
+
+/* ───────── Render ───────── */
+function renderChips(){
+  $('#chips-prop').innerHTML = ['',...props].map((p) => `<button class="chip" type="button" aria-pressed="${S.prop===p}" data-prop="${p}">${p||'Todas as pousadas'}${p===''?' <kbd>p</kbd>':''}</button>`).join('');
+  const v = unidades.filter((u) => !S.prop || u.prop === S.prop);
+  $('#chips-estado').innerHTML = `<button class="chip" type="button" aria-pressed="${!S.estado}" data-est="">Todas <kbd>0</kbd></button>` + Object.entries(ESTADOS).map(([k,e]) => `<button class="chip" type="button" aria-pressed="${S.estado===k}" data-est="${k}">${e.label} ${v.filter((u) => u.estado===k).length} <kbd>${e.tecla}</kbd></button>`).join('');
+}
+function renderCeu(){
+  const m = minAgora(), ini = 6*60, fim = 19*60, pct = (x) => 3 + (x-ini)/(fim-ini)*94;
+  const arco = (x) => { const t = (x-ini)/(fim-ini); return 100 - Math.sin(Math.PI*Math.min(Math.max(t,0),1))*78; };
+  const sol = $('#sol');
+  if (S.pronto) { sol.style.setProperty('--x', pct(m)+'%'); sol.style.setProperty('--y', arco(m)+'%'); $('#agora').style.setProperty('--x', pct(m)+'%'); }
+  $('#hh').textContent = fmtMin(m);
+  $('#saudacao').textContent = m < 12*60 ? 'Bom dia.' : m < 18*60 ? 'Boa tarde.' : 'Boa noite.';
+  $('#eixo').innerHTML = [7,9,11,13,15,17,19].map((h) => `<span class="hora" style="left:${(pct(h*60)-3)/94*100}%">${h}h</span>`).join('');
+  const vs = vsHoje(), cor = { agendada:'var(--fg-2)', em_andamento:'var(--ambar)', concluida:'var(--sálvia)' };
+  $('#pinos').innerHTML = vs.map((v,i) => {
+    const [h,mi] = v.hora.split(':').map(Number), x = pct(h*60+mi), u = un(v.unidadeId);
+    const c = v.sinal ? 'var(--brasa)' : cor[v.status];
+    return `<button class="pino${S.aberta===v.id?' on':''}" type="button" data-pino="${v.id}" style="left:${x}%;--c:${c};--alt:${(i%2)*34}px" aria-label="${v.hora} ${u.nome}, ${v.tipo}, ${COL[v.status].t}"><i></i><span>${u.nome.split(' ').pop()[0]}</span><b class="dica">${v.hora} · ${u.nome}<small>${v.tipo} · ${COL[v.status].t.toLowerCase()}</small></b></button>`;
+  }).join('');
+  const crit = ocFila().filter((o) => o.gravidade==='critica').length, ag = vs.filter((v) => v.status==='agendada').length, an = vs.filter((v) => v.status==='em_andamento').length;
+  const partes = [];
+  partes.push(an ? `<b>${an} vistoria${an>1?'s':''} em campo</b> agora` : 'Ninguém em campo agora');
+  partes.push(ag ? `${ag} ainda ${ag>1?'chegam':'chega'} hoje` : 'nada mais agendado');
+  $('#resumo').innerHTML = partes.join(', ') + '. ' + (crit ? `<b>${crit} ocorrência${crit>1?'s críticas pedem':' crítica pede'} você</b> antes do fim do dia.` : 'Nenhuma ocorrência crítica aberta.');
+}
+function renderQuadro(){
+  const vs = vsHoje();
+  $('#nota-quadro').textContent = `${vs.filter((v) => v.status==='concluida').length} de ${vs.length} entregues`;
+  $('#quadro').innerHTML = Object.entries(COL).map(([st,c]) => {
+    const l = vs.filter((v) => v.status===st).sort((a,b) => a.hora.localeCompare(b.hora));
+    return `<div class="col" style="--c:${st==='agendada'?'var(--bg-4)':c.cor}"><div class="col-topo"><span class="arco" style="${st==='agendada'?'color:var(--fg)':''}">${l.length}</span><div><b>${c.t}</b><small>${c.sub}</small></div></div>`
+      + (l.map((v) => {
+        const u = un(v.unidadeId);
+        const btn = st==='agendada' ? `<button class="btn" data-ini="${v.id}" type="button">Iniciar agora</button>` : st==='em_andamento' ? `<button class="btn cheio" data-fim="${v.id}" type="button">Concluir</button>` : '';
+        return `<article class="vist${S.aberta===v.id?' on':''}" id="v-${v.id}" style="--c:${v.sinal?'var(--brasa)':c.cor}"><div class="l1"><span class="hr">${v.hora}</span><div><div class="un">${u.nome}</div><div class="tp">${v.tipo}</div></div></div>
+          <div class="l2">${v.resp ? `<span class="avatar" aria-hidden="true">${inicial(v.resp)}</span>${v.resp}` : `<span class="avatar vazio" aria-hidden="true">?</span><span style="color:var(--brasa);font-weight:500">Sem responsável</span>`}</div>
+          ${v.sinal ? `<div class="sinal">Sinalizada: ${v.sinal.toLowerCase()}</div>` : ''}${btn}</article>`;
+      }).join('') || `<div class="vazio-col">${st==='em_andamento'?'Ninguém em campo.':st==='agendada'?'Nada agendado.':'Nada entregue ainda.'}</div>`) + `</div>`;
+  }).join('');
+}
+function renderTriagem(){
+  const l = ocFila();
+  if (S.sel >= l.length) S.sel = Math.max(0, l.length-1);
+  $('#nota-triagem').textContent = l.length ? `${l.length} em aberto, da mais grave à mais leve` : '';
+  $('#triagem').innerHTML = l.map((o,i) => {
+    const u = un(o.unidadeId), g = GRAV[o.gravidade], d = diasAte(o.prazo);
+    return `<li class="oc${i===S.sel?' on':''}" data-oc="${o.id}" style="--c:${g.cor}" tabindex="0" role="button" aria-label="${g.label}: ${o.descricao}, ${u.nome}">
+      <div class="gv">${gravSvg(o.gravidade)}<small>${g.label}</small></div>
+      <div><h3>${o.descricao}</h3><div class="meta">${u.nome} · ${o.ambiente}</div></div>
+      <div class="acoes">${o.status==='em_tratamento' ? `<span class="estado-oc">Com ${o.resp}</span>` : `<button class="btn" data-assumir="${o.id}" type="button">Assumir</button>`}<button class="btn ${o.gravidade==='critica'?'perigo':''}" data-resolver="${o.id}" type="button">Resolver</button><span class="prazo ${d<=1?'quente':''}">${prazoTxt(o.prazo)}</span></div></li>`;
+  }).join('') || `<li class="vazio-col" style="list-style:none">Tudo em ordem. Quando algo precisar de você, aparece aqui.</li>`;
+}
+function renderCasas(){
+  const filtrado = (u) => !S.estado || u.estado === S.estado;
+  const gr = props.filter((p) => !S.prop || p === S.prop);
+  $('#casas').innerHTML = gr.map((p) => `<div class="grupo">${p}</div><div class="casas">` + unidades.filter((u) => u.prop===p).map((u,i) => {
+    const e = ESTADOS[u.estado], os = ocorrencias.filter((o) => o.unidadeId===u.id && emAberto(o));
+    const ult = `${u.ult.tipo} · ${dia(u.ult.data)}, ${hhmm(u.ult.data)} · ${u.ult.quem.split(' ')[0]}`;
+    return `<button class="casa${filtrado(u)?'':' apagada'}${u.estado==='liberado'&&S.luzes?' acesa':''}" data-lib="${u.estado==='liberado'?1:0}" type="button" data-casa="${u.id}" style="--c:${e.cor};--i:${i}" aria-label="${u.nome}, ${e.label}, ${os.length} ocorrências em aberto">
+      ${casaSvg(u.estado)}<span class="pontos">${os.map((o) => `<i style="--c:${GRAV[o.gravidade].cor}" class="${o.gravidade==='critica'?'pulsa':''}"></i>`).join('')}</span>
+      <b>${u.nome}</b><span class="est">${e.label}</span><span class="ult">${ult}</span></button>`;
+  }).join('') + `</div>`).join('');
+}
+function renderTudo(){ renderChips(); renderCeu(); renderQuadro(); renderTriagem(); renderCasas(); }
+
+/* ───────── Gaveta ───────── */
+function abrirGaveta(html){
+  const g = $('#gaveta'); g.innerHTML = `<button class="ico-btn fechar" type="button" data-fechar aria-label="Fechar (Esc)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` + html;
+  g.classList.add('on'); $('#veu').classList.add('on'); g.focus();
+}
+function fecharGaveta(){ $('#gaveta').classList.remove('on'); $('#veu').classList.remove('on'); S.aberta = null; renderCeu(); renderQuadro(); }
+function gavetaOc(id){
+  const o = ocorrencias.find((x) => x.id===id), u = un(o.unidadeId), g = GRAV[o.gravidade];
+  abrirGaveta(`<div style="display:flex;gap:10px;align-items:center;color:${g.cor};font-weight:600;font-size:13px"><span style="width:30px">${gravSvg(o.gravidade)}</span>${g.label} · ${o.status==='aberta'?'aberta':'em tratamento'}</div>
+    <h2>${o.descricao}</h2><p class="sub">${u.nome} · ${o.ambiente} · ${prazoTxt(o.prazo)}</p>
+    <div class="bloco"><h4>Quem cuida</h4><select id="sel-resp" aria-label="Responsável"><option value="">Sem responsável</option>${RESPONSAVEIS.map((r) => `<option ${o.resp===r?'selected':''}>${r}</option>`).join('')}</select></div>
+    <div class="bloco"><div class="linhas"><button class="btn cheio" type="button" data-assumir-g="${o.id}">Assumir tratamento</button><button class="btn" type="button" data-resolver="${o.id}">Resolver</button></div>
+    ${o.gravidade==='critica' ? `<p class="aviso">Enquanto houver ocorrência crítica aberta, ${u.nome} não pode voltar à venda.</p>` : ''}</div>
+    <div class="bloco"><h4>Histórico</h4><ul class="hist" style="padding:0">${o.hist.map((h) => `<li>${h}</li>`).join('')}</ul></div>`);
+}
+function gavetaCasa(id){
+  const u = un(id), e = ESTADOS[u.estado], os = ocorrencias.filter((o) => o.unidadeId===id && emAberto(o)), crit = os.some((o) => o.gravidade==='critica');
+  abrirGaveta(`<div style="width:96px">${casaSvg(u.estado).replace('class="casa-svg"','style="width:96px;height:86px"')}</div>
+    <h2>${u.nome}</h2><p class="sub">${u.prop}${u.andar?' · '+u.andar:''} · <span style="color:${e.cor};font-weight:600">${e.label}</span></p>
+    <div class="bloco"><h4>Mudar situação</h4><div class="linhas">${Object.entries(ESTADOS).filter(([k]) => k!==u.estado).map(([k,x]) => `<button class="btn" type="button" data-estado="${k}" data-un="${id}" style="--c:${x.cor}">${x.label}</button>`).join('')}</div>
+    ${crit ? `<p class="aviso">Há ocorrência crítica aberta: resolva antes de liberar.</p>` : ''}</div>
+    <div class="bloco"><h4>Ocorrências em aberto</h4>${os.map((o) => `<div class="mini"><span style="width:20px;flex:none">${gravSvg(o.gravidade)}</span><span>${o.descricao}</span><small>${prazoTxt(o.prazo)}</small></div>`).join('') || '<p class="sub">Nenhuma. Casa em ordem.</p>'}</div>
+    <div class="bloco"><h4>Última vistoria</h4><p class="sub">${u.ult.tipo} · ${dia(u.ult.data)}, ${hhmm(u.ult.data)} · ${u.ult.quem}${u.ult.sinal?' · sinalizada':''}</p></div>`);
+}
+
+/* ───────── Ações ───────── */
+let tTimer, desfazer = null;
+function toast(msg, acao){
+  const t = $('#toast'); t.innerHTML = `<span>${msg}</span>` + (acao ? `<button type="button" data-toast-acao>${acao.rotulo}</button>` : '');
+  desfazer = acao ? acao.fn : null; t.classList.add('on'); clearTimeout(tTimer); tTimer = setTimeout(() => t.classList.remove('on'), 5200);
+}
+function assumir(id, quem){
+  const o = ocorrencias.find((x) => x.id===id); if (!o) return;
+  o.resp = quem || o.resp || 'Equipe de manutenção'; o.status = 'em_tratamento'; o.hist.push(`Assumida por ${o.resp}`);
+  renderTriagem(); toast(`Assumida por ${o.resp}.`);
+}
+function resolver(id){
+  const o = ocorrencias.find((x) => x.id===id); if (!o || !emAberto(o)) return;
+  const el = document.querySelector(`[data-oc="${id}"]`), antes = o.status;
+  const fim = () => {
+    o.status = 'resolvida'; o.hist.push('Resolvida');
+    const u = un(o.unidadeId), restam = ocorrencias.some((x) => x.unidadeId===u.id && emAberto(x) && x.gravidade==='critica');
+    const pode = (u.estado==='bloqueado' || u.estado==='manutencao') && !restam;
+    renderTudo(); fecharGaveta();
+    toast(pode ? `Resolvida. ${u.nome} já pode voltar à venda.` : 'Resolvida.', pode ? { rotulo:'Liberar casa', fn:() => mudarEstado(u.id,'liberado') } : { rotulo:'Desfazer', fn:() => { o.status = antes; o.hist.pop(); renderTudo(); } });
+  };
+  if (el) { el.classList.add('sai'); setTimeout(fim, 480); } else fim();
+}
+function mudarEstado(uid, est){
+  const u = un(uid);
+  if (est==='liberado' && ocorrencias.some((o) => o.unidadeId===uid && emAberto(o) && o.gravidade==='critica')) { toast('Ainda há ocorrência crítica aberta nesta casa. Resolva antes de liberar.'); return; }
+  u.estado = est; renderTudo(); if ($('#gaveta').classList.contains('on')) gavetaCasa(uid); toast(`${u.nome}: ${ESTADOS[est].label.toLowerCase()}.`);
+}
+function mover(id, para){
+  const v = vistorias.find((x) => x.id===id); if (!v) return;
+  v.status = para; const u = un(v.unidadeId);
+  if (para==='em_andamento' && !v.resp) v.resp = 'Equipe de manutenção';
+  if (para==='concluida') { u.ult = { tipo:v.tipo, data:`${HOJE}T${fmtMin(minAgora())}:00`, quem:v.resp||'Equipe', sinal:false }; }
+  renderCeu(); renderQuadro(); renderCasas();
+  toast(para==='concluida' ? `${u.nome}: vistoria de ${v.tipo.toLowerCase()} concluída.` : `${u.nome}: vistoria iniciada.`);
+}
+function trocarTema(){
+  const r = document.documentElement, n = r.dataset.tema==='noite' ? 'dia' : 'noite'; r.dataset.tema = n;
+  $('#btn-tema').innerHTML = n==='noite' ? ICONES.sol : ICONES.lua;
+}
+
+/* ───────── Eventos ───────── */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-prop],[data-est],[data-oc],[data-assumir],[data-assumir-g],[data-resolver],[data-casa],[data-ini],[data-fim],[data-pino],[data-fechar],[data-estado],[data-toast-acao]');
+  if (!t && e.target.id === 'veu') return fecharGaveta();
+  if (!t) return;
+  const d = t.dataset;
+  if (d.prop !== undefined) { S.prop = d.prop; S.sel = 0; renderTudo(); }
+  else if (d.est !== undefined && t.classList.contains('chip')) { S.estado = d.est; renderChips(); renderCasas(); }
+  else if (d.assumir) { e.stopPropagation(); assumir(d.assumir); }
+  else if (d.assumirG) { const r = $('#sel-resp').value; assumir(d.assumirG, r || null); gavetaOc(d.assumirG); }
+  else if (d.resolver) { e.stopPropagation(); resolver(d.resolver); }
+  else if (d.oc) { S.sel = ocFila().findIndex((o) => o.id===d.oc); renderTriagem(); gavetaOc(d.oc); }
+  else if (d.casa) gavetaCasa(d.casa);
+  else if (d.ini) mover(d.ini,'em_andamento');
+  else if (d.fim) mover(d.fim,'concluida');
+  else if (d.pino) { S.aberta = d.pino; renderCeu(); renderQuadro(); const el = document.getElementById('v-'+d.pino); if (el) { el.scrollIntoView({behavior:'smooth',block:'center',inline:'center'}); } setTimeout(() => { S.aberta = null; renderCeu(); renderQuadro(); }, 2200); }
+  else if (d.fechar !== undefined) fecharGaveta();
+  else if (d.estado) mudarEstado(d.un, d.estado);
+  else if (d.toastAcao !== undefined) { if (desfazer) desfazer(); $('#toast').classList.remove('on'); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName||'').toLowerCase();
+  if (tag==='select' || tag==='input' || tag==='textarea') return;
+  const aj = $('#ajuda');
+  if (e.key==='Escape') { if (aj.open) aj.close(); else fecharGaveta(); return; }
+  if (aj.open) return;
+  const l = ocFila(), k = e.key;
+  if (k==='?') { aj.showModal(); }
+  else if (k==='j' || k==='ArrowDown' && tag!=='button') { if (!l.length) return; S.sel = (S.sel+1)%l.length; renderTriagem(); document.querySelector('.oc.on')?.scrollIntoView({block:'nearest',behavior:'smooth'}); if (k==='ArrowDown') e.preventDefault(); }
+  else if (k==='k' || k==='ArrowUp' && tag!=='button') { if (!l.length) return; S.sel = (S.sel-1+l.length)%l.length; renderTriagem(); document.querySelector('.oc.on')?.scrollIntoView({block:'nearest',behavior:'smooth'}); if (k==='ArrowUp') e.preventDefault(); }
+  else if (k==='Enter' && (tag==='body' || e.target.classList.contains('oc'))) { const el = e.target.dataset?.oc ? e.target.dataset.oc : l[S.sel]?.id; if (el) gavetaOc(el); }
+  else if (k==='a') { if (l[S.sel]) assumir(l[S.sel].id); }
+  else if (k==='r') { if (l[S.sel]) resolver(l[S.sel].id); }
+  else if (/^[1-5]$/.test(k)) { const est = Object.keys(ESTADOS)[+k-1]; S.estado = S.estado===est ? '' : est; renderChips(); renderCasas(); }
+  else if (k==='0') { S.estado = ''; renderChips(); renderCasas(); }
+  else if (k==='p') { const o = ['',...props]; S.prop = o[(o.indexOf(S.prop)+1)%o.length]; S.sel = 0; renderTudo(); }
+  else if (k==='t') trocarTema();
+});
+$('#btn-tema').addEventListener('click', trocarTema);
+$('#btn-ajuda').addEventListener('click', () => $('#ajuda').showModal());
+$('#fecha-ajuda').addEventListener('click', () => $('#ajuda').close());
+$('#ajuda').addEventListener('click', (e) => { if (e.target.id==='ajuda') e.target.close(); });
+$('#data').textContent = new Date(HOJE+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+
+/* ───────── Abertura: o sol sobe da serra, depois as janelas acendem ───────── */
+$('#btn-tema').innerHTML = ICONES.sol;
+renderTudo();
+setTimeout(() => { S.pronto = true; renderCeu(); }, 150);
+setTimeout(() => { S.luzes = true; document.querySelectorAll('.casa[data-lib="1"]').forEach((c) => c.classList.add('acesa')); }, 1500);
+setInterval(() => { S.minutosExtra += 1; renderCeu(); }, 60000);
+</script>
+</body>
+</html>
