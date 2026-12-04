@@ -71,6 +71,10 @@ button{font:inherit;color:inherit}
 .resumo{margin:0 0 6px;font-size:15px;max-width:80ch}
 .scroll{overflow:auto;flex:1 1 auto;min-height:0;margin:8px -16px 0;padding:0 16px 16px}
 .grupo-t{font-size:15px;font-weight:600;fill:var(--chart-title)}
+.grupo-bu{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;fill:var(--text-soft)}
+.ph-box{fill:none;stroke:var(--text-soft);stroke-width:1.4;stroke-dasharray:8 7}
+.ph-t{font-size:17px;font-weight:600;fill:var(--text-soft)}
+.ph-s{font-size:13px;font-style:italic;fill:var(--text-soft)}
 .grupo-sep{fill:none;stroke:var(--line);stroke-width:1.5;stroke-dasharray:6 6}
 .fluxo-h{position:sticky;left:0;margin:10px 0 0;font-size:14px;font-weight:600;color:var(--chart-title)}
 #diagram,#diagram2{display:block;max-width:none;font-family:var(--font)}
@@ -603,11 +607,13 @@ const SEP = [230, 505, 820], SEP0 = SEP.slice();
 LANES.forEach(l=>{ l.x0=l.x; });
 /* Espalha as colunas na largura disponível, sem aumentar textos e ícones */
 const ESC=0.78; /* escala fixa: textos e ícones menores, com rolagem nos dois sentidos */
+let VW=1960; /* lado esquerdo (mina) + banco no centro + lado direito espelhado (usina) */
 function espalhar(nodes,h){ h=h||720;
-  const cw=(svg.parentNode.clientWidth||1080)-32, vw=Math.max(1080,Math.min(2600,Math.round(cw/ESC))), ex=(vw-1080)/3;
+  const cw=(svg.parentNode.clientWidth||1080)-32, vw=Math.max(1960,Math.min(3200,Math.round(cw/ESC))), ex=(vw-1960)/6; VW=vw;
   svg.setAttribute('viewBox','0 0 '+vw+' '+h); svg.setAttribute('width',Math.round(vw*ESC)); svg.setAttribute('height',Math.round(h*ESC));
   SQLX=880+ex*3; LANES.forEach((l,i)=>{ l.x=l.x0+ex*i; }); SEP0.forEach((x,i)=>{ SEP[i]=x+ex*(i+.5); });
-  Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c); });
+  Object.keys(nodes).forEach(k=>{ const n=nodes[k]; if(n.x0===undefined) n.x0=n.x; const c=COL.indexOf(n.x0); n.x=n.x0+ex*(c<0?0:c);
+    if(n.side==='r') n.x=vw-n.x-nW(n); });
 }
 
 const nPlan = {type:'team',x:COL[0],y:200,
@@ -735,7 +741,10 @@ function combinar(a,b){
     sc.edges.forEach(e=>edges.push(Object.assign({},e,{id:p+':'+e.id,from:P(p,e.from),to:P(p,e.to)})));
   });
   return {slabH:OFF_SOS+b.slabH, h:720+OFF_SOS, nodes:nodes, edges:edges,
-    grupos:[{y:0,m:'salobo'},{y:OFF_SOS,m:'sossego'}]};
+    grupos:[
+      {y:0, bu:{pt:'Business unit Salobo',en:'Salobo business unit'}, esq:{pt:'Salobo Mina',en:'Salobo Mine'},
+       dir:{pt:'Salobo Usina',en:'Salobo Plant'}, vazio:{pt:'Processo a descrever',en:'Process to be described'}, alt:520},
+      {y:OFF_SOS, bu:{pt:'Business unit Sossego',en:'Sossego business unit'}, esq:{pt:'Sossego Mina',en:'Sossego Mine'}}]};
 }
 MINAS.integrado = {
   pt:{nome:'Salobo e Sossego',fluxo:'Salobo e Sossego, um único SQL Server',extra:'Em Salobo, só o realizado diário chega por conexão direta do Excel. Em Sossego, o realizado diário já chega sozinho pelo Data Factory, que grava no Microsoft Azure.'},
@@ -874,6 +883,7 @@ const cy = n => n.y+OY;
 const FILL = {team:'f-equipe',system:'f-sistema',sheet:'f-excel',pipe:'f-pipeline',cloud:'f-destino'};
 function ends(e){
   const N=cur().nodes, a=N[e.from], b=N[e.to];
+  if(a.side==='r'){ const q1=[a.x, cy(a)]; return [q1, e.to==='sql' ? [SQLX+SQLW, q1[1]] : [b.x+nW(b), cy(b)]]; }
   const p1=[a.x+nW(a), cy(a)];
   const p2= e.to==='sql' ? [SQLX, p1[1]] : [b.x, cy(b)];
   return [p1,p2];
@@ -891,9 +901,24 @@ function draw(){
 
   /* colunas */
   SEP.forEach((x,i)=>el('path',{d:roughOpen([[x,16],[x,VH/2],[x,VH-8]],hash('lane'+i),1.2,1),class:'lane'},svg));
+  SEP.forEach((x,i)=>el('path',{d:roughOpen([[VW-x,16],[VW-x,VH/2],[VW-x,VH-8]],hash('laneR'+i),1.2,1),class:'lane'},svg));
+  LANES.slice(0,3).forEach(l=>{ el('text',{x:VW-l.x,y:24,class:'lane-t'},svg).textContent=T(l.k); });
+  const RX=SQLX+SQLW+24;
   (sc.grupos||[]).forEach((gr,i)=>{
-    if(i) el('path',{d:roughOpen([[0,gr.y+34],[(SQLX-24)/2,gr.y+33],[SQLX-24,gr.y+34]],hash('grp'+i),1,1),class:'grupo-sep'},svg);
-    el('text',{x:0,y:gr.y+(i?66:56),class:'grupo-t'},svg).textContent=L(MINAS[gr.m]).fluxo;
+    const t0=gr.y+(i?52:50);
+    if(i){ el('path',{d:roughOpen([[0,gr.y+34],[(SQLX-24)/2,gr.y+33],[SQLX-24,gr.y+34]],hash('grp'+i),1,1),class:'grupo-sep'},svg);
+      el('path',{d:roughOpen([[RX,gr.y+34],[(RX+VW)/2,gr.y+33],[VW,gr.y+34]],hash('grpR'+i),1,1),class:'grupo-sep'},svg); }
+    el('text',{x:0,y:t0,class:'grupo-bu'},svg).textContent=L(gr.bu);
+    el('text',{x:0,y:t0+18,class:'grupo-t'},svg).textContent=L(gr.esq);
+    if(gr.dir){
+      el('text',{x:VW,y:t0,class:'grupo-bu','text-anchor':'end'},svg).textContent=L(gr.bu);
+      el('text',{x:VW,y:t0+18,class:'grupo-t','text-anchor':'end'},svg).textContent=L(gr.dir);
+      if(gr.vazio){ const bx=RX+40, by=t0+40, bw=VW-RX-40, bh=gr.alt;
+        const g=el('g',{class:'a-descrever'},svg);
+        el('path',{d:roughClosed(rrectPts(bx,by,bw,bh,16),hash('ph'+i),.8),class:'ph-box'},g);
+        el('text',{x:bx+bw/2,y:by+bh/2-6,class:'ph-t','text-anchor':'middle'},g).textContent=L(gr.dir);
+        el('text',{x:bx+bw/2,y:by+bh/2+16,class:'ph-s','text-anchor':'middle'},g).textContent=L(gr.vazio); }
+    }
   });
   LANES.forEach(l=>{ el('text',{x:l.x,y:24,class:'lane-t'},svg).textContent=T(l.k); });
 
