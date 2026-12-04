@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visão geral · Solar Inspect — variação 1, editorial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens (Solar do Espinhaço) ───────────────────────────── */
+:root{
+  --paper:#EFF0EA;          /* papel de jornal, esverdeado — não creme */
+  --paper-2:#E6E8E0;
+  --ink:#1C2922;            /* pine-deep */
+  --ink-2:#3D5547;          /* pine-mid */
+  --ink-3:#5C655F;
+  --rule:#1C2922;
+  --hair:rgba(28,41,34,.22);
+  --red:#B91C1C;            /* error */
+  --amber:#B45309;          /* warning */
+  --green:#059669;          /* available */
+  --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --italic:'Instrument Serif',Georgia,serif;
+  --sans:'Inter',system-ui,-apple-system,sans-serif;
+  --ease:cubic-bezier(.2,1,.2,1);
+  --pad:clamp(1rem,4vw,3.5rem);
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+body{
+  background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;
+  min-height:100vh;overflow-x:hidden;
+}
+/* grão de papel */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .16 0 0 0 0 .13 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px;border-radius:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.wrap{padding-inline:var(--pad);max-width:96rem;margin-inline:auto}
+.num{font-family:var(--serif);font-variant-numeric:lining-nums tabular-nums;font-weight:400;letter-spacing:-.04em}
+
+/* ── Cabeçalho / frontispício ──────────────────────────────── */
+.folio{
+  display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+  font-size:.75rem;letter-spacing:.04em;color:var(--ink-3);padding-block:.9rem .7rem;
+}
+.folio span+span{padding-left:1rem;border-left:1px solid var(--hair)}
+.folio div{display:flex;flex-wrap:wrap;gap:.2rem 1rem}
+.folio div span+span{border:0;padding:0}
+.masthead{border-top:4px solid var(--ink);border-bottom:1px solid var(--ink);position:relative;padding-block:clamp(1rem,2.6vw,2rem) 1rem;text-align:center}
+.masthead::after{content:"";position:absolute;left:0;right:0;bottom:3px;border-bottom:1px solid var(--ink)}
+.masthead h1{
+  font-family:var(--serif);font-weight:500;font-style:italic;
+  font-size:clamp(2.6rem,9.5vw,8.5rem);line-height:.9;letter-spacing:-.045em;
+}
+.masthead h1 b{font-style:normal;font-weight:300;letter-spacing:-.05em}
+.masthead p{font-family:var(--italic);font-style:italic;font-size:clamp(.95rem,1.6vw,1.25rem);color:var(--ink-2);margin-top:.5rem}
+.secoes{display:flex;gap:.2rem 1.6rem;overflow-x:auto;padding-block:.8rem;font-size:.8125rem;scrollbar-width:none;border-bottom:1px solid var(--hair)}
+.secoes::-webkit-scrollbar{display:none}
+.secoes a{text-decoration:none;white-space:nowrap;padding-block:.35rem;color:var(--ink-3);position:relative}
+.secoes a:hover{color:var(--ink)}
+.secoes a[aria-current]{color:var(--ink);font-weight:600}
+.secoes a[aria-current]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--red)}
+.secoes .ml{margin-left:auto;color:var(--ink-2)}
+.pend{display:inline-block;font-size:.6875rem;font-weight:600;background:var(--red);color:#fff;border-radius:9px;padding:0 .4rem;margin-left:.35rem;line-height:1.35}
+
+/* filtro por pousada */
+.filtro{display:flex;align-items:baseline;gap:.4rem 1.4rem;flex-wrap:wrap;padding-block:1rem 0}
+.filtro>span{font-family:var(--italic);font-style:italic;font-size:1.1rem;color:var(--ink-3)}
+.filtro button{
+  font-family:var(--serif);font-size:1.3rem;font-weight:500;padding:.15rem 0;color:var(--ink-3);
+  border-bottom:2px solid transparent;transition:color .25s,border-color .25s;
+}
+.filtro button:hover{color:var(--ink)}
+.filtro button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink)}
+
+/* ── Abertura: o número é a manchete ───────────────────────── */
+.abertura{
+  display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 clamp(1.5rem,5vw,5rem);
+  padding-block:clamp(1.5rem,4vw,3.5rem) clamp(2rem,5vw,4rem);align-items:end;
+}
+.gigante{position:relative;line-height:.72}
+.gigante .num{
+  display:block;font-weight:300;font-size:clamp(11rem,34vw,30rem);line-height:.74;letter-spacing:-.07em;
+  margin-left:-.05em;color:var(--ink);
+}
+.gigante .legenda{
+  position:absolute;right:0;bottom:.2rem;text-align:right;max-width:11rem;
+  font-family:var(--italic);font-style:italic;font-size:1.35rem;line-height:1.15;color:var(--ink-2);
+}
+.gigante .legenda em{display:block;font-style:normal;font-family:var(--sans);font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:.35rem;font-weight:600}
+.texto h2{
+  font-family:var(--serif);font-weight:500;font-size:clamp(2rem,4.3vw,4rem);line-height:1.02;letter-spacing:-.03em;
+  text-wrap:balance;
+}
+.texto .lede{
+  margin-top:1.5rem;font-family:var(--serif);font-size:1.2rem;line-height:1.55;color:var(--ink);max-width:36rem;
+  column-gap:2rem;
+}
+.texto .lede::first-letter{
+  font-family:var(--serif);font-weight:500;float:left;font-size:4.4rem;line-height:.8;padding:.28rem .5rem 0 0;color:var(--red);
+}
+.fatos{
+  display:grid;grid-template-columns:repeat(3,1fr);margin-top:2rem;border-top:1px solid var(--ink);
+}
+.fato{padding:.9rem 1rem 0 0}
+.fato+.fato{padding-left:1rem;border-left:1px solid var(--hair)}
+.fato .num{font-size:clamp(2.6rem,5vw,4.4rem);line-height:.95;display:block}
+.fato small{display:block;margin-top:.3rem;font-size:.78rem;color:var(--ink-3);line-height:1.35}
+.fato .num sup{font-size:.4em;letter-spacing:0;vertical-align:top;position:relative;top:.35em;color:var(--ink-3);margin-left:.1em}
+
+/* serra: linha de horizonte */
+.serra{display:block;width:100%;height:clamp(60px,9vw,120px);overflow:visible}
+.serra path{fill:none;stroke:var(--ink);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-dasharray:3000;stroke-dashoffset:3000;animation:traca 2.6s .2s var(--ease) forwards}
+.serra path.b{stroke:var(--ink-2);stroke-width:.8;opacity:.55;animation-delay:.5s}
+@keyframes traca{to{stroke-dashoffset:0}}
+.serra-wrap{border-bottom:1px solid var(--ink)}
+
+/* ── Seções ────────────────────────────────────────────────── */
+section.bloco{padding-block:clamp(2.5rem,6vw,5.5rem)}
+.cabeca{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;margin-bottom:clamp(1.2rem,3vw,2.2rem)}
+.cabeca h3{font-family:var(--serif);font-weight:500;font-size:clamp(1.8rem,3.4vw,3rem);letter-spacing:-.03em;line-height:1}
+.cabeca h3 i{font-family:var(--italic);font-weight:400}
+.cabeca a,.cabeca .nota{font-size:.8125rem;color:var(--ink-2)}
+.cabeca a{text-underline-offset:4px}
+
+/* Situação: faixa proporcional */
+.situacao{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(1.5rem,5vw,5rem)}
+.faixa{display:flex;height:clamp(4rem,9vw,7rem);gap:3px;margin-bottom:1.4rem}
+.faixa span{transform-origin:left;transform:scaleX(0);animation:cresce 1.1s var(--ease) forwards;min-width:6px;transition:flex .8s var(--ease)}
+@keyframes cresce{to{transform:scaleX(1)}}
+.legendas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--ink)}
+.legendas div{padding:.7rem .6rem 0 0}
+.legendas div+div{padding-left:.7rem;border-left:1px solid var(--hair)}
+.legendas .num{display:block;font-size:clamp(2rem,4vw,3.4rem);line-height:1}
+.legendas small{font-size:.75rem;color:var(--ink-3);display:flex;align-items:center;gap:.35rem}
+.legendas i{width:.55rem;height:.55rem;border-radius:50%;flex:none}
+.c-liberado{background:var(--ink-2)}
+.c-em_limpeza{background:#A5B5A3}
+.c-ocupado{background:#8A8F86}
+.c-bloqueado{background:var(--red)}
+.c-manutencao{background:var(--amber)}
+
+/* Índice das unidades — pontilhado de sumário */
+.indice h4{font-family:var(--italic);font-style:italic;font-weight:400;font-size:1.35rem;margin:1.4rem 0 .2rem;color:var(--ink-2)}
+.indice h4:first-child{margin-top:0}
+.indice ul{list-style:none;padding:0}
+.u>button{display:flex;align-items:baseline;gap:.5rem;width:100%;text-align:left;padding:.55rem 0;font-family:var(--serif);font-size:1.3rem;font-weight:500;line-height:1.2}
+.u>button .dots{flex:1;border-bottom:2px dotted var(--hair);transform:translateY(-.25em);min-width:1rem;transition:border-color .3s}
+.u>button:hover .dots{border-color:var(--ink)}
+.u .est{font-family:var(--sans);font-size:.8125rem;font-weight:500;white-space:nowrap}
+.u .est.liberado{color:var(--green)}.u .est.bloqueado{color:var(--red)}.u .est.manutencao{color:var(--amber)}.u .est.ocupado{color:var(--ink-3)}.u .est.em_limpeza{color:var(--ink-2)}
+.u .oc{font-family:var(--sans);font-size:.6875rem;font-weight:600;color:var(--red);vertical-align:super;margin-left:.15rem}
+.u .mais{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.u .mais>div{overflow:hidden}
+.u.aberto .mais{grid-template-rows:1fr}
+.u .mais p{font-size:.8125rem;color:var(--ink-3);padding:0 0 .8rem;max-width:30rem}
+.u .mais b{color:var(--ink);font-weight:500}
+.u+.u{border-top:1px solid var(--hair)}
+
+/* Manchetes: ocorrências */
+.manchetes{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(1.5rem,5vw,5rem)}
+.lead{border-top:4px solid var(--ink);padding-top:1.2rem;position:relative}
+.sel{display:inline-flex;align-items:center;gap:.5rem;font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.sel.critica{color:var(--red)}.sel.media{color:var(--amber)}.sel.baixa{color:var(--ink-3)}
+.sel::before{content:"";width:.5rem;height:.5rem;background:currentColor;border-radius:50%}
+.sel.critica::before{animation:pulso 1.8s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(185,28,28,.5)}80%,100%{box-shadow:0 0 0 .6rem rgba(185,28,28,0)}}
+.lead h4{font-family:var(--serif);font-weight:500;font-size:clamp(2.2rem,5vw,4.6rem);line-height:.98;letter-spacing:-.035em;margin:.8rem 0 1rem;text-wrap:balance}
+.lead .linha-fina{font-family:var(--italic);font-style:italic;font-size:1.3rem;color:var(--ink-2)}
+.prazo{display:flex;gap:2rem;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--hair);flex-wrap:wrap}
+.prazo div .num{font-size:3rem;line-height:1;display:block}
+.prazo small{font-size:.75rem;color:var(--ink-3)}
+.resto{display:flex;flex-direction:column}
+.mat{border-top:1px solid var(--ink);padding:1rem 0 1.2rem;display:block;text-decoration:none;position:relative;transition:padding-left .4s var(--ease)}
+.mat:hover{padding-left:.8rem}
+.mat:hover h4{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.mat h4{font-family:var(--serif);font-weight:500;font-size:1.65rem;line-height:1.08;letter-spacing:-.02em;margin:.4rem 0 .45rem}
+.mat p{font-size:.8125rem;color:var(--ink-3)}
+.mat .p{position:absolute;right:0;top:1rem;font-size:.75rem;color:var(--ink-3);text-align:right}
+.mat.critica .p{color:var(--red);font-weight:600}
+.vazio{font-family:var(--italic);font-style:italic;font-size:1.6rem;color:var(--ink-2);padding:2rem 0}
+
+/* Pauta do dia — página escura */
+.pauta-fundo{background:var(--ink);color:#EFF0EA;position:relative}
+.pauta-fundo .cabeca h3{color:#fff}
+.pauta-fundo .cabeca .nota,.pauta-fundo .cabeca a{color:rgba(255,255,255,.65)}
+.pauta{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(1.5rem,5vw,5rem);align-items:start}
+.placar{font-family:var(--serif);line-height:.8;font-weight:300;font-size:clamp(7rem,20vw,16rem);letter-spacing:-.06em;font-variant-numeric:lining-nums}
+.placar small{font-size:.28em;letter-spacing:0;color:rgba(255,255,255,.5);font-weight:400}
+.placar-legenda{font-family:var(--italic);font-style:italic;font-size:1.3rem;color:rgba(255,255,255,.7);margin-top:1rem;max-width:16rem}
+.agenda{list-style:none;padding:0}
+.agenda li{display:grid;grid-template-columns:5.5rem minmax(0,1fr) auto;gap:1rem;align-items:baseline;padding:1.1rem 0;border-top:1px solid rgba(255,255,255,.2);transition:background .3s,padding .4s var(--ease)}
+.agenda li:last-child{border-bottom:1px solid rgba(255,255,255,.2)}
+.agenda li:hover{padding-inline:.8rem;background:rgba(255,255,255,.05)}
+.agenda .hora{font-family:var(--serif);font-size:2.4rem;line-height:1;letter-spacing:-.04em;font-variant-numeric:lining-nums}
+.agenda h4{font-family:var(--serif);font-size:1.5rem;font-weight:500;line-height:1.1;color:#fff}
+.agenda p{font-size:.8125rem;color:rgba(255,255,255,.6)}
+.agenda .st{font-size:.8125rem;text-align:right;color:rgba(255,255,255,.75)}
+.agenda .st.alerta{color:#F2B27A}
+.agenda .st b{display:block;font-weight:500}
+
+footer{padding-block:2rem 7rem;font-size:.75rem;color:var(--ink-3);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:baseline}
+footer .assina{font-family:var(--italic);font-style:italic;font-size:1.15rem;color:var(--ink-2)}
+
+/* barra de áreas (celular) */
+.areas{display:none}
+
+/* ── Entrada: uma coreografia, só na abertura ──────────────── */
+.entra{opacity:0;transform:translateY(14px);animation:sobe .9s var(--ease) forwards}
+@keyframes sobe{to{opacity:1;transform:none}}
+.d1{animation-delay:.05s}.d2{animation-delay:.2s}.d3{animation-delay:.35s}.d4{animation-delay:.5s}
+
+/* ── Responsivo ────────────────────────────────────────────── */
+@media (max-width:900px){
+  .abertura,.situacao,.manchetes,.pauta{grid-template-columns:minmax(0,1fr)}
+  .abertura{gap:1.2rem}
+  .gigante .num{font-size:clamp(10rem,56vw,18rem)}
+  .gigante .legenda{bottom:.6rem}
+  .pauta .placar-bloco{display:flex;align-items:flex-end;gap:1.2rem}
+  .placar{font-size:clamp(6rem,30vw,10rem)}
+  .placar-legenda{margin:0 0 .6rem}
+}
+@media (max-width:560px){
+  body{font-size:14px}
+  .folio span+span{border:0;padding:0}
+  .secoes{display:none}
+  .fatos{grid-template-columns:1fr 1fr}
+  .fato:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid var(--hair);margin-top:.9rem}
+  .legendas{grid-template-columns:repeat(2,1fr)}
+  .legendas div:nth-child(odd){padding-left:0;border-left:0}
+  .legendas div:nth-child(n+3){margin-top:.8rem;border-top:1px solid var(--hair)}
+  .mat .p{position:static;display:block;text-align:left;margin-top:.3rem}
+  .agenda li{grid-template-columns:4rem minmax(0,1fr)}
+  .agenda .st{grid-column:2;text-align:left}
+  .agenda .hora{font-size:1.9rem}
+  .filtro button{font-size:1.1rem}
+  footer{padding-bottom:6rem}
+  .areas{
+    display:grid;grid-auto-flow:column;grid-auto-columns:1fr;position:fixed;inset:auto 0 0 0;z-index:60;
+    background:var(--ink);padding:.5rem .5rem max(.5rem,env(safe-area-inset-bottom));
+  }
+  .areas a{color:rgba(255,255,255,.6);text-decoration:none;font-size:.75rem;text-align:center;padding:.8rem 0;position:relative}
+  .areas a[aria-current]{color:#fff;font-weight:600}
+  .areas a[aria-current]::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;background:#fff}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  .serra path{stroke-dashoffset:0}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="folio">
+    <div><span>Edição de gestão</span><span id="data">sexta-feira, 13 de novembro de 2026</span></div>
+    <div><span>Pousada Solar do Espinhaço</span><span>Hotel Lapinha</span></div>
+  </div>
+
+  <header class="masthead">
+    <h1><b>Solar</b> Inspect</h1>
+    <p>o diário das unidades da serra</p>
+  </header>
+
+  <nav class="secoes" aria-label="Seções">
+    <a href="#" aria-current="page">Visão geral</a>
+    <a href="#">Pendências<span class="pend">6</span></a>
+    <a href="#">Unidades</a>
+    <a href="#">Vistorias</a>
+    <a href="#">Ocorrências</a>
+    <a href="#">Agenda</a>
+    <a href="#" class="ml">Fazer vistoria</a>
+    <a href="#">Administração</a>
+    <a href="#">Site</a>
+  </nav>
+
+  <div class="filtro" role="group" aria-label="Pousada" id="filtro"></div>
+
+  <main>
+    <section class="abertura" aria-labelledby="manchete">
+      <div class="gigante entra d1">
+        <span class="num" id="g-num" aria-hidden="true">0</span>
+        <div class="legenda"><em id="g-crit">—</em><span id="g-leg">ocorrências em aberto</span></div>
+      </div>
+      <div class="texto entra d2">
+        <h2 id="manchete"></h2>
+        <p class="lede" id="lede"></p>
+        <dl class="fatos" id="fatos"></dl>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="wrap serra-wrap" aria-hidden="true" style="padding:0;max-width:none;border:0">
+  <svg class="serra" viewBox="0 0 1440 120" preserveAspectRatio="none">
+    <path class="b" d="M0 96 L90 70 L170 88 L260 52 L330 74 L420 40 L500 66 L580 46 L660 84 L760 58 L850 78 L940 34 L1030 62 L1110 48 L1200 80 L1300 56 L1440 86"/>
+    <path d="M0 112 L110 84 L200 100 L300 62 L380 90 L470 54 L560 80 L650 30 L720 70 L810 94 L900 50 L1000 88 L1090 64 L1180 96 L1270 70 L1360 98 L1440 82"/>
+  </svg>
+  <div style="border-bottom:1px solid var(--ink)"></div>
+</div>
+
+<div class="wrap">
+  <section class="bloco" aria-labelledby="t-sit">
+    <div class="cabeca"><h3 id="t-sit">Situação <i>das unidades</i></h3><a href="#">Ver todas as unidades</a></div>
+    <div class="situacao">
+      <div>
+        <div class="faixa" id="faixa" aria-hidden="true"></div>
+        <div class="legendas" id="legendas"></div>
+      </div>
+      <div class="indice" id="indice"></div>
+    </div>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-oc" style="padding-top:0">
+    <div class="cabeca"><h3 id="t-oc">Ocorrências <i>prioritárias</i></h3><a href="#">Ver todas</a></div>
+    <div class="manchetes" id="manchetes"></div>
+  </section>
+</div>
+
+<div class="pauta-fundo">
+  <div class="wrap">
+    <section class="bloco" aria-labelledby="t-pauta">
+      <div class="cabeca"><h3 id="t-pauta">Vistorias <i>de hoje</i></h3><a href="#">Ver lista</a></div>
+      <div class="pauta">
+        <div class="placar-bloco">
+          <div class="placar" id="placar" aria-hidden="true">0</div>
+          <p class="placar-legenda" id="placar-leg"></p>
+        </div>
+        <ol class="agenda" id="agenda"></ol>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="wrap">
+  <footer>
+    <span class="assina">Solar do Espinhaço, hospitalidade com a serra por perto.</span>
+    <span>Dados de demonstração. Atualizado às 11h20.</span>
+  </footer>
+</div>
+
+<nav class="areas" aria-label="Áreas">
+  <a href="#" aria-current="page">Gestão</a><a href="#">Vistoria</a><a href="#">Admin</a><a href="#">Site</a>
+</nav>
+
+<script>
+/* ── Dados (copiados de src/mocks/unidades.ts e src/mocks/envios.ts) ── */
+const HOJE = '2026-11-13';
+const ESTADOS = {
+  liberado:{label:'Liberado'}, em_limpeza:{label:'Em limpeza'}, ocupado:{label:'Ocupado'},
+  bloqueado:{label:'Bloqueado'}, manutencao:{label:'Manutenção'}
+};
+const UNIDADES = [
+  {id:'chale-ipe',nome:'Chalé Ipê',tipo:'Chalé',propriedade:'Pousada Solar do Espinhaço',estado:'liberado',validacao:'gps_qr',ambientes:5,ocorrencias:[],ultima:{tipo:'Entrada',data:'2026-11-13T10:42:00',assessor:'Ana Souza',sinalizada:false}},
+  {id:'chale-candeia',nome:'Chalé Candeia',tipo:'Chalé',propriedade:'Pousada Solar do Espinhaço',estado:'ocupado',validacao:'gps',ambientes:4,
+    ocorrencias:[{id:'o-1',descricao:'Lâmpada do abajur queimada',gravidade:'baixa',prazo:'2026-11-16',ambiente:'Quarto'}],
+    ultima:{tipo:'Entrada',data:'2026-11-12T14:05:00',assessor:'Ana Souza',sinalizada:false}},
+  {id:'chale-arnica',nome:'Chalé Arnica',tipo:'Chalé',propriedade:'Pousada Solar do Espinhaço',estado:'em_limpeza',validacao:'qr',ambientes:4,ocorrencias:[],ultima:{tipo:'Saída',data:'2026-11-13T11:20:00',assessor:'Bruno Lima',sinalizada:false}},
+  {id:'chale-sempre-viva',nome:'Chalé Sempre-viva',tipo:'Chalé',propriedade:'Pousada Solar do Espinhaço',estado:'bloqueado',validacao:'gps_qr',ambientes:5,
+    ocorrencias:[
+      {id:'o-2',descricao:'Vazamento na ducha do banheiro',gravidade:'critica',prazo:'2026-11-14',ambiente:'Banheiro'},
+      {id:'o-3',descricao:'Toalha de rosto faltando',gravidade:'media',prazo:'2026-11-15',ambiente:'Banheiro'}],
+    ultima:{tipo:'Entrada',data:'2026-11-13T09:10:00',assessor:'Bruno Lima',sinalizada:true}},
+  {id:'quarto-101',nome:'Quarto 101',tipo:'Quarto',propriedade:'Hotel Lapinha',andar:'Térreo',estado:'manutencao',validacao:'qr',ambientes:2,
+    ocorrencias:[{id:'o-4',descricao:'Ar-condicionado sem refrigerar',gravidade:'critica',prazo:'2026-11-14',ambiente:'Quarto'}],
+    ultima:{tipo:'Manutenção preventiva',data:'2026-11-11T16:30:00',assessor:'Carla Dias',sinalizada:false}},
+  {id:'quarto-102',nome:'Quarto 102',tipo:'Quarto',propriedade:'Hotel Lapinha',andar:'Térreo',estado:'liberado',validacao:'qr',ambientes:2,ocorrencias:[],ultima:{tipo:'Entrada',data:'2026-11-13T08:15:00',assessor:'Carla Dias',sinalizada:false}},
+  {id:'suite-201',nome:'Suíte 201',tipo:'Suíte',propriedade:'Hotel Lapinha',andar:'1º andar',estado:'ocupado',validacao:'gps_qr',ambientes:3,ocorrencias:[],ultima:{tipo:'Entrada',data:'2026-11-12T12:00:00',assessor:'Carla Dias',sinalizada:false}},
+];
+/* vistorias do dia: envios de demonstração, responsável vem da última vistoria da unidade */
+const VISTORIAS = [
+  {id:'v-1021',unidadeId:'chale-candeia',unidade:'Chalé Candeia',tipo:'Entrada',inicio:'2026-11-12T13:48:00',fim:'2026-11-12T14:05:00',status:'concluida',sinalizacoes:[]},
+  {id:'v-1018',unidadeId:'chale-sempre-viva',unidade:'Chalé Sempre-viva',tipo:'Entrada',inicio:'2026-11-13T09:07:00',fim:'2026-11-13T09:10:00',status:'concluida',sinalizacoes:['Duração abaixo de 4 min']},
+  {id:'v-1009',unidadeId:'chale-arnica',unidade:'Chalé Arnica',tipo:'Saída',inicio:'2026-11-13T11:02:00',fim:'2026-11-13T11:20:00',status:'concluida',sinalizacoes:[]},
+];
+const ORD = {critica:0,media:1,baixa:2};
+const GRAV = {critica:'Crítica',media:'Média',baixa:'Baixa'};
+
+/* ── Utilidades ─────────────────────────────────────────────── */
+const $ = s => document.querySelector(s);
+const PALAVRAS = ['nenhuma','uma','duas','três','quatro','cinco','seis','sete','oito','nove','dez'];
+const palavra = (n,fem=true)=> (n===1 && !fem) ? 'um' : (PALAVRAS[n] ?? String(n));
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+const diasAte = iso => Math.round((new Date(iso+'T12:00')-new Date(HOJE+'T12:00'))/864e5);
+const dia = iso => new Date(iso.length===10?iso+'T12:00':iso).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
+const hora = iso => iso.slice(11,16).replace(':','h');
+const quando = iso => { const d=diasAte(iso); return d<0?`atrasada ${-d} dia${d<-1?'s':''}`: d===0?'vence hoje': d===1?'vence amanhã':`em ${d} dias`; };
+const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* contador que sobe: os números são os protagonistas */
+const atual = new WeakMap();
+function conta(el,para,dur=1100){
+  const de = atual.get(el) ?? 0; atual.set(el,para);
+  if(reduz || de===para){ el.textContent=para; return; }
+  const t0 = performance.now();
+  const f = t=>{ const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,4); el.textContent=Math.round(de+(para-de)*e); if(k<1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+
+/* ── Estado ─────────────────────────────────────────────────── */
+let prop = '';
+const props = [...new Set(UNIDADES.map(u=>u.propriedade))];
+const abertos = new Set();
+
+function renderFiltro(){
+  const f = $('#filtro');
+  f.innerHTML = '<span>Ler por pousada</span>' + [['','Todas'],...props.map(p=>[p,p])]
+    .map(([v,l])=>`<button type="button" data-p="${v}" aria-pressed="${v===prop}">${l}</button>`).join('');
+}
+$('#filtro').addEventListener('click',e=>{
+  const b = e.target.closest('button'); if(!b) return;
+  prop = b.dataset.p; renderFiltro(); render();
+});
+
+function render(){
+  const us = UNIDADES.filter(u=>!prop||u.propriedade===prop);
+  const ids = new Set(us.map(u=>u.id));
+  const ocs = us.flatMap(u=>u.ocorrencias.map(o=>({...o,unidade:u.nome,unidadeId:u.id,desde:u.ultima?.data??HOJE})))
+    .sort((a,b)=>ORD[a.gravidade]-ORD[b.gravidade] || a.prazo.localeCompare(b.prazo));
+  const crit = ocs.filter(o=>o.gravidade==='critica').length;
+  const foraVenda = us.filter(u=>u.estado==='bloqueado'||u.estado==='manutencao').length;
+  const lib = us.filter(u=>u.estado==='liberado').length;
+  const vh = VISTORIAS.filter(v=>ids.has(v.unidadeId) && v.fim.slice(0,10)===HOJE);
+  const vOk = vh.filter(v=>v.status==='concluida').length;
+
+  /* abertura */
+  conta($('#g-num'),ocs.length);
+  $('#g-crit').textContent = crit ? `${palavra(crit)} ${crit===1?'crítica':'críticas'}` : 'nenhuma crítica';
+  $('#g-leg').textContent = ocs.length===1?'ocorrência em aberto':'ocorrências em aberto';
+  $('#g-num').setAttribute('aria-label',`${ocs.length} ocorrências em aberto`);
+
+  let m;
+  if(!ocs.length) m = 'Nenhuma ocorrência aberta. Todas as unidades seguem à venda.';
+  else {
+    m = `${cap(palavra(ocs.length))} ${ocs.length===1?'ocorrência aberta':'ocorrências abertas'}`;
+    if(crit) m += `, ${crit===ocs.length&&ocs.length>1?'todas':palavra(crit)+(crit===1?' delas':' delas')} ${crit===1?'crítica':'críticas'}`;
+    m += foraVenda ? `, ${foraVenda===1?'mantém':'mantêm'} ${palavra(foraVenda)} ${foraVenda===1?'unidade fora da venda':'unidades fora da venda'}.` : '.';
+  }
+  $('#manchete').textContent = m;
+
+  const lead = ocs[0];
+  $('#lede').textContent = lead
+    ? `A prioridade é ${lead.descricao.charAt(0).toLowerCase()+lead.descricao.slice(1)}, no ${lead.ambiente.toLowerCase()} do ${lead.unidade}, com prazo ${quando(lead.prazo).replace('vence ','')}. ${vOk===vh.length&&vh.length?`As ${palavra(vh.length)} vistorias de hoje já foram concluídas`:`${vOk} de ${vh.length} vistorias de hoje foram concluídas`}${vh.some(v=>v.sinalizacoes.length)?', uma delas sinalizada para conferência.':'.'}`
+    : `Sem pendências para o dia. ${vOk} de ${vh.length} vistorias de hoje concluídas.`;
+
+  $('#fatos').innerHTML = `
+    <div class="fato"><dd class="num" data-n="${us.length}">0</dd><small>unidades${prop?' nesta pousada':' em '+props.length+' pousadas'}</small></div>
+    <div class="fato"><dd class="num" data-n="${lib}">0</dd><small>liberadas para receber hóspedes</small></div>
+    <div class="fato"><dd class="num"><span data-n="${vOk}">0</span><sup>/${vh.length}</sup></dd><small>vistorias concluídas hoje</small></div>`;
+  document.querySelectorAll('#fatos [data-n]').forEach(el=>conta(el,+el.dataset.n,900));
+
+  /* situação */
+  const ks = Object.keys(ESTADOS);
+  $('#faixa').innerHTML = ks.map(k=>{const n=us.filter(u=>u.estado===k).length; return n?`<span class="c-${k}" style="flex:${n};animation-delay:${.15+ks.indexOf(k)*.09}s"></span>`:''}).join('');
+  $('#legendas').innerHTML = ks.map(k=>`<div><span class="num" data-n="${us.filter(u=>u.estado===k).length}">0</span><small><i class="c-${k}"></i>${ESTADOS[k].label}</small></div>`).join('');
+  document.querySelectorAll('#legendas [data-n]').forEach(el=>conta(el,+el.dataset.n,900));
+
+  /* índice com pontilhado */
+  const grupos = props.filter(p=>!prop||p===prop);
+  $('#indice').innerHTML = grupos.map(p=>`<h4>${p}</h4><ul>${
+    us.filter(u=>u.propriedade===p).map(u=>{
+      const n=u.ocorrencias.length, ab=abertos.has(u.id);
+      return `<li class="u ${ab?'aberto':''}"><button type="button" aria-expanded="${ab}" data-u="${u.id}">
+        <span>${u.nome}${n?`<span class="oc" aria-label="${n} ocorrência${n>1?'s':''}">${n}</span>`:''}</span><span class="dots"></span><span class="est ${u.estado}">${ESTADOS[u.estado].label}</span></button>
+        <div class="mais"><div><p><b>${u.tipo}${u.andar?', '+u.andar:''}</b>, ${u.ambientes} ambientes. Última vistoria: ${u.ultima.tipo.toLowerCase()} em ${dia(u.ultima.data)}, por ${u.ultima.assessor}${u.ultima.sinalizada?' (sinalizada)':''}.</p></div></div></li>`;
+    }).join('')}</ul>`).join('');
+
+  /* manchetes */
+  if(!ocs.length){ $('#manchetes').innerHTML = '<p class="vazio">Nenhuma ocorrência aberta. Quando algo surgir numa vistoria, aparece aqui.</p>'; }
+  else {
+    const [a,...resto] = ocs;
+    $('#manchetes').innerHTML = `
+      <article class="lead"><span class="sel ${a.gravidade}">${GRAV[a.gravidade]}</span>
+        <h4>${a.descricao}</h4>
+        <p class="linha-fina">${a.unidade}, ${a.ambiente.toLowerCase()}. Aberta em ${dia(a.desde)}.</p>
+        <div class="prazo"><div><span class="num">${Math.max(0,diasAte(a.prazo))}</span><small>${Math.max(0,diasAte(a.prazo))===1?'dia':'dias'} para o prazo, ${dia(a.prazo)}</small></div>
+        <div><span class="num">${abrev(us.find(u=>u.id===a.unidadeId).estado)}</span><small>situação da unidade</small></div></div>
+      </article>
+      <div class="resto">${resto.map(o=>`<a href="#" class="mat ${o.gravidade}"><span class="sel ${o.gravidade}">${GRAV[o.gravidade]}</span><span class="p">${quando(o.prazo)}</span>
+        <h4>${o.descricao}</h4><p>${o.unidade}, ${o.ambiente.toLowerCase()}. Desde ${dia(o.desde)}.</p></a>`).join('')}</div>`;
+  }
+
+  /* pauta */
+  $('#placar').innerHTML = `<span id="pn">0</span><small>/${vh.length}</small>`;
+  conta($('#pn'),vOk);
+  $('#placar-leg').textContent = vh.length ? `vistorias concluídas até agora.` : 'Nenhuma vistoria para hoje.';
+  $('#agenda').innerHTML = vh.length ? vh.sort((a,b)=>a.fim.localeCompare(b.fim)).map(v=>{
+    const u = UNIDADES.find(x=>x.id===v.unidadeId), sin=v.sinalizacoes.length;
+    return `<li><span class="hora">${hora(v.fim)}</span><div><h4>${v.unidade}</h4><p>${v.tipo}, ${u.ultima.assessor}</p></div>
+      <span class="st ${sin?'alerta':''}"><b>${sin?'Sinalizada':'Concluída'}</b>${sin?v.sinalizacoes[0]:'sem ressalvas'}</span></li>`;
+  }).join('') : '<li><div><h4>Dia livre de vistorias</h4><p>Agende pela Agenda quando precisar.</p></div></li>';
+}
+const abrev = e => ESTADOS[e].label;
+
+$('#indice').addEventListener('click',e=>{
+  const b = e.target.closest('button[data-u]'); if(!b) return;
+  const id=b.dataset.u, li=b.parentElement;
+  abertos.has(id)?abertos.delete(id):abertos.add(id);
+  li.classList.toggle('aberto'); b.setAttribute('aria-expanded',abertos.has(id));
+});
+
+renderFiltro(); render();
+</script>
+</body>
+</html>
