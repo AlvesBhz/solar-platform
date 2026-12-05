@@ -125,7 +125,7 @@ select teste.ok((select disponivel and vl_hospedagem = 5100 and qtde_noites = 3 
 select teste.ok((select vl_hospedagem = 5865 from "SE".prc_calcular(:ua, date '2027-12-24', date '2027-12-27', 2, 1)), 'com 1 criança de 5 a 8 anos: R$ 5.865');
 select teste.ok((select not disponivel and motivo = 'min_noites' from "SE".prc_calcular(:ua, date '2027-12-24', date '2027-12-26', 2)), 'duas noites no Natal: abaixo do mínimo');
 select teste.ok((select not disponivel and motivo = 'sem_tarifa' from "SE".prc_calcular(:ua, date '2030-01-05', date '2030-01-07', 2)), 'depois do fim das tarifas: sem tarifa');
-select teste.ok((select not disponivel and motivo = 'ocupado' from "SE".prc_calcular(:ua, current_date + 110, current_date + 112, 2)), 'datas com reserva confirmada: ocupado');
+select teste.ok((select not disponivel and motivo = 'ocupado' from "SE".prc_calcular(:ua, current_date + 108, current_date + 113, 2)), 'datas com reserva confirmada: ocupado (5 noites cobrem qualquer mínimo de feriado, que vem antes da ocupação)');
 select teste.ok((select not disponivel and motivo = 'capacidade' from "SE".prc_calcular(:ua, current_date + 5, current_date + 7, 3)), 'três adultos: acima da capacidade');
 select teste.ok((select count(*) = 3 and sum((d ->> 'vl_noite')::numeric) = 5100 from "SE".prc_calcular(:ua, date '2027-12-24', date '2027-12-27', 2) c, jsonb_array_elements(c.ds_detalhe) d), 'o detalhe noite a noite fecha com o total');
 
@@ -141,7 +141,7 @@ select teste.erro('select count(*) from "SE".vst_auditoria(current_date - 1, cur
 
 \echo '── 8. O que não pode mudar'
 :dono
-select teste.ok((select count(*) = 9 from pg_proc where pronamespace = '"SE"'::regnamespace and proname like 'prc\_%' and proname not in ('prc_auditar_autor', 'prc_exigir_admin', 'prc_pacotes', 'prc_salvar_pacote', 'prc_idades', 'prc_salvar_idades')), '9 funções do app (as dos pacotes estão em testes_pacotes.sql)');
+select teste.ok((select count(*) = 9 from pg_proc where pronamespace = '"SE"'::regnamespace and proname like 'prc\_%' and proname not in ('prc_auditar_autor', 'prc_exigir_admin', 'prc_pacotes', 'prc_salvar_pacote', 'prc_idades', 'prc_salvar_idades', 'prc_descontos', 'prc_salvar_descontos')), '9 funções do app (pacotes e descontos têm os seus testes)');
 select teste.ok((select count(*) = 0 from pg_proc where pronamespace = '"SE"'::regnamespace and proname like 'prc\_%' and has_function_privilege('anon', oid, 'execute')), 'nenhuma função prc_ liberada para anon');
 select teste.ok((select count(*) = 0 from pg_proc where pronamespace = '"SE"'::regnamespace and proname in ('prc_auditar_autor', 'prc_exigir_admin') and has_function_privilege('authenticated', oid, 'execute')), 'a guarda e o gatilho não são chamáveis pelo app');
 select teste.ok(not has_table_privilege('authenticated', '"SE"."SIT_TARIFA"', 'select') and not has_table_privilege('authenticated', '"SE"."SIT_AJUSTE_DIARIO"', 'update'), 'as tabelas de preço seguem sem acesso direto');

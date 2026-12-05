@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const R = path.resolve(__dirname, '../..');
 execFileSync('psql', ['-qd', 'postgres', '-c', 'drop database if exists site_e2e', '-c', 'create database site_e2e'], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
-for (const f of ['solar-inspect/database/simulado_supabase.sql', 'site/database/schema.sql', 'site/database/seed_exemplo.sql', 'solar-inspect/database/migracao_vistorias.sql', 'site/database/migracao_precos_gestao.sql', 'site/database/migracao_pacotes.sql'])
+for (const f of ['solar-inspect/database/simulado_supabase.sql', 'site/database/schema.sql', 'site/database/seed_exemplo.sql', 'solar-inspect/database/migracao_vistorias.sql', 'site/database/migracao_precos_gestao.sql', 'site/database/migracao_pacotes.sql', 'site/database/migracao_desconto_permanencia.sql'])
   execFileSync('psql', ['-qd', 'site_e2e', '-v', 'ON_ERROR_STOP=1', '-f', path.join(R, f)], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' }, stdio: ['ignore', 'ignore', 'inherit'] });
 execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_PACOTE" ("ID_UNIDADE", "NM_PACOTE", "DT_CHECKIN", "QTDE_NOITES", "VL_TOTAL")
   select "ID_UNIDADE", 'Natal 2026', '2026-12-24', n, v from "SE"."SIT_UNIDADE", (values (3, 2400), (4, 2900)) x(n, v) where "CD_UNIDADE" = 'casa-do-mirante';
@@ -37,7 +37,9 @@ function rpc(fn, corpo) {
     ok(/13\+/.test(gst) && /8 a 12/.test(gst) && /4 a 7/.test(gst) && /3/.test(gst), `${w}px: seletor de hóspedes mostra as faixas do banco (até 3, 4 a 7, 8 a 12, 13+)`);
     await p.evaluate(() => Booking.close()); await p.waitForTimeout(200);
     await p.locator('[data-field="checkin"]').first().click(); await p.waitForTimeout(300);
-    await p.locator('#calNext').click(); await p.waitForTimeout(1200);
+    // vai até dezembro de 2026 (o mês em que o calendário abre depende do dia em que o teste roda)
+    for (let i = 0; i < 14 && !(await p.evaluate(() => [...document.querySelectorAll('.bk-pop-cal .cal-d')].some((c) => c._date && c._date.getFullYear() === 2026 && c._date.getMonth() === 11))); i++) { await p.locator('#calNext').click(); await p.waitForTimeout(400); }
+    await p.waitForTimeout(800);
     const dia = (d) => ({
       at: async () => p.locator('.bk-pop-cal .cal-d').nth(await p.evaluate((d) => [...document.querySelectorAll('.bk-pop-cal .cal-d')].findIndex((c) => c._date && c._date.getMonth() === 11 && c._date.getDate() === d), d)),
       click: async function () { return (await this.at()).click(); }, evaluate: async function (fn) { return (await this.at()).evaluate(fn); },
@@ -74,6 +76,12 @@ function rpc(fn, corpo) {
   ok(/4 · Pacote Natal 2026/.test(await p.locator('#rN').innerText()) && /R\$\s?2\.900/.test(await p.locator('#rT').innerText()), 'reserva.html: 24→28 mostra o pacote e R$ 2.900');
   await p.goto(BASE + '/reserva.html?ci=2026-12-25&co=2026-12-27&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
   ok(/só pacotes/.test(await p.locator('#resEstado').innerText()), 'reserva.html: 25→27 explica que só há pacotes');
+  // desconto por permanência: 3 noites sex→seg na tarifa padrão com a regra 3 noites = 25% na última
+  execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_TARIFA_DESCONTO" select "ID_TARIFA", 3, 25 from "SE"."SIT_TARIFA" where "NM_TARIFA" = 'Tarifa padrão'`], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
+  await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-26&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
+  ok(/R\$\s?4\.675/.test(await p.locator('#rT').innerText()) && /−25% por permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: 3 noites de fim de semana comum mostram o desconto de 25% na última (R$ 5.100 − 425 = R$ 4.675)');
+  await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-25&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
+  ok(/R\$\s?3\.400/.test(await p.locator('#rT').innerText()) && !/permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: 2 noites seguem sem desconto (R$ 3.400)');
   await b.close();
   console.log(`${n - f}/${n} ok`); process.exit(f ? 1 : 0);
 })();

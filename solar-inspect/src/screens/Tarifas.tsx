@@ -5,7 +5,7 @@ import { Chips, Seletor } from '../components/Filtros';
 import GestaoShell, { TabelaResp, card } from '../components/GestaoShell';
 import { btnPrimary, btnSecondary } from '../components/ScreenShell';
 import { hoje } from '../lib/campo';
-import { DIAS_PADRAO, IDADES_PADRAO, carregarIdades, faixas, salvarIdades, validarIdades, type Idades, alternarTarifa, brl, dataLonga, listarTarifas, obterTarifa, rotuloDias, salvarTarifa, somar, tarifaDe, validarTarifa, type Tarifa } from '../lib/precos';
+import { DIAS_PADRAO, IDADES_PADRAO, descontoDisponivel, type Desconto, carregarIdades, faixas, salvarIdades, validarIdades, type Idades, alternarTarifa, brl, dataLonga, listarTarifas, obterTarifa, rotuloDias, salvarTarifa, somar, tarifaDe, validarTarifa, type Tarifa } from '../lib/precos';
 import { useUnidades } from '../lib/usePrecos';
 import { Dias } from '../components/Filtros';
 import { usePerfilPermitido } from '../lib/useAdmin';
@@ -86,7 +86,7 @@ export function T39Tarifas() {
 
 const vazia = (): Omit<Tarifa, 'id'> => ({
   nome: '', ini: hoje(), fim: somar(hoje(), 30), prioridade: 1, valorNoite: 800, valorFds: 1700, adultosInclusos: 2, adultoExtra: 0,
-  pcCrianca: 30, pcCriancaMaior: 100, pcBebe: 0, minNoites: 2, ativo: true, diasFds: [...DIAS_PADRAO],
+  pcCrianca: 30, pcCriancaMaior: 100, pcBebe: 0, minNoites: 2, ativo: true, diasFds: [...DIAS_PADRAO], descontos: [],
 });
 
 const TODOS = [1, 2, 3, 4, 5, 6, 7];
@@ -145,6 +145,10 @@ export function T41FormTarifa() {
   );
   const campoNum = (k: 'valorNoite' | 'adultoExtra' | 'pcCrianca' | 'pcCriancaMaior' | 'pcBebe' | 'adultosInclusos' | 'minNoites', extra = {}) =>
     ({ inputMode: 'decimal' as const, className: curto, value: String(t[k]).replace('.', ','), onChange: (e: React.ChangeEvent<HTMLInputElement>) => setT({ ...t, [k]: num(e.target.value) ?? 0 }), ...extra });
+  // desconto por permanência: lista de regras "a partir de N noites, X% na última noite"
+  const ds = t.descontos ?? [];
+  const mudaRegra = (i: number, p: Partial<Desconto>) => setT({ ...t, descontos: ds.map((d, k) => (k === i ? { ...d, ...p } : d)) });
+  const novaRegra = () => setT({ ...t, descontos: [...ds, { noites: ds.length ? Math.min(Math.max(...ds.map((d) => d.noites)) + 1, 30) : 3, pc: ds.length ? 50 : 25 }] });
   // um dia sai de um grupo e entra no outro
   const trocar = (iso: number) => setT({ ...t, diasFds: t.diasFds.includes(iso) ? t.diasFds.filter((d) => d !== iso) : [...t.diasFds, iso] });
 
@@ -223,6 +227,27 @@ export function T41FormTarifa() {
               <p className="text-[0.75rem] text-fg-3">De {idades.crianca + 1} anos em diante conta como adulto. Valor por pessoa = valor da noite ÷ adultos inclusos.
                 {idadesOrig ? ' As idades valem para todas as tarifas da pousada e aparecem no site.' : ' As faixas de idade passam a ser editáveis quando o banco for atualizado.'}</p>
               {mudouIdades && <p role="note" className="flex items-start gap-1.5 text-[0.75rem] text-warning"><Icon icon="solar:info-circle-linear" width={16} className="mt-0.5 shrink-0" aria-hidden="true" />Ao salvar, as novas faixas valem para todas as tarifas e para o site.</p>}
+            </fieldset>
+
+            <fieldset className="flex flex-col gap-3 border-t border-line-1 pt-4" data-descontos>
+              <legend className={`${secao} float-left mb-1 w-full`}>Desconto por permanência (opcional)</legend>
+              {!descontoDisponivel ? <p className="text-[0.75rem] text-fg-3">O desconto por permanência fica disponível quando o banco for atualizado.</p> : (
+                <>
+                  {ds.length === 0 && <p className="text-[0.8125rem] text-fg-2">Sem desconto: a estadia paga todas as noites pelo valor da tarifa.</p>}
+                  {ds.map((d, i) => (
+                    <div key={i} className="flex flex-wrap items-end gap-3" data-regra>
+                      <label className={`${rotC} w-32`}>A partir de (noites)<input inputMode="numeric" className={curto} value={d.noites || ''} aria-label={`Regra ${i + 1}: a partir de quantas noites`}
+                        onChange={(e) => mudaRegra(i, { noites: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></label>
+                      <label className={`${rotC} w-40`}>Desconto na última noite (%)<input inputMode="decimal" className={curto} value={String(d.pc || '').replace('.', ',')} aria-label={`Regra ${i + 1}: percentual de desconto`}
+                        onChange={(e) => mudaRegra(i, { pc: num(e.target.value) ?? 0 })} /></label>
+                      <button type="button" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-fg-3 hover:bg-cream hover:text-error" aria-label={`Remover a regra ${i + 1}`} title="Remover"
+                        onClick={() => setT({ ...t, descontos: ds.filter((_, k) => k !== i) })}><Icon icon="solar:close-circle-linear" width={20} aria-hidden="true" /></button>
+                    </div>
+                  ))}
+                  <button type="button" className={`${btnSecondary} w-auto`} onClick={novaRegra}><Icon icon="solar:add-circle-linear" width={18} aria-hidden="true" />Adicionar regra</button>
+                  <p className="text-[0.75rem] text-fg-3">O desconto abate só a última noite e vale a regra de maior “a partir de” que a estadia alcança (3 noites: 25%; 4 ou mais: 50%). Vale nas estadias que terminam nesta tarifa. Pacotes de data especial e noites com valor fixado no ajuste do dia ficam de fora; use isso só na tarifa de fim de semana comum, não nas de feriado.</p>
+                </>
+              )}
             </fieldset>
 
             <label className="flex min-h-11 items-center gap-2 border-t border-line-1 pt-4 text-[0.875rem]"><input type="checkbox" className="ui-caixa" checked={t.ativo} onChange={(e) => setT({ ...t, ativo: e.target.checked })} />Tarifa ativa (à venda no site)</label>

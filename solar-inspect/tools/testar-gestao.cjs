@@ -321,7 +321,8 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
     const r = page.locator('[data-form="recorrencia"]');
     await r.getByRole('button', { name: /^Chalé/ }).click(); await page.getByRole('option', { name: 'Casa do Mirante' }).click();
     await r.getByRole('button', { name: /Tipo de vistoria/ }).click(); await page.getByRole('option', { name: 'Rotina' }).click();
-    await r.getByLabel('quinta (Dias da semana)').check({ force: true });
+    await page.waitForTimeout(800);                                   // a tela rola até o formulário; clicar antes erra o alvo
+    await r.locator('label[title=quinta]').click();
     await r.getByRole('button', { name: /^Responsável/ }).click(); await page.getByRole('option', { name: /Ana/ }).click();
     await r.getByLabel('O que deve ser feito').fill('Ronda: luzes, portas e janelas');
     await r.getByRole('button', { name: 'Salvar' }).click();
