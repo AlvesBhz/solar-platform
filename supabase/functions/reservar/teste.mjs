@@ -4,7 +4,7 @@
 import pg from 'pg';
 import { criarHandler } from './handler.ts';
 
-const c = new pg.Client({ host: '/tmp', port: 5550, database: 'f', user: 'postgres' });
+const c = new pg.Client({ host: process.env.PGHOST ?? '/tmp', port: Number(process.env.PGPORT ?? 5550), database: process.env.PGDATABASE ?? 'f', user: process.env.PGUSER ?? 'postgres' });
 await c.connect();
 await c.query('set search_path = "SE", extensions, public');
 
@@ -108,6 +108,13 @@ ok('com fotos: reserva concluída, 3 fotos gravadas na pasta da reserva e regist
 ok('foto do acompanhante leva o nome dele', docs.some((d) => d.tp === 'ACOMPANHANTE' && d.nm === 'Joao Souza'));
 r = await j(await enviarForm({ ...base(), titular: { ...base().titular, email: 'fotos@exemplo.com', cpf: '86288366757' }, reserva: { ...base().reserva, checkin: '2027-08-24', checkout: '2027-08-26' } }, [['doc_titular_frente', JPG]], '20.0.0.4'));
 ok('mesmo hóspede com pré-reserva sem sinal: não segura outras datas', r.s === 409 && r.b.motivo === 'pendente_em_aberto', JSON.stringify(r.b));
+// um IP só segura uma pré-reserva sem sinal por vez, mesmo trocando e-mail e CPF a cada pedido (sequestro de datas)
+r = await j(await post({ ...base(), reserva: { ...base().reserva, checkin: '2027-09-07', checkout: '2027-09-09' } }, '30.0.0.1'));
+ok('1º pedido do IP: segura as datas', r.s === 200, JSON.stringify(r.b));
+r = await j(await post({ ...base(), reserva: { ...base().reserva, checkin: '2027-09-14', checkout: '2027-09-16' } }, '30.0.0.1'));
+ok('mesmo IP com outro e-mail e CPF: não segura outras datas', r.s === 409 && r.b.motivo === 'pendente_em_aberto', JSON.stringify(r.b));
+r = await j(await post({ ...base(), reserva: { ...base().reserva, checkin: '2027-09-14', checkout: '2027-09-16' } }, '30.0.0.2'));
+ok('outro IP reserva normalmente', r.s === 200, JSON.stringify(r.b));
 const sobra = (await c.query(`select count(*) n from "SIT_RESERVA" where "TP_STATUS" = 'PENDENTE' and "ID_HOSPEDE" is null`)).rows[0].n;
 ok('nenhuma pré-reserva ficou sem cadastro por erro de validação', sobra === '0', 'pendentes: ' + sobra);
 await c.end();

@@ -48,6 +48,7 @@ const MOTIVOS: Record<string, string> = {
   sem_saida: "Não há check-out nesse dia.",
   min_noites: "A estadia é menor que o mínimo de noites para essas datas.",
   ocupado: "Essas datas acabaram de ser reservadas. Escolha outras datas.",
+  pendente_em_aberto: "Já existe uma pré-reserva aguardando o Pix do sinal. Pague o Pix dela ou aguarde 30 minutos para fazer outra.",
 };
 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -146,7 +147,10 @@ export function criarHandler(banco: Banco, amb: Ambiente) {
     // limite por visitante, contado no banco antes de qualquer outra coisa. O IP vem da Cloudflare
     // (cf-connecting-ip / sb-forwarded-for), que não deixa o visitante falsificar o cabeçalho.
     const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("sb-forwarded-for") ?? req.headers.get("x-forwarded-for") ?? "desconhecido").split(",")[0].trim();
-    const tent = await banco.rpc("registrar_tentativa", { p_chave: await hash(ip), p_limite: amb.limitePorHora ?? 6 });
+    const chaveIp = await hash(ip);
+    // sem IP conhecido, todos cairiam na mesma chave: aí não há trava por IP (só o limite por hora acima)
+    const chaveIpReserva = ip === "desconhecido" ? null : chaveIp;
+    const tent = await banco.rpc("registrar_tentativa", { p_chave: chaveIp, p_limite: amb.limitePorHora ?? 6 });
     if (tent.error) return interno();
     if (escalar(tent.data) === false) return resp(429, { erro: "limite", mensagem: "Muitas tentativas. Tente de novo mais tarde ou fale com a pousada." });
 
@@ -191,13 +195,13 @@ export function criarHandler(banco: Banco, amb: Ambiente) {
     const { reserva: r, titular: t } = pedido;
 
     // quem já segura datas sem ter pago o sinal não segura outras
-    const aberta = await banco.rpc("pre_reserva_em_aberto", { p_email: t.email, p_cpf: t.cpf, p_passaporte: t.passaporte });
+    const aberta = await banco.rpc("pre_reserva_em_aberto", { p_email: t.email, p_cpf: t.cpf, p_passaporte: t.passaporte, p_chave_ip: chaveIpReserva });
     if (aberta.error) return interno();
     if (escalar(aberta.data) === true) return resp(409, { erro: "indisponivel", motivo: "pendente_em_aberto", mensagem: "Você já tem uma pré-reserva aguardando o Pix do sinal. Pague o Pix dela ou aguarde 30 minutos para fazer outra." });
 
     // 1) segura as datas por 30 minutos
     const pre = await banco.rpc("criar_pre_reserva", {
-      p_cd_unidade: CHALE, p_checkin: r.checkin, p_checkout: r.checkout, p_adultos: r.adultos, p_criancas: r.criancas, p_bebes: r.bebes, p_criancas_maiores: r.criancasMaiores,
+      p_cd_unidade: CHALE, p_checkin: r.checkin, p_checkout: r.checkout, p_adultos: r.adultos, p_criancas: r.criancas, p_bebes: r.bebes, p_criancas_maiores: r.criancasMaiores, p_chave_ip: chaveIpReserva,
     });
     if (pre.error) {
       const motivo = pre.error.message;
