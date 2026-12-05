@@ -60,7 +60,8 @@
     "gatewayPolicy": {
       "allow": [
         "solar-tarifas__consultar_estadia",
-        "solar-tarifas__calendario_tarifas"
+        "solar-tarifas__calendario_tarifas",
+        "solar-tarifas__propor_estadias"
       ]
     }
   },
@@ -111,7 +112,8 @@
         "toolFilter": {
           "include": [
             "consultar_estadia",
-            "calendario_tarifas"
+            "calendario_tarifas",
+            "propor_estadias"
           ]
         }
       }

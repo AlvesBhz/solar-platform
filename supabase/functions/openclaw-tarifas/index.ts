@@ -92,6 +92,25 @@ const FERRAMENTAS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: "propor_estadias",
+    description:
+      "Para pedidos vagos sobre um feriado ou data especial (\"pacote de Réveillon\", \"Carnaval\", \"feriado de Tiradentes\") sem datas exatas: " +
+      "encontra sozinho o período especial dentro da janela (noites com o maior mínimo de noites), e devolve propostas prontas com valor total: " +
+      "primeiro estadias de 4 noites, depois com o mínimo de noites, e o feriado completo até o domingo. Também verifica a capacidade para os hóspedes informados.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        janela_inicio: { type: "string", description: "Início da busca, AAAA-MM-DD (uns 5 dias antes do feriado)" },
+        janela_fim: { type: "string", description: "Fim da busca, AAAA-MM-DD (uns 5 dias depois do feriado; até 62 dias após o início)" },
+        data_chave: { type: "string", description: "Opcional: uma noite que certamente faz parte do feriado (ex.: 2026-12-31 no Réveillon), AAAA-MM-DD" },
+        ...HOSPEDES,
+      },
+      required: ["janela_inicio", "janela_fim"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ];
 
 function hospedes(a: Record<string, unknown>) {
@@ -150,6 +169,118 @@ async function calendarioTarifas(a: Record<string, unknown>) {
   };
 }
 
+const MAX_NOITES = 7; // SIT_PROPRIEDADE.QTDE_MAX_NOITES
+const NOITES_SUGERIDAS = 4; // premissa do Solar: em feriado, oferecer primeiro 4 noites
+const somaDias = (d: string, n: number) => new Date(Date.parse(d + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+
+async function cotar(checkin: string, checkout: string, h: Record<string, number>) {
+  const linhas = await rpc("consultar_disponibilidade", { p_checkin: checkin, p_checkout: checkout, ...h }) as any[];
+  const l = linhas.find((x) => x.cd_unidade === UNIDADE) ?? linhas[0];
+  return l;
+}
+
+async function proporEstadias(a: Record<string, unknown>) {
+  const ini = data(a.janela_inicio, "janela_inicio"), fim = data(a.janela_fim, "janela_fim");
+  const chave = a.data_chave ? data(a.data_chave, "data_chave") : null;
+  const n = dias(ini, fim);
+  if (n < 1 || n > 62) throw new Error("a janela deve ter de 1 a 62 noites");
+  const pedido = hospedes(a);
+
+  // capacidade: se os hóspedes pedidos não cabem, descobre o máximo de adultos aceito online
+  let h = { ...pedido };
+  let capacidade: any = { cabe: true };
+  const teste = await rpc("consultar_precos", { p_inicio: ini, p_fim: fim, ...h, p_cd_unidade: UNIDADE }) as any[];
+  let noites = teste;
+  if (teste.length === 0) {
+    let max = 0;
+    for (let ad = h.p_adultos - 1; ad >= 1; ad--) {
+      const r = await rpc("consultar_precos", { p_inicio: ini, p_fim: fim, ...h, p_adultos: ad, p_cd_unidade: UNIDADE }) as any[];
+      if (r.length) { max = ad; noites = r; break; }
+    }
+    capacidade = {
+      cabe: false,
+      pedido_adultos: pedido.p_adultos,
+      max_adultos_online: max || null,
+      aviso: max
+        ? `O chalé aceita online até ${max} adulto(s) com essas crianças. Os valores abaixo são para ${max} adulto(s), só como referência: hóspede extra é com o anfitrião, que confirma se é possível e o valor.`
+        : "A combinação de hóspedes excede a capacidade do chalé; encaminhar ao anfitrião.",
+    };
+    if (max) h = { ...h, p_adultos: max };
+  }
+  const pacotes = (await rpc("consultar_pacotes", { p_inicio: ini, p_fim: fim, p_cd_unidade: UNIDADE }).catch(() => [])) as any[];
+  const listaPacotes = pacotes.map((p) => ({ nome: p.nm_pacote, checkin: p.dt_checkin, checkout: p.dt_checkout, noites: p.qtde_noites, valor_total: p.vl_total }));
+  const base = { hoje: hoje(), hospedes_pedidos: pedido, hospedes_cotados: h, capacidade, pacotes: listaPacotes, moeda: "BRL" };
+  if (!noites.length) return { ...base, periodo_especial: null, propostas: [], observacao: "Sem tarifas para essa janela; encaminhar ao anfitrião." };
+
+  // período especial: sequências de noites com o maior mínimo de noites da janela
+  const comValor = noites.filter((x: any) => x.vl_noite !== null);
+  const minimos = comValor.map((x: any) => x.min_noites as number);
+  const maiorMin = Math.max(...minimos), menorMin = Math.min(...minimos);
+  const blocos: string[][] = [];
+  let atual: string[] = [];
+  for (const x of noites as any[]) {
+    if (x.vl_noite !== null && x.min_noites === maiorMin && maiorMin > menorMin) {
+      if (atual.length && dias(atual[atual.length - 1], x.dt_ref) !== 1) { blocos.push(atual); atual = []; }
+      atual.push(x.dt_ref);
+    } else if (atual.length) { blocos.push(atual); atual = []; }
+  }
+  if (atual.length) blocos.push(atual);
+  if (!blocos.length) {
+    return { ...base, periodo_especial: null, propostas: [],
+      noites: noites.map((x: any) => ({ data: x.dt_ref, dia: diaSemana(x.dt_ref), valor: x.vl_noite, livre: x.livre, minimo_noites: x.min_noites })),
+      observacao: "Não há período com mínimo de noites diferenciado nessa janela; use as noites acima ou pergunte as datas." };
+  }
+  const bloco = (chave && blocos.find((b) => b.includes(chave))) || blocos.reduce((m, b) => (b.length > m.length ? b : m));
+  const bIni = bloco[0], bSaida = somaDias(bloco[bloco.length - 1], 1); // dia de saída após a última noite especial
+  const valorNoite = new Map((noites as any[]).map((x) => [x.dt_ref, x]));
+
+  // candidatos, na ordem em que o agente deve oferecer (premissa do Solar):
+  // 1º estadias de 4 noites (ou o mínimo, se for maior), 2º estadias com o mínimo de noites, 3º o feriado até o domingo
+  const sugeridas = Math.max(NOITES_SUGERIDAS, maiorMin);
+  const candidatos: { tipo: string; checkin: string; checkout: string }[] = [];
+  const ja = (ci: string, co: string) => candidatos.some((c) => c.checkin === ci && c.checkout === co);
+  const dentro = (len: number) => {
+    const r: { checkin: string; checkout: string }[] = [];
+    for (let d = bIni; dias(d, bSaida) >= len; d = somaDias(d, 1)) r.push({ checkin: d, checkout: somaDias(d, len) });
+    if (!r.length) r.push({ checkin: bIni, checkout: somaDias(bIni, len) }); // período especial menor que a estadia: começa nele
+    return r;
+  };
+  for (const c of dentro(sugeridas).slice(0, 3)) if (!ja(c.checkin, c.checkout)) candidatos.push({ tipo: `sugerida_${sugeridas}_noites`, ...c });
+  if (maiorMin < sugeridas) for (const c of dentro(maiorMin).slice(0, 3)) if (!ja(c.checkin, c.checkout)) candidatos.push({ tipo: `minimo_${maiorMin}_noites`, ...c });
+  let domingo = bSaida;
+  while (new Date(domingo + "T12:00:00Z").getUTCDay() !== 0 && dias(bIni, domingo) > maiorMin) domingo = somaDias(domingo, -1);
+  if (new Date(domingo + "T12:00:00Z").getUTCDay() !== 0) domingo = bSaida; // sem domingo no período: sai no fim dele
+  let longaSaida = domingo;
+  if (dias(bIni, longaSaida) > MAX_NOITES) longaSaida = somaDias(bIni, MAX_NOITES);
+  if (!ja(bIni, longaSaida)) candidatos.push({ tipo: "feriado_completo_ate_domingo", checkin: bIni, checkout: longaSaida });
+
+  const cotacoes = await Promise.all(candidatos.slice(0, 8).map((c) => cotar(c.checkin, c.checkout, h).catch(() => null)));
+  const propostas = [];
+  for (const [i, c] of candidatos.slice(0, 8).entries()) {
+    const l = cotacoes[i];
+    propostas.push({
+      tipo: c.tipo, checkin: c.checkin, checkout: c.checkout,
+      checkin_dia: diaSemana(c.checkin), checkout_dia: diaSemana(c.checkout),
+      noites: dias(c.checkin, c.checkout),
+      disponivel: l?.disponivel ?? false,
+      motivo: l?.motivo ? (MOTIVOS[l.motivo] ?? l.motivo) : null,
+      valor_total: l?.vl_total ?? null,
+      sinal_para_reservar: l?.vl_sinal ?? null,
+    });
+  }
+  return {
+    ...base,
+    periodo_especial: {
+      primeira_noite: bIni, ultima_noite: bloco[bloco.length - 1], dia_de_saida: bSaida,
+      minimo_noites: maiorMin,
+      noites: bloco.map((d) => ({ data: d, dia: diaSemana(d), valor: valorNoite.get(d)?.vl_noite, livre: valorNoite.get(d)?.livre })),
+    },
+    propostas,
+    observacao: "Propostas na ordem de oferta: primeiro as de " + sugeridas + " noites, depois as com o mínimo de noites, por fim o feriado completo até o domingo. " +
+      "Valores totais para hospedes_cotados.",
+  };
+}
+
 const INSTRUCOES = "Tarifas oficiais do Solar do Espinhaço, lidas do mesmo banco do site. Nunca informe preço que não venha destas ferramentas.";
 
 async function tratar(msg: any): Promise<any | null> {
@@ -163,7 +294,7 @@ async function tratar(msg: any): Promise<any | null> {
       return ok({
         protocolVersion: typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : "2025-06-18",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "solar-tarifas", version: "1.0.0" },
+        serverInfo: { name: "solar-tarifas", version: "1.1.0" },
         instructions: INSTRUCOES,
       });
     case "ping":
@@ -176,6 +307,7 @@ async function tratar(msg: any): Promise<any | null> {
         let r;
         if (nome === "consultar_estadia") r = await consultarEstadia(args);
         else if (nome === "calendario_tarifas") r = await calendarioTarifas(args);
+        else if (nome === "propor_estadias") r = await proporEstadias(args);
         else return erro(-32602, `ferramenta desconhecida: ${nome}`);
         return ok({ content: [{ type: "text", text: JSON.stringify(r) }], structuredContent: r });
       } catch (e) {
