@@ -45,8 +45,7 @@
       "group:sessions",
       "group:agents",
       "group:media",
-      "group:memory",
-      "group:plugins"
+      "group:memory"
     ],
     "exec": {
       "security": "deny",
@@ -57,6 +56,12 @@
     },
     "agentToAgent": {
       "enabled": false
+    },
+    "gatewayPolicy": {
+      "allow": [
+        "solar-tarifas__consultar_estadia",
+        "solar-tarifas__calendario_tarifas"
+      ]
     }
   },
   "plugins": {
@@ -93,6 +98,23 @@
       ],
       "selfChatMode": true,
       "groupPolicy": "disabled"
+    }
+  },
+  "mcp": {
+    "servers": {
+      "solar-tarifas": {
+        "url": "https://tnjpyjbqcjrowzjfnuln.supabase.co/functions/v1/openclaw-tarifas",
+        "transport": "streamable-http",
+        "enabled": true,
+        "connectionTimeoutMs": 8000,
+        "requestTimeoutMs": 20000,
+        "toolFilter": {
+          "include": [
+            "consultar_estadia",
+            "calendario_tarifas"
+          ]
+        }
+      }
     }
   }
 }

@@ -2,3 +2,7 @@
 # A proteção está dentro dela (origem permitida, validação, limite por IP, captcha opcional).
 [functions.reservar]
 verify_jwt = false
+
+# Servidor MCP do agente WhatsApp (OpenClaw): só lê tarifas pelas funções públicas, com a chave publishable.
+[functions.openclaw-tarifas]
+verify_jwt = false
