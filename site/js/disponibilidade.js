@@ -401,7 +401,9 @@ window.Disponibilidade = (function () {
     var nota = document.createElement('div'); nota.className = 'cal-pnota cal-pcarrega';
     nota.textContent = t('Carregando valores…'); cal.appendChild(nota);
     var atual = precosDoMes(ano, mes0);                                                   // traz este mês e o seguinte numa consulta só
-    precosDoMes(mes0 + 1 > 11 ? ano + 1 : ano, (mes0 + 1) % 12).then(registrar);          // mês seguinte: estadias que viram o mês (já está na memória)
+    var seguinte = precosDoMes(mes0 + 1 > 11 ? ano + 1 : ano, (mes0 + 1) % 12);           // mês seguinte: estadias que viram o mês (já está na memória)
+    seguinte.then(registrar);
+    atual = Promise.all([atual, seguinte]).then(function (r) { return r[0] && Object.assign({}, r[1] || {}, r[0]); });   // os dias do mês seguinte no fim da grade também mostram valor
     rpcPacotes(new Date(ano, mes0, 1), new Date(ano, mes0 + 2, 1)).then(function () { marcarSelecao(cal); });                                         // pacotes de datas especiais (valem para a seleção de saída)
     atual.then(function (m) {
       if (cal._pmes !== meuMes) return;
@@ -432,5 +434,24 @@ window.Disponibilidade = (function () {
   /* Troca de idioma: redesenha o resultado no idioma novo. */
   function idiomaMudou() { if (ultimo) renderizar(ultimo.resposta); }
 
-  return { rotuloFaixa: rotuloFaixa, precosNoCalendario: precosNoCalendario, noiteOcupada: noiteOcupada, saidaValida: saidaValida, consultar: consultar, estadoMudou: estadoMudou, idiomaMudou: idiomaMudou, esconder: esconder };
+  /* Ofertas do mês (pop-up de promoções): pacotes com entrada no mês e as tarifas de sempre (menor valor de
+     semana e de fim de semana entre as noites livres do mês). Os preços continuam sendo calculados pelo banco ao reservar. */
+  function ofertas(ano, mes0) {
+    var ini = new Date(ano, mes0, 1), fim = new Date(ano, mes0 + 1, 1), hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    return Promise.all([rpcPacotes(ini, new Date(ano, mes0 + 2, 1)), precosDoMes(ano, mes0)]).then(function (r) {
+      var pac = (r[0] || []).filter(function (p) { var d = deIso(p.dt_checkin); return d >= ini && d < fim && d >= hoje; })
+        .sort(function (a, b) { return a.dt_checkin < b.dt_checkin ? -1 : a.dt_checkin > b.dt_checkin ? 1 : a.qtde_noites - b.qtde_noites; });
+      var semana = null, fds = null, min = null;
+      Object.keys(r[1] || {}).forEach(function (k) {
+        var x = r[1][k], d = deIso(k), v = Number(x.vl_noite);
+        if (!x.livre || x.vl_noite == null || d < hoje) return;
+        var f = d.getDay() === 5 || d.getDay() === 6 || d.getDay() === 0;
+        if (f) fds = fds == null ? v : Math.min(fds, v); else semana = semana == null ? v : Math.min(semana, v);
+        var mn = Number(x.min_noites) || 2; min = min == null ? mn : Math.min(min, mn);
+      });
+      return { pacotes: pac, semana: semana, fds: fds, minNoites: min || 2, bebe: REGRAS.pcB ? null : REGRAS.b };
+    });
+  }
+
+  return { ofertas: ofertas, escolherDatas: escolherDatas, moeda: moeda, rotuloFaixa: rotuloFaixa, precosNoCalendario: precosNoCalendario, noiteOcupada: noiteOcupada, saidaValida: saidaValida, consultar: consultar, estadoMudou: estadoMudou, idiomaMudou: idiomaMudou, esconder: esconder };
 })();

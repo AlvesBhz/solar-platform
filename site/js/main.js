@@ -337,11 +337,11 @@ const Booking = (() => {
       grid.appendChild(e);
     }
 
-    for (let day = 1; day <= daysInM; day++) {
-      const date = new Date(s.cy, s.cm, day);
+    const addDay = (date, prox) => {
       const cell = document.createElement('div');
-      cell.className  = 'cal-d';
-      cell.textContent = day;
+      cell.className  = 'cal-d' + (prox ? ' cal-next' : '');
+      cell.textContent = date.getDate();
+      if (prox && date.getDate() === 1) cell.dataset.mes = I18N.months()[date.getMonth()].slice(0, 3);
       cell._date = date;
 
       const isPast = date < TODAY;
@@ -377,7 +377,14 @@ const Booking = (() => {
         });
       }
       grid.appendChild(cell);
-    }
+    };
+    for (let day = 1; day <= daysInM; day++) addDay(new Date(s.cy, s.cm, day), false);
+    /* Dias do mês seguinte no fim da grade: completa a última semana e, com a entrada escolhida nos últimos
+       dias do mês, mostra mais uma semana para escolher a saída sem virar a página. */
+    const usadas = firstWd + daysInM;
+    let extra = (7 - usadas % 7) % 7;
+    if (s.selecting && s.start && s.start.getFullYear() === s.cy && s.start.getMonth() === s.cm && daysInM - s.start.getDate() < 10) extra += 7;
+    for (let i = 1; i <= extra; i++) addDay(new Date(s.cy, s.cm + 1, i), true);
     pop.appendChild(grid);
 
     pop.addEventListener('mouseleave', () => {
