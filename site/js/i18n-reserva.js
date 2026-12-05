@@ -1,5 +1,9 @@
 /* Textos da página de reserva em inglês e espanhol (linguagem de hotelaria). Gerado por gen_i18n_reserva.py; carrega depois de i18n.js. */
 I18N.add({
+ "−{pc}% por permanência": [
+  "−{pc}% long-stay discount",
+  "−{pc}% por estancia prolongada"
+ ],
  "← Voltar ao site": [
   "← Back to the website",
   "← Volver al sitio"

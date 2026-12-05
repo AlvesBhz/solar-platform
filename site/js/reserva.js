@@ -97,7 +97,7 @@
       $('resEstado').classList.add('hide'); $('resCorpo').classList.remove('hide');
       $('rN').textContent = r.qtde_noites;
       var pac = r.ds_detalhe && r.ds_detalhe[0] && r.ds_detalhe[0].nm_pacote; if (pac) $('rN').textContent = r.qtde_noites + ' · ' + T('Pacote {nome}', { nome: pac });
-      $('rNoites').innerHTML = (r.ds_detalhe || []).map(function (n) { var d = dt(n.dt_ref); return '<li><span>' + dataCurta(d) + '</span><span>' + brl(n.vl_noite) + '</span></li>'; }).join('');
+      $('rNoites').innerHTML = (r.ds_detalhe || []).map(function (n) { var d = dt(n.dt_ref), desc = Number(n.vl_desconto) > 0 ? ' <em class="desc">' + T('−{pc}% por permanência', { pc: String(Number(n.pc_desconto)).replace('.', ',') }) + '</em>' : ''; return '<li><span>' + dataCurta(d) + desc + '</span><span>' + brl(n.vl_noite) + '</span></li>'; }).join('');
       $('rT').textContent = brl(r.vl_total); $('rS').textContent = brl(r.vl_sinal); $('rSd').textContent = brl(Number(r.vl_total) - Number(r.vl_sinal));
     }).catch(function () { estado('Não foi possível consultar os valores agora. Atualize a página em instantes.', true); });
   }
