@@ -18,7 +18,8 @@ export type Tarifa = {
 /** Desconto progressivo (cadastro do chalé, vale o ano todo): "se fechar N diárias, a última tem X% de desconto". Vale de N em diante; não mexe nos pacotes. */
 export type Desconto = { noites: number; pc: number };
 /** Dias de semana (cadastro do chalé): estadia só de noites de semana = no máximo 1 diária, com acréscimo de pc%. */
-export type Semana = { soUma: boolean; pc: number };
+export type Semana = { soUma: boolean; pc: number; dias: number[] };
+export const DIAS_SEMANA_PADRAO = [1, 2, 3, 4];   // segunda a quinta
 export let semanaDisponivel = true;
 /** O banco já tem o desconto progressivo (migracao_desconto_progressivo.sql)? Enquanto não tiver, a tela avisa. */
 export let descontoDisponivel = true;
@@ -174,17 +175,18 @@ export async function listarDescontos(unidade: number): Promise<Desconto[]> {
   return ((data ?? []) as any[]).map((r) => ({ noites: Number(r.qtde_noites), pc: Number(r.pc_desconto) }));
 }
 export async function carregarSemana(unidade: number): Promise<Semana> {
-  if (!REAL) return espera({ ...(dados.semana[unidade] ?? { soUma: false, pc: 0 }) });
+  if (!REAL) return espera({ ...(dados.semana[unidade] ?? { soUma: false, pc: 0, dias: [...DIAS_SEMANA_PADRAO] }) });
   const { data, error } = await supabase!.rpc('prc_semana', { p_id_unidade: unidade });
   if (error) { if (semFuncao(error.message)) semanaDisponivel = false; throw error; }
   semanaDisponivel = true;
   const r = ((data ?? []) as any[])[0];
-  return { soUma: !!r?.so_uma_diaria, pc: Number(r?.pc_acrescimo ?? 0) };
+  return { soUma: !!r?.so_uma_diaria, pc: Number(r?.pc_acrescimo ?? 0), dias: Array.isArray(r?.dias) ? r.dias.map(Number) : [...DIAS_SEMANA_PADRAO] };
 }
 export async function salvarSemana(unidade: number, v: Semana): Promise<Resultado> {
   if (!(v.pc >= 0 && v.pc <= 100)) return { ok: false, erro: 'O acréscimo vai de 0 a 100%.' };
+  if (v.soUma && v.dias.length === 0) return { ok: false, erro: 'Marque ao menos um dia de semana.' };
   if (!REAL) { dados.semana[unidade] = { ...v }; return espera({ ok: true }); }
-  const { error } = await supabase!.rpc('prc_salvar_semana', { p_id_unidade: unidade, p_so_uma: v.soUma, p_pc: v.pc });
+  const { error } = await supabase!.rpc('prc_salvar_semana', { p_id_unidade: unidade, p_so_uma: v.soUma, p_pc: v.pc, p_dias: [...new Set(v.dias)].sort() });
   return error ? falha(error) : { ok: true };
 }
 /** Troca todas as regras do chalé de uma vez. */
@@ -412,13 +414,13 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
 
   const detalhe: Noite[] = [];
   let semTarifa = false, fechado = false, min = 1;
-  const fdsNoite: boolean[] = [];
+  const semNoite: boolean[] = [];   // noite de dia de semana (dias escolhidos no cadastro do chalé)
   for (let d = checkin; d < checkout; d = somar(d, 1)) {
     const t = tarifaDe(d), a = ajusteDe(d);
     if (!t) semTarifa = true;
     if (a?.fechado) fechado = true;
     min = Math.max(min, a?.minNoites ?? t?.minNoites ?? 1);
-    fdsNoite.push(!!t && usaValor2(t, d));
+    semNoite.push((dados.semana[u.id]?.dias ?? DIAS_SEMANA_PADRAO).includes(diaIso(d)));
     const base = a?.valor ?? (t ? (usaValor2(t, d) ? t.valorFds ?? t.valorNoite : t.valorNoite) : 0);
     const inc = t?.adultosInclusos ?? 1;
     const extras = t
@@ -441,7 +443,7 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
   }
   // dias de semana: estadia só de noites de semana = 1 diária no máximo, com acréscimo (não vale em pacote nem em noite de valor fixado)
   const sem = dados.semana[u.id];
-  const soSemana = !pac && !semTarifa && !!sem?.soUma && !fdsNoite.some(Boolean);
+  const soSemana = !pac && !semTarifa && !!sem?.soUma && semNoite.every(Boolean);
   const semanaBloq = soSemana && n > 1;
   if (soSemana && n === 1) {
     min = 1;
@@ -452,7 +454,7 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
   }
   // desconto progressivo: a maior regra "se fechar N diárias" que a estadia alcança abate um percentual só da última noite; não vale em pacote
   // nem quando a última noite tem valor fixado no ajuste do dia
-  if (!pac && !toca && !soSemana && !semTarifa && n >= 2 && fdsNoite[n - 1]) {   // só se a última noite é de fim de semana
+  if (!pac && !toca && !soSemana && !semTarifa && n >= 2 && !semNoite[n - 1]) {   // não vale em dia de semana (última noite fora dos dias de semana)
     const ult = detalhe[n - 1];
     const regra = [...(dados.descontos[u.id] ?? [])].filter((d) => d.noites <= n).sort((a, b) => b.noites - a.noites)[0];
     if (regra && ajusteDe(ult.data)?.valor == null) {
