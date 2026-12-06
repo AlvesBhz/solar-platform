@@ -1,7 +1,7 @@
 // Servidor MCP (Streamable HTTP, sem sessão) usado pelo agente WhatsApp do OpenClaw.
-// Só LÊ tarifas, mínimo de noites e disponibilidade, pelas mesmas funções públicas que o site
+// Só LÊ tarifas, mínimo de noites, disponibilidade e as políticas da casa, pelas mesmas funções públicas que o site
 // usa (schema "SE": consultar_disponibilidade, consultar_precos, consultar_pacotes,
-// consultar_regras_hospedes). Usa a chave pública (publishable): não lê tabelas nem grava nada.
+// consultar_regras_hospedes). Tarifas pela chave pública (publishable); políticas por leitura fixa de colunas de SIT_PROPRIEDADE/SIT_UNIDADE. Não grava nada.
 // Por isso não exige JWT: devolve apenas o que o site já mostra a qualquer visitante.
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "https://tnjpyjbqcjrowzjfnuln.supabase.co";
@@ -17,6 +17,18 @@ async function rpc(nome: string, args: Record<string, unknown>) {
   });
   if (!r.ok) throw new Error(`banco respondeu ${r.status}`);
   return await r.json();
+}
+
+// Políticas da casa (horários, sinal, prazos, capacidade) ficam em SIT_PROPRIEDADE / SIT_UNIDADE, que a chave
+// pública não lê. Leitura fixa e só destas colunas, com a service role que o Supabase injeta na função.
+const CHAVE_SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+async function tabela(nome: string, colunas: string, filtro = "") {
+  if (!CHAVE_SERVICO) throw new Error("políticas indisponíveis");
+  const r = await fetch(`${URL_BASE}/rest/v1/${nome}?select=${colunas}${filtro}`, {
+    headers: { apikey: CHAVE_SERVICO, Authorization: `Bearer ${CHAVE_SERVICO}`, "Accept-Profile": "SE" },
+  });
+  if (!r.ok) throw new Error(`banco respondeu ${r.status}`);
+  return await r.json() as any[];
 }
 
 const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(new Date());
@@ -111,6 +123,16 @@ const FERRAMENTAS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: "politicas_hospedagem",
+    description:
+      "Regras da casa cadastradas no banco do Solar do Espinhaço: horário de check-in e check-out, capacidade do chalé, " +
+      "faixas de idade de bebês e crianças, máximo de noites por reserva online, percentual do sinal, tempo para pagar o sinal, " +
+      "taxa de limpeza, prazo de arrependimento e regras de remarcação. Use quando perguntarem sobre horários, quantas pessoas cabem, " +
+      "idade das crianças, sinal, cancelamento, desistência ou remarcação.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ];
 
 function hospedes(a: Record<string, unknown>) {
@@ -198,6 +220,35 @@ function resumoDescontos(l: any) {
         : "Não há desconto à vista (Pix ou dinheiro) cadastrado no momento.",
       !itens.length && !valeAvista ? "Nenhum desconto cadastrado se aplica a esta estadia." : "",
     ].filter(Boolean).join(" "),
+  };
+}
+
+const hora = (t: string | null) => (t ? t.slice(0, 5).replace(/^0/, "").replace(":00", "h").replace(":", "h") : null);
+
+async function politicasHospedagem() {
+  const [props, unids, regras] = await Promise.all([
+    tabela("SIT_PROPRIEDADE", "HR_CHECKIN,HR_CHECKOUT,NO_IDADE_MAX_BEBE,NO_IDADE_MAX_CRIANCA_MENOR,NO_IDADE_MAX_CRIANCA," +
+      "QTDE_MAX_NOITES,VL_PERCENTUAL_SINAL,QTDE_MINUTOS_PRE_RESERVA,QTDE_DIAS_LIMITE_REMARCACAO,QTDE_MESES_VALIDADE_CREDITO,QTDE_DIAS_ARREPENDIMENTO", "&ID_PROPRIEDADE=eq.1"),
+    tabela("SIT_UNIDADE", "NM_UNIDADE,QTDE_MAX_HOSPEDES,QTDE_MAX_ADULTOS,QTDE_MAX_CRIANCAS,VL_TAXA_LIMPEZA", `&CD_UNIDADE=eq.${UNIDADE}`),
+    rpc("consultar_regras_hospedes", { p_cd_unidade: UNIDADE }).catch(() => []),
+  ]);
+  const p = props[0], u = unids[0];
+  if (!p || !u) return { erro: "Políticas não encontradas; encaminhar ao anfitrião." };
+  return {
+    horarios: { checkin_a_partir_de: hora(p.HR_CHECKIN), checkout_ate: hora(p.HR_CHECKOUT),
+      observacao: "Chegada antecipada ou saída tardia: sujeitas à disponibilidade, confirmar com o anfitrião." },
+    capacidade: { chale: u.NM_UNIDADE, max_hospedes: u.QTDE_MAX_HOSPEDES, max_adultos: u.QTDE_MAX_ADULTOS, max_criancas: u.QTDE_MAX_CRIANCAS,
+      observacao: "Acima disso, ou um adulto a mais, só com o anfitrião." },
+    idades: { bebe_ate: p.NO_IDADE_MAX_BEBE, crianca_menor_ate: p.NO_IDADE_MAX_CRIANCA_MENOR, crianca_ate: p.NO_IDADE_MAX_CRIANCA,
+      acima_disso: "conta como adulto", cobranca: (regras as any[])[0] ?? null },
+    reserva: { max_noites_online: p.QTDE_MAX_NOITES, sinal_percentual: Number(p.VL_PERCENTUAL_SINAL),
+      minutos_para_pagar_sinal: p.QTDE_MINUTOS_PRE_RESERVA, taxa_limpeza: Number(u.VL_TAXA_LIMPEZA),
+      observacao: "O sinal garante as datas; o saldo e a forma de pagamento são combinados com o anfitrião. Estadia mais longa: anfitrião." },
+    desistencia: { dias_arrependimento: p.QTDE_DIAS_ARREPENDIMENTO,
+      regra: `Desistência em até ${p.QTDE_DIAS_ARREPENDIMENTO} dias após a reserva, com reembolso integral (direito de arrependimento, CDC art. 49).` },
+    remarcacao: { ate_dias_antes_do_checkin: p.QTDE_DIAS_LIMITE_REMARCACAO, credito_valido_meses: p.QTDE_MESES_VALIDADE_CREDITO,
+      situacao: "proposta ainda não aprovada pelo Solar: não prometa; diga que remarcação e cancelamento fora do prazo de arrependimento são tratados pelo anfitrião." },
+    moeda: "BRL",
   };
 }
 
@@ -327,7 +378,7 @@ async function tratar(msg: any): Promise<any | null> {
       return ok({
         protocolVersion: typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : "2025-06-18",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "solar-tarifas", version: "1.2.0" },
+        serverInfo: { name: "solar-tarifas", version: "1.3.0" },
         instructions: INSTRUCOES,
       });
     case "ping":
@@ -341,6 +392,7 @@ async function tratar(msg: any): Promise<any | null> {
         if (nome === "consultar_estadia") r = await consultarEstadia(args);
         else if (nome === "calendario_tarifas") r = await calendarioTarifas(args);
         else if (nome === "propor_estadias") r = await proporEstadias(args);
+        else if (nome === "politicas_hospedagem") r = await politicasHospedagem();
         else return erro(-32602, `ferramenta desconhecida: ${nome}`);
         return ok({ content: [{ type: "text", text: JSON.stringify(r) }], structuredContent: r });
       } catch (e) {
