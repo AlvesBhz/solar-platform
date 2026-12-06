@@ -194,7 +194,8 @@ window.Disponibilidade = (function () {
     }
     var noites = (r.ds_detalhe || []).map(function (n) {
       var desc = Number(n.vl_desconto) > 0 ? ' <em class="desc">' + t('−{pc}% por permanência').replace('{pc}', String(Number(n.pc_desconto)).replace('.', ',')) + '</em>' : '';
-      return '<li><span>' + I18N.date(deIso(n.dt_ref)) + desc + '</span><span>' + moeda(n.vl_noite) + '</span></li>';
+      var acr = Number(n.vl_acrescimo) > 0 ? ' <em class="desc">' + t('+{pc}% por 1 diária').replace('{pc}', String(Number(n.pc_acrescimo)).replace('.', ',')) + '</em>' : '';
+      return '<li><span>' + I18N.date(deIso(n.dt_ref)) + desc + acr + '</span><span>' + moeda(n.vl_noite) + '</span></li>';
     }).join('');
     /* desconto à vista (Pix ou dinheiro): o banco faz a conta; o cartão paga o total normal */
     var av = r.tp_desconto === 'AVISTA';
@@ -202,12 +203,14 @@ window.Disponibilidade = (function () {
     var qtd = r.qtde_noites + ' ' + t(r.qtde_noites === 1 ? 'noite' : 'noites');
     var st = Booking.getState();
     var pac = r.ds_detalhe && r.ds_detalhe[0] && r.ds_detalhe[0].nm_pacote;
+    var uma1 = r.qtde_noites === 1 && r.ds_detalhe && r.ds_detalhe[0] && Number(r.ds_detalhe[0].vl_acrescimo) > 0 ? r.ds_detalhe[0].pc_acrescimo : null;   // 1 diária de semana: acréscimo
     var urlReserva = 'reserva.html?ci=' + iso(st.checkin) + '&co=' + iso(st.checkout) + '&a=' + st.adults + '&c=' + st.children + '&m=' + st.older + '&b=' + st.babies;
     mostrar(
       '<div class="bkr-head is-ok"><iconify-icon icon="solar:check-circle-linear" width="16"></iconify-icon>' +
       '<span>' + t('Disponível') + ' · ' + (pac ? t('Pacote {nome}').replace('{nome}', escHtml(pac)) : escHtml(r.nm_unidade)) + '</span></div>' +
       (pac ? '<div id="bkOferta"></div>' : '') +
       '<details class="bkr-noites" open><summary>' + qtd + ' · ' + t('ver valor de cada noite') + '</summary><ul>' + noites + '</ul></details>' +
+      (uma1 ? '<p class="bkr-nota-uma">' + t('Nota: a política é de 2 diárias. Uma única diária, de segunda a quinta, tem acréscimo de {pc}% sobre o valor da noite.').replace('{pc}', String(Number(uma1)).replace('.', ',')) + '</p>' : '') +
       '<dl class="bkr-valores">' +
         '<div class="bkr-total"><dt>' + (av ? t('Total (cartão)') : t('Total da estadia')) + '</dt><dd>' + moeda(r.vl_total) + '</dd></div>' +
         (av ? '<div class="bkr-av"><dt>' + t('À vista, Pix ou dinheiro (−{pc}%)').replace('{pc}', String(Number(r.pc_avista)).replace('.', ',')) + '</dt><dd>' + moeda(r.vl_total_avista) + '</dd></div>' : '') +

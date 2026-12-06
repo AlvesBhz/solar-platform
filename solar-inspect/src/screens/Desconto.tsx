@@ -35,10 +35,10 @@ function DiasDeSemana({ uid, avisar }: { uid: number; avisar: (t: string, erro?:
     <section className={`${card} flex max-w-3xl flex-col gap-4 p-4 sm:p-5`} aria-label="Dias de semana" data-semana>
       <div className="flex flex-col gap-1">
         <h2 className="ui-secao">Dias de semana</h2>
-        <p className="text-[0.8125rem] text-fg-2">Estadia feita <strong className="font-medium text-fg-1">só de noites de semana</strong> (os dias marcados abaixo): no site vale apenas <strong className="font-medium text-fg-1">1 diária</strong>, com acréscimo sobre o valor da noite. O desconto progressivo nunca vale em noite de semana.</p>
+        <p className="text-[0.8125rem] text-fg-2">Estadia feita <strong className="font-medium text-fg-1">só de noites de semana</strong> (os dias marcados abaixo): a política é de <strong className="font-medium text-fg-1">2 diárias</strong>, mas o hóspede pode escolher <strong className="font-medium text-fg-1">só 1 diária</strong>, com acréscimo sobre o valor da noite. Com 2 ou mais noites vale o valor normal. O desconto progressivo nunca vale em noite de semana. Com 2 ou mais noites vale o valor normal.</p>
       </div>
       {!semanaDisponivel ? <p className="text-[0.8125rem] text-fg-3">Esta regra fica disponível quando o banco for atualizado.</p> : orig === null ? <Carregando /> : (<>
-        <label className="flex min-h-11 items-center gap-3 text-[0.875rem] text-fg-1"><input type="checkbox" className="h-5 w-5 accent-pine" checked={soUma} onChange={(e) => setSoUma(e.target.checked)} aria-label="Só 1 diária em dias de semana" />Dias de semana: só 1 diária</label>
+        <label className="flex min-h-11 items-center gap-3 text-[0.875rem] text-fg-1"><input type="checkbox" className="h-5 w-5 accent-pine" checked={soUma} onChange={(e) => setSoUma(e.target.checked)} aria-label="Permitir 1 diária em dias de semana" />Permitir 1 diária em dias de semana (com acréscimo)</label>
         <div className="flex flex-col gap-2"><span className="ui-rotulo">Quais dias valem como dia de semana ({rotuloDias(dias)})</span><Dias marcados={dias} onTrocar={(i) => setDias((d) => d.includes(i) ? d.filter((x) => x !== i) : [...d, i])} rotulo="dias de semana" /></div>
         <label className="ui-rotulo w-44">Acréscimo na diária (%)<input inputMode="decimal" className="ui-campo" value={pc} disabled={!soUma} onChange={(e) => setPc(e.target.value)} aria-label="Acréscimo da diária de semana, em porcentagem" /></label>
         {erro && <p className="text-[0.8125rem] text-warning" role="alert">{erro}</p>}

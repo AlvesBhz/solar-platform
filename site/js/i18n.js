@@ -211,6 +211,8 @@ window.I18N = (function () {
     'Não foi possível consultar agora. Tente de novo em instantes.': ['We could not check right now. Please try again in a moment.', 'No pudimos consultar ahora. Inténtalo de nuevo en unos instantes.'],
     'Essas datas não estão disponíveis.': ['These dates are not available.', 'Estas fechas no están disponibles.'],
     'Pacote': ['Package', 'Paquete'],
+    '+{pc}% por 1 diária': ['+{pc}% for 1 night', '+{pc}% por 1 noche'],
+    'Nota: a política é de 2 diárias. Uma única diária, de segunda a quinta, tem acréscimo de {pc}% sobre o valor da noite.': ['Note: our policy is 2 nights. A single night, Monday to Thursday, has a {pc}% surcharge on the nightly rate.', 'Nota: la política es de 2 noches. Una sola noche, de lunes a jueves, tiene un recargo del {pc}% sobre el valor de la noche.'],
     'Ofertas': ['Offers', 'Ofertas'],
     'Datas especiais': ['Special dates', 'Fechas especiales'],
     'Pacotes com valor fechado para os dias mais disputados. Toque em uma opção para ver a disponibilidade.': ['Fixed-price packages for the most sought-after dates. Tap an option to check availability.', 'Paquetes con precio cerrado para las fechas más buscadas. Toca una opción para ver la disponibilidad.'],

@@ -2013,3 +2013,7 @@ body.promo-lock { overflow:hidden; }
 @media (prefers-reduced-motion: reduce) {
   .promo-scrim, .promo-card, .promo-pac { transition:none !important; }
 }
+
+/* uma diária em dia de semana: nota do acréscimo */
+.bkr-nota-uma, .nota-uma { margin:.6rem 0 0; padding:.55rem .7rem; border-radius:10px; font-size:.72rem; line-height:1.45; color:#e3d6ae; background:rgba(201,169,110,.12); border:1px solid rgba(201,169,110,.28); }
+.nota-uma[hidden] { display:none; }

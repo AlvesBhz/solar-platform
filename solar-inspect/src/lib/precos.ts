@@ -17,7 +17,7 @@ export type Tarifa = {
 };
 /** Desconto progressivo (cadastro do chalé, vale o ano todo): "se fechar N diárias, a última tem X% de desconto". Vale de N em diante; não mexe nos pacotes. */
 export type Desconto = { noites: number; pc: number };
-/** Dias de semana (cadastro do chalé): estadia só de noites de semana = no máximo 1 diária, com acréscimo de pc%. */
+/** Dias de semana (cadastro do chalé): permite 1 diária em noite de semana, com acréscimo de pc%; 2 ou mais noites seguem o valor normal. */
 export type Semana = { soUma: boolean; pc: number; dias: number[] };
 export const DIAS_SEMANA_PADRAO = [1, 2, 3, 4];   // segunda a quinta
 export let semanaDisponivel = true;
@@ -444,7 +444,7 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
   // dias de semana: estadia só de noites de semana = 1 diária no máximo, com acréscimo (não vale em pacote nem em noite de valor fixado)
   const sem = dados.semana[u.id];
   const soSemana = !pac && !semTarifa && !!sem?.soUma && semNoite.every(Boolean);
-  const semanaBloq = soSemana && n > 1;
+  const semanaBloq = false;                       // 2 ou mais noites de semana valem pelo valor normal (a política é de 2 diárias)
   if (soSemana && n === 1) {
     min = 1;
     if (sem.pc > 0 && ajusteDe(checkin)?.valor == null) {
