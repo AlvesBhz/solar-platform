@@ -57,6 +57,14 @@ ok('reserva ficou PENDENTE aguardando o sinal, com prazo e aceite', linha.st ===
 ok('hóspede gravado com e-mail minúsculo e CPF só dígitos', linha.nm === 'Maria Souza' && linha.em === 'maria@exemplo.com' && linha.cpf === '52998224725');
 ok('acompanhantes gravados', Array.isArray(linha.ac) && linha.ac.length === 2 && linha.ac[0].sobrenome === 'Souza');
 
+// preço conferido: o total que o hóspede viu precisa ser o de agora
+{ const q = await c.query(`select vl_total from "SE".consultar_disponibilidade('2027-04-13','2027-04-16',2,1,0,0)`); const atual = Number(q.rows[0].vl_total);
+  let b = base(); b.reserva = { ...b.reserva, checkin: '2027-04-13', checkout: '2027-04-16', totalVisto: atual - 100 };
+  r = await j(await post(b));
+  ok('valor visto desatualizado: recusa com o valor atual e sem segurar as datas', r.s === 409 && r.b.erro === 'preco_mudou' && Number(r.b.vl_total) === atual, JSON.stringify(r.b));
+  b = base(); b.reserva = { ...b.reserva, checkin: '2027-04-13', checkout: '2027-04-16', totalVisto: atual };
+  r = await j(await post(b));
+  ok('valor visto igual ao atual: reserva concluída com o mesmo total', r.s === 200 && Number(r.b.vl_total) === atual, JSON.stringify(r.b)); }
 r = await j(await post(base()));
 ok('mesmas datas de novo: recusa por ocupado', r.s === 409 && r.b.motivo === 'ocupado', r.b.mensagem);
 r = await j(await post({ ...base(), reserva: { ...base().reserva, checkin: '2027-04-06', checkout: '2027-04-07' } }));

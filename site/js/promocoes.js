@@ -20,7 +20,7 @@ var Promocoes = (function () {
       var m = mesAlvo();
       cache = Disponibilidade.ofertas(m.ano, m.mes0).then(function (o) { o.ano = m.ano; o.mes0 = m.mes0; return o; })
         .catch(function () { cache = null; return null; });
-      setTimeout(function () { cache = null; }, 120000);            // mesma validade dos preços
+      setTimeout(function () { cache = null; }, 15000);             // mesma validade dos preços
     }
     return cache || Promise.resolve(null);
   }

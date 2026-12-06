@@ -55,7 +55,7 @@
   /* mensagem do servidor: em português fica como veio; em EN/ES troca pelo código do erro */
   function msgServidor(j) {
     if (I18N.lang() === 'pt') return j.mensagem;
-    var m = { validacao: 'Confira os dados informados e tente de novo.', limite: 'Muitas tentativas. Tente de novo mais tarde ou fale com a pousada.', captcha: 'Não foi possível validar que você não é um robô. Atualize a página e tente de novo.', expirada: 'O tempo para concluir passou. Consulte as datas de novo.', indisponivel: MOTIVOS[j.motivo] || 'Essas datas não estão disponíveis.' };
+    var m = { validacao: 'Confira os dados informados e tente de novo.', preco_mudou: 'O valor dessa estadia mudou desde que você abriu a página. Confira o valor atualizado e envie de novo.', limite: 'Muitas tentativas. Tente de novo mais tarde ou fale com a pousada.', captcha: 'Não foi possível validar que você não é um robô. Atualize a página e tente de novo.', expirada: 'O tempo para concluir passou. Consulte as datas de novo.', indisponivel: MOTIVOS[j.motivo] || 'Essas datas não estão disponíveis.' };
     return T(m[j.erro] || 'Não foi possível concluir agora. Tente de novo em instantes.');
   }
 
@@ -193,7 +193,7 @@
       titular: { nome: $('nome').value.trim() + ' ' + $('sobrenome').value.trim(), email: $('email').value.trim(), telefone: $('tel').value.trim(), nascimento: isoDe($('nasc').value),
         nacionalidade: br ? 'BR' : $('pais').value, cpf: br ? $('cpf').value.replace(/\D/g, '') : null,
         passaporte: br ? null : $('pp').value.trim().toUpperCase(), paisPassaporte: br ? null : $('ppPais').value, validadePassaporte: br ? null : isoDe($('ppVal').value) },
-      acompanhantes: ac, reserva: { checkin: P.ci, checkout: P.co, adultos: P.a, criancas: P.c, criancasMaiores: P.m, bebes: P.b },
+      acompanhantes: ac, reserva: { checkin: P.ci, checkout: P.co, adultos: P.a, criancas: P.c, criancasMaiores: P.m, bebes: P.b, totalVisto: R && R.disponivel ? Number(R.vl_total) : null },
       aceite: { termos: VERSAO_TERMOS, em: new Date().toISOString() },
       site: $('site').value, token: (window.turnstile && TURNSTILE_SITEKEY) ? window.turnstile.getResponse() : undefined
     };
@@ -230,6 +230,7 @@
       .then(function (x) {
         liberar();
         if (x.s === 200 && x.j && x.j.ok) return registrada(x.j, d);
+        if (x.j && x.j.erro === 'preco_mudou') { $('erroEnvio').textContent = msgServidor(x.j); consultar(); $('erroEnvio').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }   /* valor mudou: mostra o novo e deixa confirmar */
         if (x.j && x.j.mensagem && x.s >= 400 && x.s < 500) { $('erroEnvio').textContent = msgServidor(x.j); $('erroEnvio').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         porEmail(d);                      /* função indisponível ou erro do servidor */
       })

@@ -76,10 +76,10 @@ select teste.ok((select disponivel from calcular_estadia(:ua, date '2027-12-24',
 :como_admin
 select "SE".prc_remover_ajustes(:ua, array[date '2027-12-24']);
 
-\echo '── Datas de pacote: só se vende pacote'
+\echo '── Datas de pacote: o pacote é uma opção, não obrigação'
 :dono
-select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-25', date '2027-12-27', 2)), '25 → 27 (dentro do pacote, outra combinação): motivo pacote');
-select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-25', 2)), '21 → 25 (encosta no pacote): motivo pacote');
+select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-25', date '2027-12-27', 2)), '25 → 27 (dentro do pacote, outra combinação): vendida pela tarifa, sem motivo pacote');
+select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-25', 2)), '21 → 25 (encosta no pacote): vendida pela tarifa, sem motivo pacote');
 select teste.ok((select disponivel and vl_hospedagem = 2400 from calcular_estadia(:ua, date '2027-12-20', date '2027-12-23', 2)), 'fora do pacote (20 → 23): diária normal, 3 × R$ 800');
 select teste.ok((select disponivel and vl_hospedagem = 1600 from calcular_estadia(:ua, date '2027-12-28', date '2027-12-30', 2)), 'logo depois do pacote (28 → 30): diária normal');
 
@@ -89,7 +89,7 @@ select teste.ok((select count(*) = 2 and bool_and(nm_pacote = 'Natal (teste)') a
                  from "SE".consultar_pacotes(date '2027-12-01', date '2028-01-01')), 'site lista as opções do Natal (consultar_pacotes, anon)');
 select teste.ok((select count(*) = 0 from "SE".consultar_pacotes(date '2027-11-01', date '2027-11-30')), 'fora do período, nenhuma opção');
 select teste.ok((select disponivel and vl_hospedagem = 2900 and vl_sinal > 0 from "SE".consultar_disponibilidade(date '2027-12-24', date '2027-12-28', 2) where cd_unidade = 'casa-do-mirante'), 'consultar_disponibilidade devolve o preço do pacote e o sinal');
-select teste.ok((select not disponivel and motivo = 'pacote' from "SE".consultar_disponibilidade(date '2027-12-25', date '2027-12-27', 2) where cd_unidade = 'casa-do-mirante'), 'consultar_disponibilidade devolve o motivo pacote');
+select teste.ok((select motivo is distinct from 'pacote' from "SE".consultar_disponibilidade(date '2027-12-25', date '2027-12-27', 2) where cd_unidade = 'casa-do-mirante'), 'consultar_disponibilidade não recusa por pacote');
 select teste.ok((select bool_and(livre) from "SE".consultar_precos(date '2027-12-24', date '2027-12-28', 2) ), 'no calendário do site as noites do pacote aparecem livres');
 
 \echo '── Pré-reserva grava o preço do pacote'
@@ -102,7 +102,7 @@ delete from "SIT_RESERVA" where "ID_UNIDADE" = :ua and "DT_CHECKIN" = date '2027
 :como_admin
 select "SE".prc_salvar_pacote(:p4, :ua, 'Natal (teste)', date '2027-12-24', 4, 2900, false);
 :dono
-select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-24', date '2027-12-28', 2)), 'sem a opção de 4 noites, 24 → 28 deixa de ser vendido (só a de 3)');
+select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-24', date '2027-12-28', 2)), 'sem a opção de 4 noites, 24 → 28 continua vendido pela tarifa');
 :como_admin
 select "SE".prc_salvar_pacote(:p3, :ua, 'Natal (teste)', date '2027-12-24', 3, 2400, false);
 :dono
