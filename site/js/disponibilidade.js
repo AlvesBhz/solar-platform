@@ -287,7 +287,7 @@ window.Disponibilidade = (function () {
      Uma única consulta traz o mês pedido e o seguinte; o resultado fica na memória e na aba (2 min), com tempo limite
      e uma segunda tentativa. A página também pede o mês atual em segundo plano, antes de o calendário abrir. */
   var cachePrecos = {};
-  var VALIDADE_MS = 120000, LIMITE_MS = 8000;
+  var VALIDADE_MS = 15000, LIMITE_MS = 8000;
   function chaveMes(ini, s) { return [iso(ini), s.adults, s.children, s.older, s.babies].join('|'); }
   function doNavegador(k) {
     try { var x = JSON.parse(sessionStorage.getItem('pr:' + k) || 'null'); return x && Date.now() - x.t < VALIDADE_MS ? x.l : null; } catch (e) { return null; }
@@ -380,8 +380,6 @@ window.Disponibilidade = (function () {
   function saidaValida(ini, fim) {
     var min = 2, n = Math.round((fim - ini) / 864e5);
     if (pacotes[iso(ini) + '|' + n]) return { ok: true, min: n };          // é exatamente um dos pacotes
-    var ops = opcoesQueTocam(ini, fim);
-    if (ops.length) return { ok: false, motivo: 'pacote', opcoes: ops };    // toca um pacote sem ser um deles
     for (var d = new Date(ini); d < fim; d.setDate(d.getDate() + 1)) {
       var x = noites[iso(d)];
       if (!x) continue;                                    // ainda não consultada: o banco confere ao reservar

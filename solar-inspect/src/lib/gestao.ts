@@ -196,7 +196,7 @@ export const TABELAS_AUDITADAS: Record<string, string> = {
   VST_UNIDADE: 'Unidade (situação, GPS, QR)', VST_USUARIO: 'Usuário', VST_USUARIO_PROPRIEDADE: 'Acesso a pousada',
   VST_PROPRIEDADE: 'Configuração da pousada', VST_AMBIENTE: 'Ambiente', VST_ITEM: 'Item do checklist',
   VST_TIPO_VISTORIA: 'Tipo de vistoria', VST_TIPO_VISTORIA_ITEM: 'Item do tipo de vistoria',
-  SIT_TARIFA: 'Tarifa de preço', SIT_AJUSTE_DIARIO: 'Preço de um dia', SIT_DESCONTO_PROGRESSIVO: 'Desconto progressivo',
+  SIT_TARIFA: 'Tarifa de preço', SIT_AJUSTE_DIARIO: 'Preço de um dia', SIT_DESCONTO_PROGRESSIVO: 'Desconto progressivo', SIT_CALENDARIO_EXTERNO: 'Canal (Booking/Airbnb)', SIT_BLOQUEIO: 'Datas fechadas',
 };
 export type EventoAud = {
   id: string; em: string; usuario: string; perfil?: string; tabela: string; acao: 'criou' | 'alterou' | 'removeu';

@@ -236,7 +236,7 @@ function servidor(page, perfil, perdidos, chamadas) {
   ok(/R\$\s?2\.900/.test(txt), 'simulador: 24 a 28/12 cobra o pacote de 4 noites, R$ 2.900');
   await datas.nth(0).fill('2027-12-25');
   txt = await resultado();
-  ok(/não vende/.test(txt) && /só em pacote/.test(txt), 'simulador: estadia que não é um dos pacotes não é vendida');
+  ok(/Venda liberada/.test(txt) && !/só em pacote/.test(txt), 'simulador: estadia que só toca o período do pacote é vendida pela tarifa (pacote opcional)');
   // desconto à vista: percentual da pousada, definido no sistema, aparece no simulador (sobre o total, sinal e saldo)
   await abrir(p, '/admin/tarifas');
   const av = p.locator('[data-avista]');

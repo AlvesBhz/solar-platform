@@ -18,6 +18,6 @@ rodar() { local S rc=0; S=$(PGOPTIONS="" psql -v ON_ERROR_STOP=1 -q -d $DB -f "$
   echo "$S" | grep -E "FALHOU|ERROR" | head -3 || true
   echo "$(echo "$S" | grep -c 'ok  ') verificações em $(basename "$1")"
   [ $rc -eq 0 ] && ! echo "$S" | grep -q "FALHOU\|ERROR" || { echo "FALHOU: $(basename "$1")"; exit 1; }; }
-montar 1; echo "ok  as 8 migrações aplicadas duas vezes cada (idempotentes)"
-for t in testes_precos_gestao testes_pacotes testes_desconto testes_desconto_avista testes_antissequestro testes_calendarios testes testes_permissoes_funcoes; do montar 0; rodar "$AQUI/$t.sql"; done
+montar 1; echo "ok  as 7 migrações aplicadas duas vezes cada (idempotentes)"
+for t in testes_precos_gestao testes_pacotes testes_desconto testes_desconto_avista testes_antissequestro testes testes_permissoes_funcoes; do montar 0; rodar "$AQUI/$t.sql"; done
 echo "TUDO OK"

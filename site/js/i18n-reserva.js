@@ -412,6 +412,10 @@ I18N.add({
   "Please check the information provided and try again.",
   "Revisa los datos ingresados e inténtalo de nuevo."
  ],
+ "O valor dessa estadia mudou desde que você abriu a página. Confira o valor atualizado e envie de novo.": [
+  "The price for this stay changed since you opened the page. Please check the updated price and submit again.",
+  "El precio de esta estancia cambió desde que abriste la página. Revisa el valor actualizado y envía de nuevo."
+ ],
  "Muitas tentativas. Tente de novo mais tarde ou fale com a pousada.": [
   "Too many attempts. Please try again later or contact the inn.",
   "Demasiados intentos. Inténtalo más tarde o contacta con la posada."
