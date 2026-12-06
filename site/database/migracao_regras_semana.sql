@@ -160,7 +160,8 @@ begin
     if u."SG_SEMANA_UMA_DIARIA" and not coalesce(v_sem_tarifa, false) and v_det is not null
        and not exists (select 1 from jsonb_array_elements(v_det) e where not (e ->> 'semana')::boolean) then
       v_semana := true;
-      if v_noites = 1 then
+      if v_noites = 1 and not (v_det -> 0 ->> 'fixo')::boolean           -- ajuste do dia (valor ou mínimo próprio) manda: data especial não vira 1 diária
+         and not exists (select 1 from "SIT_AJUSTE_DIARIO" a where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."QTDE_MIN_NOITES" is not null) then
         v_min := 1;
         if u."PC_ACRESCIMO_SEMANA" > 0 and not (v_det -> 0 ->> 'fixo')::boolean then
           v_acr   := round((v_det -> 0 ->> 'vl_base')::numeric * u."PC_ACRESCIMO_SEMANA" / 100, 2);
