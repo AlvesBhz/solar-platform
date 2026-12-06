@@ -71,7 +71,7 @@ insert into "SIT_PACOTE" ("ID_UNIDADE", "NM_PACOTE", "DT_CHECKIN", "QTDE_NOITES"
 select prc_salvar_semana(:ua, true, 30, '{1,2,3,4}');
 :dono
 select teste_s.ok((select disponivel and vl_hospedagem = 2100 from calcular_estadia(:ua, date '2027-12-21', date '2027-12-24', 2)), 'pacote tem prioridade: 3 noites de semana R$ 2.100, sem bloqueio nem acréscimo');
-select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') from calcular_estadia(:ua, date '2027-12-21', date '2027-12-23', 2)), 'fora do pacote (2 noites de semana): valor normal, sem acréscimo');
+select teste_s.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-23', 2)), 'parte do pacote (2 de 3 noites): recusada, precisa fechar o pacote');
 :como_admin
 select prc_salvar_semana(:ua, true, 30, '{1,2,3,4,7}');
 :dono

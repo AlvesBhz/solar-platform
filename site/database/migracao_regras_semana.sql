@@ -213,14 +213,11 @@ begin
     when v_sem_tarifa then 'sem_tarifa'                    -- venda ainda não aberta para alguma noite
     when v_fechado    then 'fechado'
     when v_semana_bloq then 'semana_uma_diaria'
-    -- estadia que começa no meio de um pacote (depois do check-in dele): datas travadas para o pacote
+    -- estadia que usa noite de pacote precisa conter o bloco completo de uma das opções do pacote (ou ser exatamente uma delas)
     when exists (select 1 from "SIT_PACOTE" pk where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
-                 and pk."DT_CHECKIN" < p_checkin and p_checkin < pk."DT_CHECKIN" + pk."QTDE_NOITES") then 'pacote'
-    -- estadia que começa antes de um pacote e entra nas noites dele precisa fechar o bloco completo de uma das opções do pacote
-    when exists (select 1 from "SIT_PACOTE" pk where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
-                 and pk."DT_CHECKIN" > p_checkin and pk."DT_CHECKIN" < p_checkout
-                 and not exists (select 1 from "SIT_PACOTE" p2 where p2."ID_UNIDADE" = p_id_unidade and p2."SG_ATIVO"
-                                 and p2."DT_CHECKIN" = pk."DT_CHECKIN" and p2."DT_CHECKIN" + p2."QTDE_NOITES" <= p_checkout)) then 'pacote'
+                 and pk."DT_CHECKIN" < p_checkout and p_checkin < pk."DT_CHECKIN" + pk."QTDE_NOITES")
+     and not exists (select 1 from "SIT_PACOTE" p2 where p2."ID_UNIDADE" = p_id_unidade and p2."SG_ATIVO"
+                     and p2."DT_CHECKIN" >= p_checkin and p2."DT_CHECKIN" + p2."QTDE_NOITES" <= p_checkout) then 'pacote'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."SG_SEM_CHEGADA")   then 'sem_chegada'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
