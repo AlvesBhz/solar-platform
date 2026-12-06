@@ -32,7 +32,7 @@ export function AvisoPrototipo() {
 const ABAS_PRECOS = [
   { to: '/admin/precos', label: 'Calendário', icon: 'solar:calendar-linear' }, { to: '/admin/tarifas', label: 'Tarifas', icon: 'solar:tag-price-linear' },
   { to: '/admin/pacotes', label: 'Pacotes', icon: 'solar:ticket-linear' }, { to: '/admin/desconto', label: 'Desconto progressivo', icon: 'solar:layers-minimalistic-linear' },
-  { to: '/admin/simulador', label: 'Simulador', icon: 'solar:magnifer-linear' },
+  { to: '/admin/canais', label: 'Canais e datas', icon: 'solar:refresh-circle-linear' }, { to: '/admin/simulador', label: 'Simulador', icon: 'solar:magnifer-linear' },
 ];
 export function AbasPrecos() {
   return (

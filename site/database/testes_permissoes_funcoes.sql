@@ -13,7 +13,7 @@ do $$
 declare f record; n int := 0; falhas text[] := '{}';
 begin
   for f in select p.proname, p.pronargs from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-           where s.nspname = 'SE' and p.proname like 'prc\_%' and p.proname not in ('prc_auditar_autor', 'prc_exigir_admin')
+           where s.nspname = 'SE' and p.proname like 'prc\_%' and p.proname not in ('prc_auditar_autor', 'prc_exigir_admin', 'prc_sou_admin')   -- prc_sou_admin só responde sim ou não à própria pessoa
              and has_function_privilege('authenticated', p.oid, 'execute') order by 1 loop
     n := n + 1;
     begin

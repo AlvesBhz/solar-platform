@@ -15,7 +15,7 @@ select "ID_UNIDADE", 'Julho (teste)', '2027-07-05', '2027-07-09', 20, 2500.00, 2
 insert into "SIT_AJUSTE_DIARIO" ("ID_UNIDADE", "DT_REF", "VL_NOITE", "DS_OBSERVACAO") select "ID_UNIDADE", '2027-04-21', 1900.00, 'Tiradentes (teste)' from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';
 insert into "SIT_AJUSTE_DIARIO" ("ID_UNIDADE", "DT_REF", "SG_FECHADO")             select "ID_UNIDADE", '2027-05-12', true from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';
 insert into "SIT_AJUSTE_DIARIO" ("ID_UNIDADE", "DT_REF", "SG_SEM_CHEGADA")         select "ID_UNIDADE", '2027-06-04', true from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';
-insert into "SIT_CALENDARIO_EXTERNO" ("ID_UNIDADE", "TP_CANAL", "DS_URL_IMPORTACAO") select "ID_UNIDADE", 'AIRBNB', 'https://exemplo.invalid/airbnb.ics' from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';
+insert into "SIT_CALENDARIO_EXTERNO" ("ID_UNIDADE", "TP_CANAL", "DS_URL_IMPORTACAO") select "ID_UNIDADE", 'AIRBNB', 'https://www.airbnb.com.br/calendar/ical/teste.ics' from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';
 insert into "SIT_BLOQUEIO" ("ID_UNIDADE", "DT_INI", "DT_FIM", "TP_MOTIVO", "ID_CALENDARIO", "CD_EXTERNO")
 select u."ID_UNIDADE", '2027-03-12', '2027-03-15', 'CANAL_EXTERNO', c."ID_CALENDARIO", 'teste-1' from "SIT_UNIDADE" u join "SIT_CALENDARIO_EXTERNO" c on c."ID_UNIDADE" = u."ID_UNIDADE";
 insert into "SIT_HOSPEDE" ("NM_HOSPEDE", "DS_EMAIL", "CD_CPF") values ('Hóspede Teste', 'teste@exemplo.invalid', '11144477735');

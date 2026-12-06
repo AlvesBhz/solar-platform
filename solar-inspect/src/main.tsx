@@ -86,6 +86,7 @@ const T38Calendario = tela(() => import('./screens/Precos'), 'T38Calendario');
 const T40Simulador = tela(() => import('./screens/Precos'), 'T40Simulador');
 const T44Pacotes = tela(() => import('./screens/Precos'), 'T44Pacotes');
 const T47Desconto = tela(() => import('./screens/Desconto'), 'T47Desconto');
+const T48Canais = tela(() => import('./screens/Canais'), 'T48Canais');
 const T39Tarifas = tela(() => import('./screens/Tarifas'), 'T39Tarifas');
 const T41FormTarifa = tela(() => import('./screens/Tarifas'), 'T41FormTarifa');
 
@@ -173,6 +174,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/admin/tarifas" element={<T39Tarifas />} />
         <Route path="/admin/tarifas/:id" element={<T41FormTarifa />} />
         <Route path="/admin/desconto" element={<T47Desconto />} />
+        <Route path="/admin/canais" element={<T48Canais />} />
         <Route path="/admin/simulador" element={<T40Simulador />} />
         <Route path="/app/ocorrencias" element={<ProtegeCampo perfis={MANUTENCAO}><T36Ocorrencias /></ProtegeCampo>} />
         <Route path="/app/ocorrencias/:id" element={<ProtegeCampo perfis={MANUTENCAO}><T37TratarOcorrencia /></ProtegeCampo>} />

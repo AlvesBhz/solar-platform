@@ -6,7 +6,7 @@ set -euo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"; INSPECT="$AQUI/../../solar-inspect/database"; DB=cadeia_teste
 export PGOPTIONS="-c client_min_messages=warning"
 MIGRACOES=("$INSPECT/migracao_vistorias.sql" "$AQUI/migracao_precos_gestao.sql" "$AQUI/migracao_pacotes.sql" "$INSPECT/migracao_agenda.sql"
-           "$AQUI/migracao_antissequestro.sql" "$AQUI/migracao_desconto_progressivo.sql" "$AQUI/migracao_desconto_avista.sql")
+           "$AQUI/migracao_antissequestro.sql" "$AQUI/migracao_desconto_progressivo.sql" "$AQUI/migracao_desconto_avista.sql" "$AQUI/migracao_calendarios.sql")
 montar() { # $1 = 1 aplica cada migração duas vezes
   psql -v ON_ERROR_STOP=1 -q -d postgres -c "drop database if exists $DB" -c "create database $DB" >/dev/null
   P="psql -v ON_ERROR_STOP=1 -q -d $DB"
