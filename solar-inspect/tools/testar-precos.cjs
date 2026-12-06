@@ -23,7 +23,7 @@ const somar = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDa
 const psql = (args, input) => execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-q', '-At', ...args], { input, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
 function montarBanco() {
   psql(['-d', 'postgres', '-c', `drop database if exists ${DB}`, '-c', `create database ${DB}`]);
-  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_permanencia.sql`, `${SITE}/migracao_desconto_avista.sql`]) psql(['-d', DB, '-f', f]);
+  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_progressivo.sql`, `${SITE}/migracao_desconto_avista.sql`]) psql(['-d', DB, '-f', f]);
   psql(['-d', DB], `
     insert into auth.users (id, email) values ('${UIDS.GESTOR}', 'g@x.invalid'), ('${UIDS.ADMIN}', 'a@x.invalid');
     insert into "SE"."VST_USUARIO" ("ID_USUARIO", "NM_USUARIO", "CD_LOGIN", "TP_PERFIL", "SG_ATIVO") values
@@ -115,7 +115,7 @@ function servidor(page, perfil, perdidos, chamadas) {
   await abrir(p, `/admin/precos?mes=${mes}`);
   const celula = () => p.locator('[role=gridcell]').filter({ has: p.locator(`span:text-is("${dia}")`) }).first();
   const rotulo = async () => (await celula().getAttribute('aria-label')) || '';
-  ok((await p.locator('h1').innerText()).includes('Preços') && (await p.locator('nav[aria-label="Preços"] a').allInnerTexts()).join('|') === 'Calendário|Tarifas|Pacotes|Simulador', 'Preços com abas Calendário · Tarifas · Pacotes · Simulador');
+  ok((await p.locator('h1').innerText()).includes('Preços') && (await p.locator('nav[aria-label="Preços"] a').allInnerTexts()).join('|') === 'Calendário|Tarifas|Pacotes|Desconto progressivo|Simulador', 'Preços com abas Calendário · Tarifas · Pacotes · Desconto progressivo · Simulador');
   ok(!(await p.getByText('Protótipo.').isVisible().catch(() => false)), 'ligado ao banco: a faixa "Protótipo" não aparece');
   ok(A.chamadas.includes('prc_unidades') && A.chamadas.includes('prc_tarifas') && A.chamadas.includes('prc_ajustes') && A.chamadas.includes('prc_ocupacao'), 'o calendário lê unidades, tarifas, ajustes e ocupação do banco');
   const antes = await rotulo();
@@ -319,32 +319,39 @@ function servidor(page, perfil, perdidos, chamadas) {
   ok(sql(`select "NO_IDADE_MAX_BEBE" || '-' || "NO_IDADE_MAX_CRIANCA_MENOR" || '-' || "NO_IDADE_MAX_CRIANCA" from "SE"."SIT_PROPRIEDADE" limit 1`) === '3-8-13', 'as faixas ficam gravadas na pousada');
   sql(`update "SE"."SIT_PROPRIEDADE" set "NO_IDADE_MAX_BEBE" = 4`);
 
-  // desconto por permanência: regras "a partir de N noites, X% na última noite" na própria tarifa
-  await abrir(p, `/admin/tarifas/${id}`);
-  const secDesc = p.locator('[data-descontos]');
-  ok(await secDesc.isVisible() && /Sem desconto/.test(await secDesc.innerText()), 'a tarifa sem regra mostra "Sem desconto"');
-  await secDesc.getByRole('button', { name: /Adicionar regra/ }).click();
-  await secDesc.getByRole('button', { name: /Adicionar regra/ }).click();
-  ok(await secDesc.getByLabel('Regra 1: a partir de quantas noites').inputValue() === '3' && await secDesc.getByLabel('Regra 1: percentual de desconto').inputValue() === '25'
-     && await secDesc.getByLabel('Regra 2: a partir de quantas noites').inputValue() === '4' && await secDesc.getByLabel('Regra 2: percentual de desconto').inputValue() === '50', 'as duas regras sugeridas: 3 noites 25% e 4 noites 50%');
-  await secDesc.getByLabel('Regra 2: a partir de quantas noites').fill('3');
-  ok(/duas regras para o mesmo número de noites/.test(await p.locator('form').innerText()) && await p.getByRole('button', { name: /Salvar tarifa/ }).isDisabled(), 'duas regras para as mesmas noites: avisa e bloqueia salvar');
-  await secDesc.getByLabel('Regra 2: a partir de quantas noites').fill('4');
-  await foto(p, 'T41-desconto');
-  await p.getByRole('button', { name: /Salvar tarifa/ }).click();
+  // desconto progressivo: cadastro do chalé, vale o ano todo ("se fechar N diárias, a última tem X% de desconto")
+  await abrir(p, '/admin/desconto');
+  const sec = p.locator('[data-desconto]');
+  ok(await p.locator('nav[aria-label=Preços] a', { hasText: 'Desconto progressivo' }).isVisible() && /Nenhuma regra/.test(await sec.innerText()), 'a aba "Desconto progressivo" existe e começa sem regras');
+  ok(/pacotes.*continuam com o preço fechado/s.test(await sec.innerText()), 'a tela explica que os pacotes (feriados) não recebem o desconto');
+  await sec.getByRole('button', { name: /Adicionar regra/ }).click();
+  await sec.getByRole('button', { name: /Adicionar regra/ }).click();
+  ok(await sec.getByLabel('Regra 1: se fechar quantas diárias').inputValue() === '3' && await sec.getByLabel('Regra 1: percentual de desconto').inputValue() === '25'
+     && await sec.getByLabel('Regra 2: se fechar quantas diárias').inputValue() === '4' && await sec.getByLabel('Regra 2: percentual de desconto').inputValue() === '50', 'as regras sugeridas: 3 diárias 25% e 4 diárias 50% (o exemplo do proprietário)');
+  ok(/Se o cliente fechar 3 diárias, a última tem 25% de desconto/.test(await sec.innerText()) && /Se o cliente fechar 4 diárias ou mais, a última tem 50% de desconto/.test(await sec.innerText()), 'cada regra aparece escrita em frase');
+  ok(/Exemplo com a diária de R\$/.test(await sec.innerText()), 'mostra um exemplo com a diária de hoje');
+  await sec.getByLabel('Regra 2: se fechar quantas diárias').fill('3');
+  ok(/Duas regras para o mesmo número de diárias/.test(await sec.innerText()) && await sec.getByRole('button', { name: /Salvar desconto/ }).isDisabled(), 'duas regras para as mesmas diárias: avisa e bloqueia salvar');
+  await sec.getByLabel('Regra 2: se fechar quantas diárias').fill('4');
+  await sec.getByLabel('Regra 2: percentual de desconto').fill('120');
+  ok(/de 0,01 a 100/.test(await sec.innerText()) && await sec.getByRole('button', { name: /Salvar desconto/ }).isDisabled(), 'acima de 100%: avisa e bloqueia salvar');
+  await sec.getByLabel('Regra 2: percentual de desconto').fill('50');
+  await foto(p, 'T47-desconto');
+  await sec.getByRole('button', { name: /Salvar desconto/ }).click();
   await p.waitForTimeout(800);
-  ok(sql(`select string_agg("QTDE_NOITES" || ':' || "PC_DESCONTO"::numeric(5,0), ',' order by "QTDE_NOITES") from "SE"."SIT_TARIFA_DESCONTO" where "ID_TARIFA" = ${id}`) === '3:25,4:50', 'as regras ficam gravadas no banco');
-  ok(Number(sql(`select count(*) from "SE"."VST_AUDITORIA" where "NM_TABELA" = 'SIT_TARIFA_DESCONTO' and "ID_USUARIO" = '${UIDS.ADMIN}'`)) >= 2, 'a Auditoria do Inspect mostra quem criou as regras');
-  await abrir(p, `/admin/tarifas/${id}`);
-  ok(await p.locator('[data-descontos] [data-regra]').count() === 2 && await p.locator('[data-descontos]').getByLabel('Regra 2: percentual de desconto').inputValue() === '50', 'ao reabrir, as regras voltam do banco');
-  await p.locator('[data-descontos]').getByRole('button', { name: 'Remover a regra 1' }).click();
-  await p.getByRole('button', { name: /Salvar tarifa/ }).click();
-  await p.waitForTimeout(800);
-  ok(sql(`select string_agg("QTDE_NOITES"::text, ',') from "SE"."SIT_TARIFA_DESCONTO" where "ID_TARIFA" = ${id}`) === '4', 'remover uma regra e salvar apaga só ela');
-  // a conta do servidor, com a regra de 4 noites: última noite com 50% (período e prioridade da tarifa de teste)
+  ok(sql(`select string_agg("QTDE_NOITES" || ':' || "PC_DESCONTO"::numeric(5,0), ',' order by "QTDE_NOITES") from "SE"."SIT_DESCONTO_PROGRESSIVO"`) === '3:25,4:50', 'as regras ficam gravadas no banco, por chalé (sem datas)');
+  ok(Number(sql(`select count(*) from "SE"."VST_AUDITORIA" where "NM_TABELA" = 'SIT_DESCONTO_PROGRESSIVO' and "ID_USUARIO" = '${UIDS.ADMIN}' and "CD_REGISTRO" like '%/%'`)) >= 2, 'a Auditoria do Inspect mostra quem criou as regras');
+  await abrir(p, '/admin/desconto');
+  ok(await p.locator('[data-desconto] [data-regra]').count() === 2 && await p.locator('[data-desconto]').getByLabel('Regra 2: percentual de desconto').inputValue() === '50', 'ao reabrir, as regras voltam do banco');
+  // a conta do servidor: vale em qualquer época do ano (aqui fevereiro de 2027, 4 noites); pacote não recebe
   sql(`delete from "SE"."SIT_TARIFA" where "NM_TARIFA" = 'Criada por outra pessoa'`);   // a de prioridade 7 mandaria na última noite
-  ok(Number(sql(`select (ds_detalhe -> 3 ->> 'pc_desconto')::numeric from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-02-01', date '2027-02-05', 2)`)) === 50, 'o servidor aplica o desconto na última noite da tarifa (noite sem valor fixado no ajuste do dia)');
-  sql(`delete from "SE"."SIT_TARIFA_DESCONTO" where "ID_TARIFA" = ${id}`);
+  ok(Number(sql(`select (ds_detalhe -> 3 ->> 'pc_desconto')::numeric from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-02-01', date '2027-02-05', 2)`)) === 50, 'o servidor aplica 50% na última noite de 4 diárias');
+  ok(sql(`select count(*) from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-12-24', date '2027-12-27', 2) c, jsonb_array_elements(c.ds_detalhe) d where d ? 'vl_desconto'`) === '0', 'pacote de feriado (Natal): nenhuma noite recebe o desconto');
+  await p.locator('[data-desconto]').getByRole('button', { name: 'Remover a regra 1' }).click();
+  await p.locator('[data-desconto]').getByRole('button', { name: /Salvar desconto/ }).click();
+  await p.waitForTimeout(800);
+  ok(sql(`select string_agg("QTDE_NOITES"::text, ',') from "SE"."SIT_DESCONTO_PROGRESSIVO"`) === '4', 'remover uma regra e salvar apaga só ela');
+  sql(`delete from "SE"."SIT_DESCONTO_PROGRESSIVO"`);
 
   // ── celular (280 px é o menor aparelho que o app atende)
   console.log('── Celular (280, 320 e 390 px)');

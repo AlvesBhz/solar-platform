@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const R = path.resolve(__dirname, '../..');
 execFileSync('psql', ['-qd', 'postgres', '-c', 'drop database if exists site_e2e', '-c', 'create database site_e2e'], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
-for (const f of ['solar-inspect/database/simulado_supabase.sql', 'site/database/schema.sql', 'site/database/seed_exemplo.sql', 'solar-inspect/database/migracao_vistorias.sql', 'site/database/migracao_precos_gestao.sql', 'site/database/migracao_pacotes.sql', 'site/database/migracao_antissequestro.sql', 'site/database/migracao_desconto_permanencia.sql', 'site/database/migracao_desconto_avista.sql'])
+for (const f of ['solar-inspect/database/simulado_supabase.sql', 'site/database/schema.sql', 'site/database/seed_exemplo.sql', 'solar-inspect/database/migracao_vistorias.sql', 'site/database/migracao_precos_gestao.sql', 'site/database/migracao_pacotes.sql', 'site/database/migracao_antissequestro.sql', 'site/database/migracao_desconto_progressivo.sql', 'site/database/migracao_desconto_avista.sql'])
   execFileSync('psql', ['-qd', 'site_e2e', '-v', 'ON_ERROR_STOP=1', '-f', path.join(R, f)], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' }, stdio: ['ignore', 'ignore', 'inherit'] });
 execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_PACOTE" ("ID_UNIDADE", "NM_PACOTE", "DT_CHECKIN", "QTDE_NOITES", "VL_TOTAL")
   select "ID_UNIDADE", 'Natal 2026', '2026-12-24', n, v from "SE"."SIT_UNIDADE", (values (3, 2400), (4, 2900)) x(n, v) where "CD_UNIDADE" = 'casa-do-mirante';
@@ -77,7 +77,7 @@ function rpc(fn, corpo) {
   await p.goto(BASE + '/reserva.html?ci=2026-12-25&co=2026-12-27&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
   ok(/só pacotes/.test(await p.locator('#resEstado').innerText()), 'reserva.html: 25→27 explica que só há pacotes');
   // desconto por permanência: 3 noites sex→seg na tarifa padrão com a regra 3 noites = 25% na última
-  execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_TARIFA_DESCONTO" select "ID_TARIFA", 3, 25 from "SE"."SIT_TARIFA" where "NM_TARIFA" = 'Tarifa padrão'`], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
+  execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_DESCONTO_PROGRESSIVO" select "ID_TARIFA", 3, 25 from "SE"."SIT_TARIFA" where "NM_TARIFA" = 'Tarifa padrão'`], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
   await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-26&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
   ok(/R\$\s?4\.675/.test(await p.locator('#rT').innerText()) && /−25% por permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: 3 noites de fim de semana comum mostram o desconto de 25% na última (R$ 5.100 − 425 = R$ 4.675)');
   await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-25&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);

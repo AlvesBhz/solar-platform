@@ -21,7 +21,6 @@ insert into "VST_USUARIO" ("ID_USUARIO", "NM_USUARIO", "CD_LOGIN", "CD_CPF", "TP
   ('00000000-0000-4000-8000-0000000000a1', 'Ana (teste)', 'ana.teste', '52998224725', 'ASSESSOR', true),
   ('00000000-0000-4000-8000-0000000000a3', 'Admin (teste)', 'admin.teste', null, 'ADMIN', true);
 select "ID_UNIDADE" as ua from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante' \gset
-select "ID_TARIFA" as tp from "SIT_TARIFA" where "ID_UNIDADE" = :ua and "NM_TARIFA" = 'Tarifa padrão' \gset
 
 \echo '── Desconto por permanência'
 -- fim de semana comum: sexta 2027-04-23 (1.700 sex/sáb/dom; domingo também fim de semana na tarifa padrão)
@@ -29,8 +28,8 @@ select "ID_TARIFA" as tp from "SIT_TARIFA" where "ID_UNIDADE" = :ua and "NM_TARI
 select teste_d.ok((select vl_hospedagem = 3400 from calcular_estadia(:ua, date '2027-04-23', date '2027-04-25', 2)), 'sem regra, nada muda (2 noites: R$ 3.400)');
 select teste_d.ok((select vl_hospedagem = 5100 from calcular_estadia(:ua, date '2027-04-23', date '2027-04-26', 2)), 'sem regra, 3 noites sex a dom: R$ 5.100');
 :como_admin
-select teste_d.ok(prc_salvar_descontos(:tp, '[{"qtde_noites":3,"pc_desconto":25},{"qtde_noites":4,"pc_desconto":50}]') = 2, 'admin grava as duas regras');
-select teste_d.ok((select count(*) = 2 and min(pc_desconto) = 25 from prc_descontos(:tp)), 'admin lê as regras');
+select teste_d.ok(prc_salvar_descontos(:ua, '[{"qtde_noites":3,"pc_desconto":25},{"qtde_noites":4,"pc_desconto":50}]') = 2, 'admin grava as duas regras');
+select teste_d.ok((select count(*) = 2 and min(pc_desconto) = 25 from prc_descontos(:ua)), 'admin lê as regras');
 :dono
 select teste_d.ok((select vl_hospedagem = 3400 and not (ds_detalhe -> 1 ? 'vl_desconto') from calcular_estadia(:ua, date '2027-04-23', date '2027-04-25', 2)), '2 noites: sem desconto (abaixo da primeira regra)');
 select teste_d.ok((select vl_hospedagem = 4675 and (ds_detalhe -> 2 ->> 'vl_desconto')::numeric = 425 and (ds_detalhe -> 2 ->> 'vl_noite')::numeric = 1275 and (ds_detalhe -> 0 ->> 'vl_noite')::numeric = 1700
@@ -44,6 +43,9 @@ select teste_d.ok((select (ds_detalhe -> 2 ->> 'vl_desconto')::numeric = round((
                    from calcular_estadia(:ua, date '2027-04-23', date '2027-04-26', 2, 1)), 'com criança, o desconto incide na noite inteira da última');
 -- 1 noite por dia (calendário do site): nunca desconta
 select teste_d.ok((select bool_and(vl_noite = 1700) from consultar_precos(date '2027-04-23', date '2027-04-24', 2)), 'calendário do site (noite avulsa) não tem desconto');
+-- é uma regra do chalé, sem datas: vale o ano todo (outro ano, outra tarifa) — sexta a segunda em abril de 2028
+select teste_d.ok((select (ds_detalhe -> 2 ->> 'pc_desconto')::numeric = 25 from calcular_estadia(:ua, date '2028-04-21', date '2028-04-24', 2)), 'vale o ano todo: 3 diárias em 2028 também têm 25% na última');
+select teste_d.ok((select (ds_detalhe -> 2 ->> 'pc_desconto')::numeric = 25 from calcular_estadia(:ua, date '2027-10-15', date '2027-10-18', 2)), 'vale em qualquer época do ano (outubro de 2027)');
 -- ajuste do dia com valor fixo na última noite: sem desconto
 :como_admin
 select prc_salvar_ajustes(:ua, array[date '2027-04-25'], 1500, null, false, false, false, null);
@@ -57,21 +59,21 @@ select teste_d.ok((select vl_hospedagem = 5100 from calcular_estadia(:ua, date '
 -- validações e permissão
 :como_admin
 select teste_d.erro($q$select prc_salvar_descontos(1, '[{"qtde_noites":3,"pc_desconto":0}]')$q$, 'desconto_invalido', '0% é recusado');
-select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[{"qtde_noites":3,"pc_desconto":101}]')$q$, :tp), 'desconto_invalido', 'acima de 100% é recusado');
-select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[{"qtde_noites":1,"pc_desconto":10}]')$q$, :tp), 'desconto_invalido', 'a partir de 1 noite é recusado (mínimo 2)');
-select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[{"qtde_noites":3,"pc_desconto":10},{"qtde_noites":3,"pc_desconto":20}]')$q$, :tp), 'desconto_invalido', 'duas regras para as mesmas noites são recusadas');
-select teste_d.erro($q$select prc_salvar_descontos(999999, '[]')$q$, 'tarifa_inexistente', 'tarifa inexistente');
-select teste_d.ok((select count(*) = 2 from prc_descontos(:tp)), 'regra inválida não apaga as boas (a troca é atômica)');
+select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[{"qtde_noites":3,"pc_desconto":101}]')$q$, :ua), 'desconto_invalido', 'acima de 100% é recusado');
+select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[{"qtde_noites":1,"pc_desconto":10}]')$q$, :ua), 'desconto_invalido', 'a partir de 1 noite é recusado (mínimo 2)');
+select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[{"qtde_noites":3,"pc_desconto":10},{"qtde_noites":3,"pc_desconto":20}]')$q$, :ua), 'desconto_invalido', 'duas regras para as mesmas noites são recusadas');
+select teste_d.erro($q$select prc_salvar_descontos(999999, '[]')$q$, 'unidade_inexistente', 'chalé inexistente');
+select teste_d.ok((select count(*) = 2 from prc_descontos(:ua)), 'regra inválida não apaga as boas (a troca é atômica)');
 :como_ana
-select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[]')$q$, :tp), 'perfil_sem_permissao', 'assessor não altera descontos');
-select teste_d.erro($q$select count(*) from "SIT_TARIFA_DESCONTO"$q$, '42501', 'ninguém lê a tabela direto');
+select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[]')$q$, :ua), 'perfil_sem_permissao', 'assessor não altera descontos');
+select teste_d.erro($q$select count(*) from "SIT_DESCONTO_PROGRESSIVO"$q$, '42501', 'ninguém lê a tabela direto');
 reset role; set role anon;
-select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[]')$q$, :tp), '42501', 'visitante não altera descontos');
+select teste_d.erro(format($q$select prc_salvar_descontos(%s, '[]')$q$, :ua), '42501', 'visitante não altera descontos');
 :dono
-select teste_d.ok((select count(*) >= 1 from "SIT_AUDITORIA" where "NM_TABELA" = 'SIT_TARIFA_DESCONTO'), 'mudanças ficam na auditoria do site');
-select teste_d.ok((select count(*) >= 1 from "VST_AUDITORIA" where "NM_TABELA" = 'SIT_TARIFA_DESCONTO'), 'e na auditoria do Inspect, com o autor');
+select teste_d.ok((select count(*) >= 1 from "SIT_AUDITORIA" where "NM_TABELA" = 'SIT_DESCONTO_PROGRESSIVO'), 'mudanças ficam na auditoria do site');
+select teste_d.ok((select count(*) >= 1 from "VST_AUDITORIA" where "NM_TABELA" = 'SIT_DESCONTO_PROGRESSIVO'), 'e na auditoria do Inspect, com o autor');
 :como_admin
-select teste_d.ok(prc_salvar_descontos(:tp, '[]') = 0, 'lista vazia remove todas as regras');
+select teste_d.ok(prc_salvar_descontos(:ua, '[]') = 0, 'lista vazia remove todas as regras');
 :dono
 select teste_d.ok((select vl_hospedagem = 5100 from calcular_estadia(:ua, date '2027-04-23', date '2027-04-26', 2)), 'sem regras, volta ao preço cheio');
 drop schema teste_d cascade;

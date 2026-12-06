@@ -22,7 +22,6 @@ insert into "VST_USUARIO" ("ID_USUARIO", "NM_USUARIO", "CD_LOGIN", "CD_CPF", "TP
   ('00000000-0000-4000-8000-0000000000a1', 'Ana (teste)', 'ana.teste', '52998224725', 'ASSESSOR', true),
   ('00000000-0000-4000-8000-0000000000a3', 'Admin (teste)', 'admin.teste', null, 'ADMIN', true);
 select "ID_UNIDADE" as ua from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante' \gset
-select "ID_TARIFA" as tp from "SIT_TARIFA" where "ID_UNIDADE" = :ua and "NM_TARIFA" = 'Tarifa padrão' \gset
 
 \echo '── Desconto à vista'
 -- sem percentual configurado: tudo como antes
@@ -58,7 +57,7 @@ select teste_a.ok((select vl_total = 5200 and vl_total_avista = 4680 and vl_desc
 update "SIT_UNIDADE" set "VL_TAXA_LIMPEZA" = 0 where "ID_UNIDADE" = :ua;
 -- não soma com a permanência: vale só o maior
 :como_admin
-select prc_salvar_descontos(:tp, '[{"qtde_noites":3,"pc_desconto":25},{"qtde_noites":4,"pc_desconto":50}]');
+select prc_salvar_descontos(:ua, '[{"qtde_noites":3,"pc_desconto":25},{"qtde_noites":4,"pc_desconto":50}]');
 -- 3 noites: permanência 425 (total 4.675); à vista 10% de 5.100 = 510 > 425 → vale o à vista (4.590), sem somar
 select teste_a.ok((select vl_total = 4675 and vl_total_avista = 4590 and vl_desconto_avista = 85 and tp_desconto = 'AVISTA' from prc_avista(:ua, date '2027-04-23', date '2027-04-26', 2)),
                   '3 noites: à vista 510 > permanência 425: vale só o à vista (R$ 4.590, não R$ 4.165)');
@@ -71,7 +70,7 @@ select teste_a.ok((select vl_total = 5050 and vl_desconto_avista = 0 and tp_desc
 -- pacote: o desconto à vista vale
 select teste_a.ok((select vl_total = 5100 and vl_total_avista = 4590 and tp_desconto = 'AVISTA' from prc_avista(:ua, date '2027-12-24', date '2027-12-27', 2)), 'pacote de data especial: o desconto à vista vale (R$ 5.100 → R$ 4.590)');
 :dono
-delete from "SIT_TARIFA_DESCONTO";
+delete from "SIT_DESCONTO_PROGRESSIVO";
 
 -- reserva gravada: o sinal do Pix já com o desconto e o desconto do saldo guardado; o banco não deixa gravar inconsistente
 select cd_reserva as r1, vl_sinal as sinal1 from criar_pre_reserva('casa-do-mirante', date '2027-05-07', date '2027-05-10', 2, 0, 0, 0, 'hash-av') \gset

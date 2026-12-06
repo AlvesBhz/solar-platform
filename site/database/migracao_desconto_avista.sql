@@ -8,15 +8,15 @@
 --   · vale em qualquer estadia, inclusive pacote e feriado.
 --  Gravação: VL_SINAL = sinal já com o desconto (é o valor do Pix e o mínimo que confirmar_sinal aceita);
 --  VL_DESCONTO_AVISTA = quanto o saldo cai se for pago em Pix ou dinheiro (saldo no cartão = VL_SALDO).
---  Rodar DEPOIS de migracao_antissequestro.sql e migracao_desconto_permanencia.sql. Idempotente e transacional.
+--  Rodar DEPOIS de migracao_antissequestro.sql e migracao_desconto_progressivo.sql. Idempotente e transacional.
 -- ════════════════════════════════════════════════════════════════════
 begin;
 set local search_path = "SE", extensions, pg_temp;
 
 do $$ begin
   if to_regprocedure('"SE".criar_pre_reserva(text,date,date,integer,integer,integer,integer,text)') is null
-     or to_regprocedure('"SE".prc_exigir_admin()') is null or to_regclass('"SE"."SIT_TARIFA_DESCONTO"') is null then
-    raise exception 'Rode antes migracao_antissequestro.sql, migracao_precos_gestao.sql e migracao_desconto_permanencia.sql.';
+     or to_regprocedure('"SE".prc_exigir_admin()') is null or to_regclass('"SE"."SIT_DESCONTO_PROGRESSIVO"') is null then
+    raise exception 'Rode antes migracao_antissequestro.sql, migracao_precos_gestao.sql e migracao_desconto_progressivo.sql.';
   end if;
 end $$;
 
