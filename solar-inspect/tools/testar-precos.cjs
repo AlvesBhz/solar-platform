@@ -23,7 +23,7 @@ const somar = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDa
 const psql = (args, input) => execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-q', '-At', ...args], { input, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
 function montarBanco() {
   psql(['-d', 'postgres', '-c', `drop database if exists ${DB}`, '-c', `create database ${DB}`]);
-  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_progressivo.sql`, `${SITE}/migracao_desconto_avista.sql`, `${SITE}/migracao_calendarios.sql`]) psql(['-d', DB, '-f', f]);
+  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_progressivo.sql`, `${SITE}/migracao_desconto_avista.sql`, `${SITE}/migracao_calendarios.sql`, `${SITE}/migracao_regras_semana.sql`]) psql(['-d', DB, '-f', f]);
   psql(['-d', DB], `
     insert into auth.users (id, email) values ('${UIDS.GESTOR}', 'g@x.invalid'), ('${UIDS.ADMIN}', 'a@x.invalid');
     insert into "SE"."VST_USUARIO" ("ID_USUARIO", "NM_USUARIO", "CD_LOGIN", "TP_PERFIL", "SG_ATIVO") values
@@ -32,7 +32,7 @@ function montarBanco() {
       select "ID_UNIDADE", (now() at time zone 'America/Sao_Paulo')::date + 3, (now() at time zone 'America/Sao_Paulo')::date + 5, 'MANUTENCAO' from "SE"."SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';`);
 }
 const lit = (v) => v === null || v === undefined ? 'NULL' : Array.isArray(v) ? `ARRAY[${v.map(lit).join(',')}]::${typeof v[0] === 'number' ? 'smallint' : 'date'}[]` : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
-const TABELA = new Set(['prc_unidades', 'prc_tarifas', 'prc_ajustes', 'prc_ocupacao', 'prc_calcular', 'prc_pacotes', 'prc_idades', 'prc_descontos', 'prc_avista', 'prc_calendarios', 'prc_bloqueios']);
+const TABELA = new Set(['prc_unidades', 'prc_tarifas', 'prc_ajustes', 'prc_ocupacao', 'prc_calcular', 'prc_pacotes', 'prc_idades', 'prc_descontos', 'prc_avista', 'prc_calendarios', 'prc_bloqueios', 'prc_semana']);
 function chamarRpc(perfil, fn, corpo) {
   const args = Object.entries(corpo || {}).map(([k, v]) => `${k} => ${k === 'p_regras' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : lit(v)}`).join(', ');
   const chamada = `"SE".${fn}(${args})`;
@@ -346,13 +346,25 @@ function servidor(page, perfil, perdidos, chamadas) {
   ok(await p.locator('[data-desconto] [data-regra]').count() === 2 && await p.locator('[data-desconto]').getByLabel('Regra 2: percentual de desconto').inputValue() === '50', 'ao reabrir, as regras voltam do banco');
   // a conta do servidor: vale em qualquer época do ano (aqui fevereiro de 2027, 4 noites); pacote não recebe
   sql(`delete from "SE"."SIT_TARIFA" where "NM_TARIFA" = 'Criada por outra pessoa'`);   // a de prioridade 7 mandaria na última noite
-  ok(Number(sql(`select (ds_detalhe -> 3 ->> 'pc_desconto')::numeric from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-02-01', date '2027-02-05', 2)`)) === 50, 'o servidor aplica 50% na última noite de 4 diárias');
+  ok(Number(sql(`select (ds_detalhe -> 3 ->> 'pc_desconto')::numeric from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-02-11', date '2027-02-15', 2)`)) === 50, 'o servidor aplica 50% na última noite de 4 diárias (qui a dom: última noite de fim de semana)');
   ok(sql(`select count(*) from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-12-24', date '2027-12-27', 2) c, jsonb_array_elements(c.ds_detalhe) d where d ? 'vl_desconto'`) === '0', 'pacote de feriado (Natal): nenhuma noite recebe o desconto');
   await p.locator('[data-desconto]').getByRole('button', { name: 'Remover a regra 1' }).click();
   await p.locator('[data-desconto]').getByRole('button', { name: /Salvar desconto/ }).click();
   await p.waitForTimeout(800);
   ok(sql(`select string_agg("QTDE_NOITES"::text, ',') from "SE"."SIT_DESCONTO_PROGRESSIVO"`) === '4', 'remover uma regra e salvar apaga só ela');
   sql(`delete from "SE"."SIT_DESCONTO_PROGRESSIVO"`);
+
+  // dias de semana: só 1 diária com acréscimo (cadastro do chalé) e ordem pacote > progressivo > tarifa
+  await abrir(p, '/admin/desconto');
+  const sm = p.locator('[data-semana]');
+  ok(await sm.isVisible() && await sm.getByLabel('Só 1 diária em dias de semana').isVisible() && await sm.getByLabel('Só 1 diária em dias de semana').isChecked() === false, 'a aba mostra "Dias de semana" começando desligado');
+  ok(/1º pacote.*2º desconto progressivo.*3º tarifas normais/s.test(await sm.innerText()), 'a tela explica a ordem: pacote, desconto progressivo, tarifas normais');
+  await sm.getByLabel('Só 1 diária em dias de semana').check();
+  await sm.getByLabel('Acréscimo da diária de semana, em porcentagem').fill('30');
+  await sm.getByRole('button', { name: 'Salvar regra' }).click(); await p.waitForTimeout(800);
+  ok(sql(`select "SG_SEMANA_UMA_DIARIA" || ':' || "PC_ACRESCIMO_SEMANA"::numeric(5,0) from "SE"."SIT_UNIDADE" limit 1`) === 'true:30', 'a regra de semana fica gravada no banco (1 diária, 30%)');
+  ok(sql(`select count(*) from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-04-19', date '2027-04-21', 2) where motivo = 'semana_uma_diaria'`) === '1', 'o servidor recusa 2 noites só de semana');
+  sql(`update "SE"."SIT_UNIDADE" set "SG_SEMANA_UMA_DIARIA" = false, "PC_ACRESCIMO_SEMANA" = 0`);
 
   // canais (Booking/Airbnb) e datas fechadas
   await abrir(p, '/admin/canais');

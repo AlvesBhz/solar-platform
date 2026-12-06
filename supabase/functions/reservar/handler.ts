@@ -46,6 +46,7 @@ const MOTIVOS: Record<string, string> = {
   fechado: "Uma das noites escolhidas não está disponível.",
   sem_chegada: "Não há check-in nesse dia.",
   sem_saida: "Não há check-out nesse dia.",
+  semana_uma_diaria: "Em dias de semana só é possível reservar 1 diária.",
   min_noites: "A estadia é menor que o mínimo de noites para essas datas.",
   ocupado: "Essas datas acabaram de ser reservadas. Escolha outras datas.",
   pendente_em_aberto: "Já existe uma pré-reserva aguardando o Pix do sinal. Pague o Pix dela ou aguarde 30 minutos para fazer outra.",

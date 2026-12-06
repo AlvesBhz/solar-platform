@@ -336,6 +336,10 @@ I18N.add({
   "Check-in is not available on that day.",
   "No hay check-in ese día."
  ],
+ "Em dias de semana só é possível reservar 1 diária.": [
+  "On weekdays only 1 night can be booked.",
+  "En días de semana solo se puede reservar 1 noche."
+ ],
  "Não há check-out nesse dia.": [
   "Check-out is not available on that day.",
   "No hay check-out ese día."
