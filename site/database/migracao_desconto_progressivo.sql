@@ -169,7 +169,7 @@ begin
 
   -- 2b · pacote de data especial: a estadia que coincide com um pacote ativo (mesmo check-in e mesmas noites)
   --      paga o preço final dele, que cobre a hospedagem dos adultos inclusos; adulto extra e crianças seguem
-  --      por noite, como na tarifa. A estadia que só toca o período de um pacote não é vendida (motivo 'pacote').
+  --      por noite, como na tarifa. A estadia que só toca o período de um pacote é vendida pela tarifa (sem desconto de permanência).
   select * into v_pac from "SIT_PACOTE" pk
   where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO" and pk."DT_CHECKIN" = p_checkin and pk."QTDE_NOITES" = v_noites
   limit 1;
@@ -214,7 +214,6 @@ begin
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."SG_SEM_CHEGADA")   then 'sem_chegada'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkout and a."SG_SEM_SAIDA")    then 'sem_saida'
-    when v_toca then 'pacote'                              -- nas datas de pacote, só se vende pacote
     when v_noites < v_min then 'min_noites'                -- vale o maior mínimo entre as noites da estadia
     -- 4 · conflitos: reservas ativas (pré-reserva vencida não conta) e bloqueios
     when exists (select 1 from "SIT_RESERVA" r

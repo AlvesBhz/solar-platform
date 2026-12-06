@@ -380,8 +380,6 @@ window.Disponibilidade = (function () {
   function saidaValida(ini, fim) {
     var min = 2, n = Math.round((fim - ini) / 864e5);
     if (pacotes[iso(ini) + '|' + n]) return { ok: true, min: n };          // é exatamente um dos pacotes
-    var ops = opcoesQueTocam(ini, fim);
-    if (ops.length) return { ok: false, motivo: 'pacote', opcoes: ops };    // toca um pacote sem ser um deles
     for (var d = new Date(ini); d < fim; d.setDate(d.getDate() + 1)) {
       var x = noites[iso(d)];
       if (!x) continue;                                    // ainda não consultada: o banco confere ao reservar
