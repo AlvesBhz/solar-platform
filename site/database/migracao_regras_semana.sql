@@ -141,18 +141,25 @@ begin
   -- 2b · pacote de data especial: a estadia que coincide com um pacote ativo (mesmo check-in e mesmas noites)
   --      paga o preço final dele, que cobre a hospedagem dos adultos inclusos; adulto extra e crianças seguem
   --      por noite, como na tarifa. A estadia que só toca o período de um pacote é vendida pela tarifa (sem desconto de permanência).
+  --      Estadia que contém o bloco completo de um pacote (começa antes e/ou termina depois): o bloco paga o preço do pacote
+  --      e as noites fora dele seguem a tarifa (vale a opção mais longa que cabe na estadia).
   select * into v_pac from "SIT_PACOTE" pk
-  where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO" and pk."DT_CHECKIN" = p_checkin and pk."QTDE_NOITES" = v_noites
+  where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO" and pk."DT_CHECKIN" >= p_checkin and pk."DT_CHECKIN" + pk."QTDE_NOITES" <= p_checkout
+  order by pk."QTDE_NOITES" desc, pk."DT_CHECKIN"
   limit 1;
   if v_pac."ID_PACOTE" is not null and not coalesce(v_sem_tarifa, false) then
-    select sum(n.vl_base_pac + coalesce((e.x ->> 'vl_extras')::numeric, 0)),
-           jsonb_agg(e.x || jsonb_build_object('nm_tarifa', 'Pacote ' || v_pac."NM_PACOTE", 'nm_pacote', v_pac."NM_PACOTE",
-                                               'vl_base', n.vl_base_pac,
-                                               'vl_noite', n.vl_base_pac + coalesce((e.x ->> 'vl_extras')::numeric, 0)) order by e.i)
+    select sum(case when n.j between 1 and v_pac."QTDE_NOITES" then n.vl_base_pac + coalesce((e.x ->> 'vl_extras')::numeric, 0)
+                    else (e.x ->> 'vl_noite')::numeric end),
+           jsonb_agg(case when n.j between 1 and v_pac."QTDE_NOITES"
+                          then e.x || jsonb_build_object('nm_tarifa', 'Pacote ' || v_pac."NM_PACOTE", 'nm_pacote', v_pac."NM_PACOTE",
+                                                         'vl_base', n.vl_base_pac,
+                                                         'vl_noite', n.vl_base_pac + coalesce((e.x ->> 'vl_extras')::numeric, 0))
+                          else e.x end order by e.i)
       into v_total, v_det
     from jsonb_array_elements(v_det) with ordinality e(x, i)
-    cross join lateral (select case when e.i < v_noites then round(v_pac."VL_TOTAL" / v_noites, 2)
-                                    else v_pac."VL_TOTAL" - round(v_pac."VL_TOTAL" / v_noites, 2) * (v_noites - 1) end as vl_base_pac) n;
+    cross join lateral (select (p_checkin + (e.i::int - 1)) - v_pac."DT_CHECKIN" + 1 as j) jj                  -- posição da noite no bloco do pacote
+    cross join lateral (select jj.j, case when jj.j < v_pac."QTDE_NOITES" then round(v_pac."VL_TOTAL" / v_pac."QTDE_NOITES", 2)
+                                          else v_pac."VL_TOTAL" - round(v_pac."VL_TOTAL" / v_pac."QTDE_NOITES", 2) * (v_pac."QTDE_NOITES" - 1) end as vl_base_pac) n;
     v_min := v_noites;                                     -- o pacote define a estadia: o mínimo por dia não se aplica
   else
     -- 2b' · dias de semana (cadastro do chalé): política de 2 diárias; 1 diária só em noite de semana, com acréscimo de X% (não vale em pacote

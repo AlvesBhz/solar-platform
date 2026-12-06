@@ -401,12 +401,14 @@ window.Disponibilidade = (function () {
     /* noites de pacote mostram o valor do pacote (total ÷ noites); se a seleção feita não é um pacote, essas noites
        voltam à tarifa do dia, que é o que o hóspede paga nessa combinação */
     var nSel = st.checkin && st.checkout ? Math.round((st.checkout - st.checkin) / 864e5) : 0;
-    var pkSel = nSel ? pacotes[iso(st.checkin) + '|' + nSel] : null;
+    var ci = nSel && iso(st.checkin), co = nSel && iso(st.checkout);             // bloco de pacote inteiro dentro da seleção (a opção mais longa)
+    var pkSel = nSel ? listaPacotes().filter(function (p) { return p.dt_checkin >= ci && p.dt_checkout <= co; })
+      .sort(function (x, y) { return y.qtde_noites - x.qtde_noites; })[0] : null;
     cal.querySelectorAll('.cal-p').forEach(function (p) {
       var d = p.parentNode._date;
       if (p._v == null) p._v = p.textContent;
       var naSel = nSel && d >= st.checkin && d < st.checkout;
-      var pk = naSel ? pkSel : opcoesQueTocam(d, soma(d, 1)).filter(function (o) { return o.dt_checkin <= iso(d) && iso(d) < o.dt_checkout; }).pop();
+      var pk = naSel ? (pkSel && pkSel.dt_checkin <= iso(d) && iso(d) < pkSel.dt_checkout ? pkSel : null) : opcoesQueTocam(d, soma(d, 1)).filter(function (o) { return o.dt_checkin <= iso(d) && iso(d) < o.dt_checkout; }).pop();
       p.textContent = pk ? curto(Number(pk.vl_total) / pk.qtde_noites) : p._v;
     });
     cal.querySelectorAll('.cal-d').forEach(function (c) {

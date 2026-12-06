@@ -81,6 +81,10 @@ select "SE".prc_remover_ajustes(:ua, array[date '2027-12-24']);
 select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-25', date '2027-12-27', 2)), '25 → 27 (dentro do pacote, outra combinação): vendida pela tarifa, sem motivo pacote');
 select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-25', 2)), '21 → 25 (começa antes do pacote e não fecha um bloco dele): recusada');
 select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-27', 2)), '21 → 27 (começa antes e fecha o bloco de 3 noites): vendida');
+select teste.ok((select disponivel and vl_hospedagem = 2400 + 800 * 3 and ds_detalhe -> 2 ->> 'nm_pacote' is null and ds_detalhe -> 3 ->> 'nm_pacote' = 'Natal (teste)'
+                 from calcular_estadia(:ua, date '2027-12-21', date '2027-12-27', 2)), '21 → 27: bloco de 3 noites pelo pacote (R$ 2.400) + 3 noites antes pela tarifa');
+select teste.ok((select disponivel and vl_hospedagem = 2900 + 800 from calcular_estadia(:ua, date '2027-12-23', date '2027-12-28', 2)), '23 → 28: vale a opção mais longa que cabe (4 noites, R$ 2.900) + 1 noite pela tarifa');
+select teste.ok((select disponivel and vl_hospedagem = 2900 + 800 from calcular_estadia(:ua, date '2027-12-24', date '2027-12-29', 2)), '24 → 29 (passa do pacote): 4 noites pelo pacote + 1 pela tarifa');
 select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-29', 2)), '21 → 29 (começa antes e passa do bloco de 4 noites): vendida');
 select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-24', 2)), '21 → 24 (sai no check-in do pacote): vendida pela tarifa');
 select teste.ok((select disponivel and vl_hospedagem = 2400 from calcular_estadia(:ua, date '2027-12-20', date '2027-12-23', 2)), 'fora do pacote (20 → 23): diária normal, 3 × R$ 800');
