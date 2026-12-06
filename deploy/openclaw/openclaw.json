@@ -92,12 +92,11 @@
   },
   "channels": {
     "whatsapp": {
-      "dmPolicy": "allowlist",
+      "dmPolicy": "open",
       "allowFrom": [
-        "+5531997555245",
-        "+553197555245"
+        "*"
       ],
-      "selfChatMode": true,
+      "selfChatMode": false,
       "groupPolicy": "disabled"
     }
   },
