@@ -48,6 +48,12 @@ select teste_s.ok((select vl_noite = (select (d.ds_detalhe -> 0 ->> 'vl_base')::
 select teste_s.ok((select not (ds_detalhe -> 0 ? 'vl_acrescimo') and (ds_detalhe -> 0 ->> 'vl_noite')::numeric = 1700 from calcular_estadia(:ua, date '2027-04-23', date '2027-04-24', 2)), '1 noite de sexta: preço normal, sem acréscimo (o mínimo de noites do fim de semana continua valendo)');
 -- estadia que inclui fim de semana: livre, sem acréscimo
 select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') from calcular_estadia(:ua, date '2027-04-22', date '2027-04-24', 2)), 'qui a sáb (inclui fim de semana): vende sem acréscimo');
+-- ajuste do dia (data especial) manda: mínimo próprio ou valor fixado não vira 1 diária
+insert into "SIT_AJUSTE_DIARIO" ("ID_UNIDADE", "DT_REF", "QTDE_MIN_NOITES") values (:ua, date '2027-04-20', 3);
+insert into "SIT_AJUSTE_DIARIO" ("ID_UNIDADE", "DT_REF", "VL_NOITE", "QTDE_MIN_NOITES") values (:ua, date '2027-04-27', 1750, 3);
+select teste_s.ok((select not disponivel and motivo = 'min_noites' from calcular_estadia(:ua, date '2027-04-20', date '2027-04-21', 2)), 'ajuste com mínimo de 3: 1 diária de semana é recusada');
+select teste_s.ok((select not disponivel and motivo = 'min_noites' from calcular_estadia(:ua, date '2027-04-27', date '2027-04-28', 2)), 'ajuste com valor fixado (Réveillon): 1 diária de semana é recusada');
+delete from "SIT_AJUSTE_DIARIO" where "ID_UNIDADE" = :ua and "DT_REF" in (date '2027-04-20', date '2027-04-27');
 -- desconto progressivo: só se a última noite é de fim de semana
 :como_admin
 select prc_salvar_descontos(:ua, '[{"qtde_noites":3,"pc_desconto":25},{"qtde_noites":4,"pc_desconto":50}]');

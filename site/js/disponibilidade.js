@@ -375,7 +375,7 @@ window.Disponibilidade = (function () {
       });
     })).then(function (ls) { return [].concat.apply([], ls); });
   }
-  function curto(v) { return v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : String(Math.round(v)); } // 2k · 1.8k · 920
+  function curto(v) { return v >= 1000 ? (Math.round(v / 10) / 100) + 'k' : String(Math.round(v)); } // 2k · 1.75k · 920 (sem arredondar a centena)
   /* noites já consultadas (dos meses abertos), para o calendário validar a seleção:
      dia ocupado não vira check-in, e a saída precisa cumprir o mínimo de noites e não atravessar dia ocupado */
   var noites = {};
@@ -394,6 +394,17 @@ window.Disponibilidade = (function () {
   }
   function marcarSelecao(cal) {
     var st = Booking.getState();
+    /* noites de pacote mostram o valor do pacote (total ÷ noites); se a seleção feita não é um pacote, essas noites
+       voltam à tarifa do dia, que é o que o hóspede paga nessa combinação */
+    var nSel = st.checkin && st.checkout ? Math.round((st.checkout - st.checkin) / 864e5) : 0;
+    var pkSel = nSel ? pacotes[iso(st.checkin) + '|' + nSel] : null;
+    cal.querySelectorAll('.cal-p').forEach(function (p) {
+      var d = p.parentNode._date;
+      if (p._v == null) p._v = p.textContent;
+      var naSel = nSel && d >= st.checkin && d < st.checkout;
+      var pk = naSel ? pkSel : opcoesQueTocam(d, soma(d, 1)).filter(function (o) { return o.dt_checkin <= iso(d) && iso(d) < o.dt_checkout; }).pop();
+      p.textContent = pk ? curto(Number(pk.vl_total) / pk.qtde_noites) : p._v;
+    });
     cal.querySelectorAll('.cal-d').forEach(function (c) {
       c.classList.remove('cal-nao', 'cal-saida');
       if (!st.selecting || !st.start || !c._date || c.classList.contains('cal-off') || c._date <= st.start) return;
