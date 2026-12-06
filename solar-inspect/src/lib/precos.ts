@@ -69,8 +69,8 @@ export const brlCurto = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString
 
 // ── memória: na demonstração é a "base"; no real guarda o que a tela carregou (tarifas, ajustes e ocupação do mês aberto)
 const DEMO_UNIDADE: Unidade = { id: 1, codigo: 'casa-do-mirante', nome: 'Casa do Mirante', maxAdultos: 2, maxCriancas: 2, maxHospedes: 4, maxNoites: 7, taxaLimpeza: 0, percentualSinal: 50 };
-const dados: { tarifas: Tarifa[]; tarifasDe: number | null; tarifasEm: number; ajustes: Map<string, Ajuste>; ocupacoes: Ocupacao[]; pacotes: Pacote[]; seq: number } = (() => {
-  if (REAL) return { tarifas: [], tarifasDe: null, tarifasEm: 0, ajustes: new Map(), ocupacoes: [], pacotes: [], seq: 0 };
+const dados: { tarifas: Tarifa[]; tarifasDe: number | null; tarifasEm: number; ajustes: Map<string, Ajuste>; ocupacoes: Ocupacao[]; pacotes: Pacote[]; seq: number; pcAvista: number } = (() => {
+  if (REAL) return { tarifas: [], tarifasDe: null, tarifasEm: 0, ajustes: new Map(), ocupacoes: [], pacotes: [], seq: 0, pcAvista: 0 };
   const h = hoje();
   const aj = new Map<string, Ajuste>();
   const feriados: [string, string, number, string][] = [
@@ -81,7 +81,7 @@ const dados: { tarifas: Tarifa[]; tarifasDe: number | null; tarifasEm: number; a
   ];
   feriados.forEach(([a, b, min, obs]) => { for (let d = a; d < b; d = somar(d, 1)) aj.set(d, { data: d, valor: 1700, minNoites: min, fechado: false, semChegada: false, semSaida: false, obs }); });
   return {
-    seq: 3, tarifasDe: null, tarifasEm: 0,
+    seq: 3, pcAvista: 0, tarifasDe: null, tarifasEm: 0,
     tarifas: [
       { id: 1, nome: 'Tarifa padrão', ini: '2026-11-01', fim: '2029-01-01', prioridade: 0, valorNoite: 800, valorFds: 1700, adultosInclusos: 2, adultoExtra: 0, pcCrianca: 30, pcCriancaMaior: 100, pcBebe: 0, minNoites: 2, ativo: true, diasFds: [5, 6, 7] },
       // exemplo desativado: mostra a situação "Inativa" sem mexer nos preços do calendário
@@ -350,7 +350,33 @@ export const MOTIVOS: Record<string, string> = {
 };
 export type Hospedes = { adultos: number; criancas: number; criancasMaiores: number; bebes: number };
 export type Noite = { data: string; tarifa: string | null; base: number; extras: number; total: number; ajustada: boolean; obs: string; desconto?: number; pcDesconto?: number };
-export type Estadia = { disponivel: boolean; motivo: string | null; noites: number; minNoites: number; hospedagem: number; taxaLimpeza: number; total: number; sinal: number; detalhe: Noite[] };
+/** Desconto à vista (Pix ou dinheiro): incide sobre o total, vale no sinal e no saldo e não soma com o desconto por permanência (vale o maior). */
+export type Avista = { pc: number; total: number; totalAvista: number; desconto: number; tipo: 'AVISTA' | 'PERMANENCIA' | null; sinal: number; saldoAvista: number; saldoCartao: number };
+export type Estadia = { disponivel: boolean; motivo: string | null; noites: number; minNoites: number; hospedagem: number; taxaLimpeza: number; total: number; sinal: number; detalhe: Noite[]; avista?: Avista };
+/** O banco já tem o desconto à vista (migracao_desconto_avista.sql)? Enquanto não tiver, a tela avisa e não calcula. */
+export let avistaDisponivel = true;
+const centavos = (n: number) => Math.round(n * 100) / 100;
+const semFuncao = (m?: string) => /schema cache|could not find|does not exist/i.test(m ?? '');
+/** A mesma conta de avista_calcular() no banco, para a demonstração. */
+function avistaDe(pc: number, total: number, detalhe: Noite[], percentualSinal: number): Avista {
+  const perm = detalhe.reduce((s, n) => s + (n.desconto ?? 0), 0), cheio = total + perm, a = centavos((cheio * pc) / 100);
+  const vale = pc > 0 && a > perm, totalAvista = vale ? centavos(cheio - a) : total, sinal = centavos((totalAvista * percentualSinal) / 100);
+  return { pc, total, totalAvista, desconto: vale ? centavos(total - totalAvista) : 0, tipo: vale ? 'AVISTA' : perm > 0 ? 'PERMANENCIA' : null, sinal, saldoAvista: centavos(totalAvista - sinal), saldoCartao: centavos(total - sinal) };
+}
+/** Percentual de desconto à vista da pousada do chalé (0 = sem desconto). */
+export async function carregarAvista(unidade: number): Promise<number> {
+  if (!REAL) return dados.pcAvista;
+  const { data, error } = await supabase!.rpc('prc_desconto_avista', { p_id_unidade: unidade });
+  if (error) { avistaDisponivel = !semFuncao(error.message) ? avistaDisponivel : false; throw error; }
+  avistaDisponivel = true;
+  return Number(data ?? 0);
+}
+export async function salvarAvista(unidade: number, pc: number): Promise<Resultado> {
+  if (!(pc >= 0 && pc <= 50)) return { ok: false, erro: 'O desconto à vista vai de 0 a 50%.' };
+  if (!REAL) { dados.pcAvista = pc; return espera({ ok: true }); }
+  const { error } = await supabase!.rpc('prc_salvar_desconto_avista', { p_id_unidade: unidade, p_pc: pc });
+  return error ? falha(error) : { ok: true };
+}
 
 /** Demonstração: a mesma conta de calcular_estadia(), no navegador. No real o simulador chama o servidor. */
 function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospedes): Estadia {
@@ -403,7 +429,8 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
     : ajusteDe(checkin)?.semChegada ? 'sem_chegada' : ajusteDe(checkout)?.semSaida ? 'sem_saida' : toca ? 'pacote' : n < min ? 'min_noites'
     : detalhe.some((x) => ocupacaoDe(x.data)) ? 'ocupado' : null;
   const total = hospedagem + u.taxaLimpeza;
-  return { disponivel: motivo === null, motivo, noites: n, minNoites: min, hospedagem, taxaLimpeza: u.taxaLimpeza, total, sinal: Math.round(total * u.percentualSinal) / 100, detalhe };
+  const avista = motivo === null ? avistaDe(dados.pcAvista, total, detalhe, u.percentualSinal) : undefined;
+  return { disponivel: motivo === null, motivo, noites: n, minNoites: min, hospedagem, taxaLimpeza: u.taxaLimpeza, total, sinal: avista ? avista.sinal : Math.round(total * u.percentualSinal) / 100, detalhe, avista };
 }
 
 export async function calcularEstadia(u: Unidade, checkin: string, checkout: string, h: Hospedes): Promise<Estadia> {
@@ -423,8 +450,16 @@ export async function calcularEstadia(u: Unidade, checkin: string, checkout: str
     ...(d.vl_desconto ? { desconto: Number(d.vl_desconto), pcDesconto: Number(d.pc_desconto) } : {}),
   }));
   const total = Number(r.vl_total);
+  // desconto à vista: o banco faz a conta (banco anterior à migração: segue sem)
+  let avista: Avista | undefined;
+  if (r.disponivel) {
+    const av = await supabase!.rpc('prc_avista', { p_id_unidade: u.id, p_checkin: checkin, p_checkout: checkout, p_adultos: h.adultos, p_criancas: h.criancas, p_bebes: h.bebes, p_criancas_maiores: h.criancasMaiores });
+    const x = (av.data as any[] | null)?.[0];
+    if (x) avista = { pc: Number(x.pc_avista), total: Number(x.vl_total), totalAvista: Number(x.vl_total_avista), desconto: Number(x.vl_desconto_avista), tipo: x.tp_desconto ?? null, sinal: Number(x.vl_sinal), saldoAvista: Number(x.vl_saldo_avista), saldoCartao: Number(x.vl_saldo_cartao) };
+    else if (av.error && semFuncao(av.error.message)) avistaDisponivel = false;
+  }
   return {
     disponivel: !!r.disponivel, motivo: r.motivo ?? null, noites: r.qtde_noites, minNoites: r.qtde_min_noites, hospedagem: Number(r.vl_hospedagem),
-    taxaLimpeza: Number(r.vl_taxa_limpeza), total, sinal: Math.round(total * Number(r.vl_percentual_sinal)) / 100, detalhe,
+    taxaLimpeza: Number(r.vl_taxa_limpeza), total, sinal: avista ? avista.sinal : Math.round(total * Number(r.vl_percentual_sinal)) / 100, detalhe, avista,
   };
 }

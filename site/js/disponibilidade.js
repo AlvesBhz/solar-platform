@@ -192,9 +192,12 @@ window.Disponibilidade = (function () {
       return;
     }
     var noites = (r.ds_detalhe || []).map(function (n) {
-      return '<li><span>' + I18N.date(deIso(n.dt_ref)) + '</span><span>' + moeda(n.vl_noite) + '</span></li>';
+      var desc = Number(n.vl_desconto) > 0 ? ' <em class="desc">' + t('−{pc}% por permanência').replace('{pc}', String(Number(n.pc_desconto)).replace('.', ',')) + '</em>' : '';
+      return '<li><span>' + I18N.date(deIso(n.dt_ref)) + desc + '</span><span>' + moeda(n.vl_noite) + '</span></li>';
     }).join('');
-    var saldo = Number(r.vl_total) - Number(r.vl_sinal);
+    /* desconto à vista (Pix ou dinheiro): o banco faz a conta; o cartão paga o total normal */
+    var av = r.tp_desconto === 'AVISTA';
+    var saldo = Number(r.vl_total) - Number(r.vl_sinal), saldoAv = Number(r.vl_total_avista) - Number(r.vl_sinal);
     var qtd = r.qtde_noites + ' ' + t(r.qtde_noites === 1 ? 'noite' : 'noites');
     var st = Booking.getState();
     var pac = r.ds_detalhe && r.ds_detalhe[0] && r.ds_detalhe[0].nm_pacote;
@@ -205,9 +208,11 @@ window.Disponibilidade = (function () {
       (pac ? '<div id="bkOferta"></div>' : '') +
       '<details class="bkr-noites" open><summary>' + qtd + ' · ' + t('ver valor de cada noite') + '</summary><ul>' + noites + '</ul></details>' +
       '<dl class="bkr-valores">' +
-        '<div class="bkr-total"><dt>' + t('Total da estadia') + '</dt><dd>' + moeda(r.vl_total) + '</dd></div>' +
-        '<div><dt>' + t('Sinal para reservar (50%)') + '</dt><dd>' + moeda(r.vl_sinal) + '</dd></div>' +
-        '<div><dt>' + t('Saldo no check-in') + '</dt><dd>' + moeda(saldo) + '</dd></div>' +
+        '<div class="bkr-total"><dt>' + (av ? t('Total (cartão)') : t('Total da estadia')) + '</dt><dd>' + moeda(r.vl_total) + '</dd></div>' +
+        (av ? '<div class="bkr-av"><dt>' + t('À vista, Pix ou dinheiro (−{pc}%)').replace('{pc}', String(Number(r.pc_avista)).replace('.', ',')) + '</dt><dd>' + moeda(r.vl_total_avista) + '</dd></div>' : '') +
+        '<div><dt>' + (av ? t('Sinal por Pix (50% do total à vista)') : t('Sinal para reservar (50%)')) + '</dt><dd>' + moeda(r.vl_sinal) + '</dd></div>' +
+        '<div><dt>' + (av ? t('Saldo no check-in: Pix ou dinheiro') : t('Saldo no check-in')) + '</dt><dd>' + moeda(av ? saldoAv : saldo) + '</dd></div>' +
+        (av ? '<div><dt>' + t('Saldo no check-in: cartão') + '</dt><dd>' + moeda(saldo) + '</dd></div>' : '') +
       '</dl>' +
       '<p class="bkr-nota">' + t('Crianças até 4 anos não pagam. Valores consultados agora; as datas só ficam garantidas ao concluir a reserva.') + '</p>' +
       '<a class="bkr-cta" href="' + urlReserva + '">' + t('Realizar reserva') +

@@ -897,6 +897,8 @@ body.bk-lock { position: fixed; left: 0; right: 0; width: 100%; overflow: hidden
 #bkResult .bkr-noites li, #bkResult .bkr-valores > div { display: flex; justify-content: space-between; gap: 1rem; }
 #bkResult .bkr-valores { margin: 0.6rem 0 0; padding-top: 0.6rem; border-top: 1px solid rgba(255,255,255,0.08); display: grid; gap: 0.25rem; }
 #bkResult .bkr-valores dt { color: #a8a29e; }
+#bkResult .bkr-av dt, #bkResult .bkr-av dd { color: #7fbf9a; font-weight: 600; }
+#bkResult .bkr-noites .desc { font-style: normal; font-size: 0.75rem; color: #7fbf9a; margin-left: 0.4rem; }
 #bkResult .bkr-valores dd { margin: 0; font-variant-numeric: tabular-nums; }
 #bkResult .bkr-total dt, #bkResult .bkr-total dd { color: #fafaf9; font-size: 0.95rem; font-weight: 600; }
 #bkResult .bkr-nota { margin: 0.6rem 0 0; font-size: 0.7rem; color: #a8a29e; }

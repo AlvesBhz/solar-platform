@@ -98,7 +98,17 @@
       $('rN').textContent = r.qtde_noites;
       var pac = r.ds_detalhe && r.ds_detalhe[0] && r.ds_detalhe[0].nm_pacote; if (pac) $('rN').textContent = r.qtde_noites + ' · ' + T('Pacote {nome}', { nome: pac });
       $('rNoites').innerHTML = (r.ds_detalhe || []).map(function (n) { var d = dt(n.dt_ref), desc = Number(n.vl_desconto) > 0 ? ' <em class="desc">' + T('−{pc}% por permanência', { pc: String(Number(n.pc_desconto)).replace('.', ',') }) + '</em>' : ''; return '<li><span>' + dataCurta(d) + desc + '</span><span>' + brl(n.vl_noite) + '</span></li>'; }).join('');
-      $('rT').textContent = brl(r.vl_total); $('rS').textContent = brl(r.vl_sinal); $('rSd').textContent = brl(Number(r.vl_total) - Number(r.vl_sinal));
+      $('rT').textContent = brl(r.vl_total); $('rS').textContent = brl(r.vl_sinal);
+      /* desconto à vista (Pix ou dinheiro): o total, o sinal e o saldo; o cartão paga o total normal. O banco faz a conta. */
+      var av = r.tp_desconto === 'AVISTA', saldoAv = Number(r.vl_total_avista) - Number(r.vl_sinal);
+      $('lT').textContent = av ? T('Total (cartão)') : T('Total');
+      $('rowAv').classList.toggle('hide', !av); $('rowSdC').classList.toggle('hide', !av);
+      if (av) {
+        $('lAv').textContent = T('À vista, Pix ou dinheiro (−{pc}%)', { pc: String(Number(r.pc_avista)).replace('.', ',') }); $('rAv').textContent = brl(r.vl_total_avista);
+        $('lS').textContent = T('Sinal por Pix (50% do total à vista)');
+        $('lSd').textContent = T('Saldo no check-in: Pix ou dinheiro'); $('rSd').textContent = brl(saldoAv);
+        $('lSdC').textContent = T('Saldo no check-in: cartão'); $('rSdC').textContent = brl(Number(r.vl_total) - Number(r.vl_sinal));
+      } else { $('lS').textContent = T('Sinal (50%)'); $('lSd').textContent = T('Saldo no check-in'); $('rSd').textContent = brl(Number(r.vl_total) - Number(r.vl_sinal)); }
     }).catch(function () { estado('Não foi possível consultar os valores agora. Atualize a página em instantes.', true); });
   }
 
@@ -263,7 +273,9 @@
         '<textarea id="pixCodigo" readonly aria-label="Pix copia e cola">' + codigo + '</textarea>' +
         '<button type="button" class="btn copiar" id="pixCopiar">' + T('Copiar código Pix') + '</button>' +
       '</div>' +
-      T('Depois de pagar, envie o comprovante pelo WhatsApp. A equipe confere o pagamento e confirma a reserva pelo e-mail <b>{email}</b>. Sem o sinal até {hora}, as datas voltam a ficar disponíveis. O saldo de {saldo} é pago no check-in.', { email: esc(d.titular.email), hora: hora, saldo: brl(j.vl_total - j.vl_sinal) }),
+      T('Depois de pagar, envie o comprovante pelo WhatsApp. A equipe confere o pagamento e confirma a reserva pelo e-mail <b>{email}</b>. Sem o sinal até {hora}, as datas voltam a ficar disponíveis. ' + (R && R.tp_desconto === 'AVISTA'
+        ? T('No check-in, o saldo é de {saldoAvista} em Pix ou dinheiro ({saldoCartao} no cartão).', { saldoAvista: brl(Number(R.vl_total_avista) - j.vl_sinal), saldoCartao: brl(j.vl_total - j.vl_sinal) })
+        : T('O saldo de {saldo} é pago no check-in.', { saldo: brl(j.vl_total - j.vl_sinal) })), { email: esc(d.titular.email), hora: hora }),
       wa, 'Enviar comprovante', 'Pague o sinal por Pix', 'Pré-reserva registrada');
     $('pixCopiar').addEventListener('click', function () {
       var t = $('pixCodigo'), b = this;

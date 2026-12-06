@@ -507,8 +507,12 @@ export function T40Simulador() {
                 <dl className="ml-auto flex w-full max-w-sm flex-col gap-1.5 text-[0.8125rem]">
                   <div className="flex justify-between gap-3"><dt className="text-fg-3">Hospedagem</dt><dd className="font-mono text-fg-1">{brl(r.hospedagem)}</dd></div>
                   <div className="flex justify-between gap-3"><dt className="text-fg-3">Taxa de limpeza</dt><dd className="font-mono text-fg-1">{r.taxaLimpeza ? brl(r.taxaLimpeza) : 'não cobra'}</dd></div>
-                  <div className="flex justify-between gap-3 border-t border-line-1 pt-2 text-[0.9375rem]"><dt className="font-medium text-fg-1">Total</dt><dd className="font-mono font-semibold text-fg-1">{brl(r.total)}</dd></div>
-                  <div className="flex justify-between gap-3"><dt className="text-fg-3">Sinal pelo Pix ({u.percentualSinal}%)</dt><dd className="font-mono text-fg-1">{brl(r.sinal)}</dd></div>
+                  <div className="flex justify-between gap-3 border-t border-line-1 pt-2 text-[0.9375rem]"><dt className="font-medium text-fg-1">Total{r.avista?.tipo === 'AVISTA' ? ' (cartão)' : ''}</dt><dd className="font-mono font-semibold text-fg-1">{brl(r.total)}</dd></div>
+                  {r.avista?.tipo === 'AVISTA' && <div className="flex justify-between gap-3" data-avista><dt className="text-available">À vista, Pix ou dinheiro (−{r.avista.pc}%)</dt><dd className="font-mono font-semibold text-available">{brl(r.avista.totalAvista)}</dd></div>}
+                  {r.avista && r.avista.pc > 0 && r.avista.tipo === 'PERMANENCIA' && <p className="text-[0.75rem] text-fg-3" data-avista>Vale o desconto por permanência, que é maior que o de {r.avista.pc}% à vista: os dois não se somam.</p>}
+                  <div className="flex justify-between gap-3"><dt className="text-fg-3">Sinal pelo Pix ({u.percentualSinal}%{r.avista?.tipo === 'AVISTA' ? ' do total à vista' : ''})</dt><dd className="font-mono text-fg-1">{brl(r.sinal)}</dd></div>
+                  {r.avista && <div className="flex justify-between gap-3"><dt className="text-fg-3">Saldo no check-in{r.avista.tipo === 'AVISTA' ? ': Pix ou dinheiro' : ''}</dt><dd className="font-mono text-fg-1">{brl(r.avista.saldoAvista)}</dd></div>}
+                  {r.avista?.tipo === 'AVISTA' && <div className="flex justify-between gap-3"><dt className="text-fg-3">Saldo no check-in: cartão</dt><dd className="font-mono text-fg-1">{brl(r.avista.saldoCartao)}</dd></div>}
                 </dl>
               </>
             )}
