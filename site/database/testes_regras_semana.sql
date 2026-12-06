@@ -27,11 +27,11 @@ select "ID_UNIDADE" as ua from "SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-miran
 -- regra desligada (padrão): nada muda
 select teste_s.ok((select disponivel and qtde_noites = 2 from calcular_estadia(:ua, date '2027-04-19', date '2027-04-21', 2)), 'regra desligada: 2 noites de semana são vendidas');
 :como_ana
-select teste_s.erro(format('select prc_salvar_semana(%s, true, 30)', :ua), 'perfil_sem_permissao', 'assessor não altera a regra de semana');
+select teste_s.erro(format('select prc_salvar_semana(%s, true, 30, ''{1,2,3,4}'')', :ua), 'perfil_sem_permissao', 'assessor não altera a regra de semana');
 :como_admin
-select prc_salvar_semana(:ua, true, 30);
+select prc_salvar_semana(:ua, true, 30, '{1,2,3,4}');
 select teste_s.ok((select so_uma_diaria and pc_acrescimo = 30 from prc_semana(:ua)), 'admin grava e lê a regra (1 diária, 30%)');
-select teste_s.erro(format('select prc_salvar_semana(%s, true, 101)', :ua), 'semana_invalida', 'acréscimo acima de 100% é recusado');
+select teste_s.erro(format('select prc_salvar_semana(%s, true, 101, ''{1,2,3,4}'')', :ua), 'semana_invalida', 'acréscimo acima de 100% é recusado');
 :dono
 -- 1 noite de semana: +30% sobre o valor da noite
 select teste_s.ok((select disponivel and (ds_detalhe -> 0 ->> 'vl_acrescimo')::numeric = round((ds_detalhe -> 0 ->> 'vl_base')::numeric * 0.30, 2)
@@ -55,19 +55,29 @@ select prc_salvar_descontos(:ua, '[{"qtde_noites":3,"pc_desconto":25},{"qtde_noi
 select teste_s.ok((select (ds_detalhe -> 2 ->> 'pc_desconto')::numeric = 25 from calcular_estadia(:ua, date '2027-04-21', date '2027-04-24', 2)), 'qua a sex (última noite sexta): 25% na última');
 select teste_s.ok((select disponivel and not (ds_detalhe -> 3 ? 'vl_desconto') from calcular_estadia(:ua, date '2027-04-23', date '2027-04-27', 2)), 'sex a seg (última noite segunda): sem desconto progressivo');
 :como_admin
-select prc_salvar_semana(:ua, false, 30);
+select prc_salvar_semana(:ua, false, 30, '{1,2,3,4}');
 :dono
 select teste_s.ok((select disponivel and not (ds_detalhe -> 3 ? 'vl_desconto') from calcular_estadia(:ua, date '2027-04-23', date '2027-04-27', 2)), 'com a regra de semana desligada, o desconto também não vale em noite de semana');
 select teste_s.ok((select disponivel and qtde_noites = 2 from calcular_estadia(:ua, date '2027-04-19', date '2027-04-21', 2)), 'regra desligada de novo: 2 noites de semana voltam a ser vendidas');
 -- pacote vem primeiro: um pacote só de noites de semana (terça a sexta, 21/12/2027) é vendido pelo preço dele, mesmo com a regra ligada
 insert into "SIT_PACOTE" ("ID_UNIDADE", "NM_PACOTE", "DT_CHECKIN", "QTDE_NOITES", "VL_TOTAL") values (:ua, 'Pacote de semana (teste)', date '2027-12-21', 3, 2100);
 :como_admin
-select prc_salvar_semana(:ua, true, 30);
+select prc_salvar_semana(:ua, true, 30, '{1,2,3,4}');
 :dono
 select teste_s.ok((select disponivel and vl_hospedagem = 2100 from calcular_estadia(:ua, date '2027-12-21', date '2027-12-24', 2)), 'pacote tem prioridade: 3 noites de semana R$ 2.100, sem bloqueio nem acréscimo');
 select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') from calcular_estadia(:ua, date '2027-12-21', date '2027-12-23', 2)), 'fora do pacote (2 noites de semana): valor normal, sem acréscimo');
 :como_admin
-select prc_salvar_semana(:ua, false, 0);
+select prc_salvar_semana(:ua, true, 30, '{1,2,3,4,7}');
+:dono
+select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') from calcular_estadia(:ua, date '2027-04-18', date '2027-04-20', 2))
+                  and (select (ds_detalhe -> 0 ->> 'vl_acrescimo')::numeric > 0 from calcular_estadia(:ua, date '2027-04-18', date '2027-04-19', 2)),
+                  'dias escolhidos: domingo e segunda viram dias de semana (2 noites valor normal; 1 noite com acréscimo)');
+select teste_s.ok((select disponivel and qtde_noites = 2 from calcular_estadia(:ua, date '2027-04-22', date '2027-04-24', 2)), 'quinta e sexta: sexta não está entre os dias escolhidos, vale a venda normal');
+select teste_s.ok((select dias = '{1,2,3,4,7}'::smallint[] from prc_semana(:ua)) is not false, 'lê de volta os dias escolhidos') ;
+:como_admin
+select teste_s.erro(format('select prc_salvar_semana(%s, true, 30, ''{8}'')', :ua), 'semana_invalida', 'dia fora de 1 a 7 é recusado');
+:como_admin
+select prc_salvar_semana(:ua, false, 0, '{1,2,3,4}');
 :como_admin
 select prc_salvar_descontos(:ua, '[]');
 :dono

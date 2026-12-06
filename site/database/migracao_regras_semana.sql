@@ -18,6 +18,8 @@ end $$;
 
 alter table "SIT_UNIDADE" add column if not exists "SG_SEMANA_UMA_DIARIA" boolean not null default false;
 alter table "SIT_UNIDADE" add column if not exists "PC_ACRESCIMO_SEMANA" numeric(5,2) not null default 0;
+-- quais dias da semana (ISO: 1 = segunda … 7 = domingo) contam como "dia de semana" para as regras abaixo; padrão: segunda a quinta
+alter table "SIT_UNIDADE" add column if not exists "NO_DIAS_SEMANA" smallint[] not null default '{1,2,3,4}';
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'CK_SIT_UNIDADE_ACRESCIMO_SEMANA') then
     alter table "SE"."SIT_UNIDADE" add constraint "CK_SIT_UNIDADE_ACRESCIMO_SEMANA" check ("PC_ACRESCIMO_SEMANA" between 0 and 100);
@@ -98,6 +100,7 @@ begin
            t."PC_CRIANCA" as pc_crianca, t."PC_CRIANCA_MAIOR" as pc_maior, t."PC_BEBE" as pc_bebe,
            t."ID_TARIFA" is null as sem_tarifa,
            coalesce(extract(isodow from n.data)::smallint = any(t."NO_DIAS_FDS"), false) as eh_fds,   -- noite de fim de semana (dias do 2º valor da tarifa)
+           coalesce(extract(isodow from n.data)::smallint = any(u."NO_DIAS_SEMANA"), false) as eh_semana,   -- noite de dia de semana (escolha do chalé)
            a."VL_NOITE" is not null as fixo                                                        -- valor fixado no ajuste do dia
     from noites n
     left join lateral (
@@ -130,7 +133,7 @@ begin
            'qtde_bebes', p_bebes, 'vl_bebes', c.vl_bebes,
            'vl_adultos_extra', c.vl_adultos_extra,
            'vl_extras', c.extras,
-           'fds', c.eh_fds, 'fixo', c.fixo,
+           'fds', c.eh_fds, 'semana', c.eh_semana, 'fixo', c.fixo,
            'vl_noite', c.valor_base + c.extras) order by c.data)
     into v_sem_tarifa, v_fechado, v_min, v_total, v_det
   from calc c;
@@ -155,7 +158,7 @@ begin
     -- 2b' · dias de semana (cadastro do chalé): política de 2 diárias; 1 diária só em noite de semana, com acréscimo de X% (não vale em pacote
     --       nem em noite de valor fixado no ajuste do dia)
     if u."SG_SEMANA_UMA_DIARIA" and not coalesce(v_sem_tarifa, false) and v_det is not null
-       and not exists (select 1 from jsonb_array_elements(v_det) e where (e ->> 'fds')::boolean) then
+       and not exists (select 1 from jsonb_array_elements(v_det) e where not (e ->> 'semana')::boolean) then
       v_semana := true;
       if v_noites = 1 then
         v_min := 1;
@@ -174,7 +177,7 @@ begin
     -- 2c · desconto progressivo (cadastro do chalé, vale o ano todo): a maior regra "se fechar N diárias" que a estadia alcança
     --      abate um percentual só da última noite. Não vale em pacote (feriado), nem se a última noite tem valor fixado no ajuste do dia.
     if not v_toca and not v_semana and not coalesce(v_sem_tarifa, false) and v_noites >= 2 and v_det is not null
-       and (v_det -> (v_noites - 1) ->> 'fds')::boolean then          -- o desconto só vale se a última noite é de fim de semana
+       and not (v_det -> (v_noites - 1) ->> 'semana')::boolean then      -- o desconto não vale em dia de semana (última noite fora dos dias de semana)
       select d."PC_DESCONTO" into v_pc
       from "SIT_DESCONTO_PROGRESSIVO" d
       where d."ID_UNIDADE" = p_id_unidade and d."QTDE_NOITES" <= v_noites
@@ -218,28 +221,33 @@ begin
 end;
 $function$;
 
+drop function if exists prc_semana(bigint);
+drop function if exists prc_salvar_semana(bigint, boolean, numeric);
 create or replace function prc_semana(p_id_unidade bigint)
-returns table (so_uma_diaria boolean, pc_acrescimo numeric)
+returns table (so_uma_diaria boolean, pc_acrescimo numeric, dias smallint[])
 language plpgsql stable security definer set search_path = "SE", extensions, pg_temp as $$
 begin
   perform "SE".prc_exigir_admin();
-  return query select u."SG_SEMANA_UMA_DIARIA", u."PC_ACRESCIMO_SEMANA" from "SIT_UNIDADE" u where u."ID_UNIDADE" = p_id_unidade;
+  return query select u."SG_SEMANA_UMA_DIARIA", u."PC_ACRESCIMO_SEMANA", u."NO_DIAS_SEMANA" from "SIT_UNIDADE" u where u."ID_UNIDADE" = p_id_unidade;
 end;
 $$;
 
-create or replace function prc_salvar_semana(p_id_unidade bigint, p_so_uma boolean, p_pc numeric)
+create or replace function prc_salvar_semana(p_id_unidade bigint, p_so_uma boolean, p_pc numeric, p_dias smallint[])
 returns void language plpgsql volatile security definer set search_path = "SE", extensions, pg_temp as $$
 begin
   perform "SE".prc_exigir_admin();
   if not exists (select 1 from "SIT_UNIDADE" where "ID_UNIDADE" = p_id_unidade) then raise exception 'unidade_inexistente' using errcode = 'P0001'; end if;
-  if p_so_uma is null or p_pc is null or p_pc < 0 or p_pc > 100 then raise exception 'semana_invalida' using errcode = 'P0001'; end if;
-  update "SIT_UNIDADE" set "SG_SEMANA_UMA_DIARIA" = p_so_uma, "PC_ACRESCIMO_SEMANA" = round(p_pc, 2) where "ID_UNIDADE" = p_id_unidade;
+  if p_so_uma is null or p_pc is null or p_pc < 0 or p_pc > 100 or p_dias is null
+     or exists (select 1 from unnest(p_dias) d where d is null or d not between 1 and 7) then raise exception 'semana_invalida' using errcode = 'P0001'; end if;
+  update "SIT_UNIDADE" set "SG_SEMANA_UMA_DIARIA" = p_so_uma, "PC_ACRESCIMO_SEMANA" = round(p_pc, 2),
+         "NO_DIAS_SEMANA" = (select coalesce(array_agg(distinct d order by d), '{}') from unnest(p_dias) d)
+   where "ID_UNIDADE" = p_id_unidade;
 end;
 $$;
 revoke all on function prc_semana(bigint) from public, anon, authenticated;
-revoke all on function prc_salvar_semana(bigint, boolean, numeric) from public, anon, authenticated;
+revoke all on function prc_salvar_semana(bigint, boolean, numeric, smallint[]) from public, anon, authenticated;
 grant execute on function prc_semana(bigint) to authenticated;
-grant execute on function prc_salvar_semana(bigint, boolean, numeric) to authenticated;
+grant execute on function prc_salvar_semana(bigint, boolean, numeric, smallint[]) to authenticated;
 
 -- calendário do site: valor NORMAL da noite (sem o acréscimo de 1 diária); o acréscimo aparece só quando a estadia é de 1 noite
 create or replace function "SE".consultar_precos(p_inicio date, p_fim date, p_adultos integer, p_criancas integer DEFAULT 0, p_bebes integer DEFAULT 0, p_criancas_maiores integer DEFAULT 0, p_cd_unidade text DEFAULT 'casa-do-mirante'::text)
