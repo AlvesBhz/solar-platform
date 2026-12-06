@@ -199,6 +199,9 @@ begin
     when v_sem_tarifa then 'sem_tarifa'                    -- venda ainda não aberta para alguma noite
     when v_fechado    then 'fechado'
     when v_semana_bloq then 'semana_uma_diaria'
+    -- estadia que começa antes de um pacote e entra nas noites dele: as datas do pacote ficam travadas para o pacote
+    when exists (select 1 from "SIT_PACOTE" pk where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
+                 and pk."DT_CHECKIN" > p_checkin and pk."DT_CHECKIN" < p_checkout) then 'pacote'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."SG_SEM_CHEGADA")   then 'sem_chegada'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
