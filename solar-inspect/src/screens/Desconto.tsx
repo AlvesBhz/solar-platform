@@ -15,7 +15,7 @@ const pcTxt = (n: number) => String(n).replace('.', ',');
 
 /** T47 — Desconto progressivo: "se o cliente fechar N diárias, a última tem X% de desconto". Cadastro do chalé, vale o ano todo
  *  em todas as tarifas e não mexe nos pacotes (feriados). Só o ADMIN altera. */
-/** Dias de semana: só 1 diária, com acréscimo. Vale só para estadias feitas só de noites de semana; pacotes e valores fixados no ajuste do dia ficam de fora. */
+/** Dias de semana: política de 2 diárias; 1 diária só com acréscimo (2 ou mais noites pelo valor normal). Vale só para estadias feitas só de noites de semana; pacotes e valores fixados no ajuste do dia ficam de fora. */
 function DiasDeSemana({ uid, avisar }: { uid: number; avisar: (t: string, erro?: boolean) => void }) {
   const [orig, setOrig] = useState<Semana | null>(null);
   const [dias, setDias] = useState<number[]>(DIAS_SEMANA_PADRAO);
