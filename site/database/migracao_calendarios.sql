@@ -94,7 +94,7 @@ begin
   if p_eventos is null or jsonb_typeof(p_eventos) <> 'array' or jsonb_array_length(p_eventos) > 2000 then raise exception 'eventos_invalidos' using errcode = 'P0001'; end if;
   v_hoje := (now() at time zone 'America/Sao_Paulo')::date;
   create temp table if not exists tmp_cal_ev (uid text primary key, ini date not null, fim date not null) on commit drop;
-  delete from tmp_cal_ev;
+  delete from tmp_cal_ev where true;   -- "where" exigido pela API do Supabase (safeupdate)
   insert into tmp_cal_ev
     select distinct on (e.uid) e.uid, e.ini, e.fim
     from jsonb_to_recordset(p_eventos) as e(uid text, ini date, fim date)
