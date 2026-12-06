@@ -370,7 +370,7 @@ export const MOTIVOS: Record<string, string> = {
   sem_tarifa: 'Alguma noite ainda não tem tarifa: a venda não está aberta para esse período.', fechado: 'Alguma noite está fechada para venda.',
   sem_chegada: 'Esse dia não aceita chegada.', sem_saida: 'Esse dia não aceita saída.', min_noites: 'Abaixo do mínimo de noites do período.', ocupado: 'As datas já estão ocupadas por reserva ou bloqueio.',
   pacote: 'Essas noites são vendidas só em pacote: escolha o check-in e o número de noites de um dos pacotes.',
-  semana_uma_diaria: 'Em dias de semana só é possível reservar 1 diária.',
+  semana_uma_diaria: 'Em dias de semana a política é de 2 diárias.',
   unidade_inativa: 'Chalé inativo.',
 };
 export type Hospedes = { adultos: number; criancas: number; criancasMaiores: number; bebes: number };
