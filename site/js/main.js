@@ -281,9 +281,7 @@ const Booking = (() => {
           if (v.motivo === 'min') { s.aviso = I18N.t('Mínimo de {n} noites para essas datas').replace('{n}', v.min); refresh(); }
           else if (v.motivo === 'pacote') {                 // datas de pacote: só as opções cadastradas
             const o = v.opcoes, d = o[0].dt_checkin.split('-');
-            const f = o[0].dt_checkout.split('-');
-            if (v.dentro) s.aviso = I18N.t('Datas de pacote: entrada em {d}').replace('{d}', d[2] + '/' + d[1]); else
-            s.aviso = I18N.t('Datas de pacote: fique até {f} ou entre a partir de {d}').replace('{f}', f[2] + '/' + f[1]).replace('{d}', d[2] + '/' + d[1]);
+            s.aviso = I18N.t('Datas de pacote: entrada {d}, {n} noites (ou feche o pacote completo)').replace('{d}', d[2] + '/' + d[1]).replace('{n}', o.map(p => p.qtde_noites).join(I18N.t(' ou ')));
             refresh();
           }
           else if (!D.noiteOcupada(date)) { s.start = date; s.hover = null; refresh(); }  // atravessa dia ocupado: recomeça daqui

@@ -91,6 +91,7 @@ begin
            a."SG_FECHADO" as fechado,
            greatest(coalesce(a."QTDE_MIN_NOITES", t."QTDE_MIN_NOITES", 1), 1) as min_n,
            coalesce(
+             pq.vl_pac,                                                                  -- noite de pacote: sempre o valor do pacote (feriado em dia de semana não cai na tarifa)
              a."VL_NOITE",
              case when extract(isodow from n.data)::smallint = any(t."NO_DIAS_FDS")   -- dias do segundo valor (padrão: sexta a domingo)
                   then coalesce(t."VL_NOITE_FDS", t."VL_NOITE")
@@ -101,7 +102,7 @@ begin
            t."ID_TARIFA" is null as sem_tarifa,
            coalesce(extract(isodow from n.data)::smallint = any(t."NO_DIAS_FDS"), false) as eh_fds,   -- noite de fim de semana (dias do 2º valor da tarifa)
            coalesce(extract(isodow from n.data)::smallint = any(u."NO_DIAS_SEMANA"), false) as eh_semana,   -- noite de dia de semana (escolha do chalé)
-           a."VL_NOITE" is not null as fixo                                                        -- valor fixado no ajuste do dia
+           (a."VL_NOITE" is not null or pq.vl_pac is not null) as fixo                             -- valor fixado (ajuste do dia ou pacote)
     from noites n
     left join lateral (
       select * from "SIT_TARIFA" tr
@@ -111,6 +112,10 @@ begin
       limit 1
     ) t on true
     left join "SIT_AJUSTE_DIARIO" a on a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = n.data
+    left join lateral (select round(pk."VL_TOTAL" / pk."QTDE_NOITES", 2) as vl_pac from "SIT_PACOTE" pk   -- valor por noite da menor opção do pacote que cobre a noite
+                       where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
+                         and n.data >= pk."DT_CHECKIN" and n.data < pk."DT_CHECKIN" + pk."QTDE_NOITES"
+                       order by pk."QTDE_NOITES" limit 1) pq on true
   ),
   -- o valor da noite cobre os adultos inclusos; cada criança paga um percentual do valor por pessoa
   -- (valor da noite ÷ adultos inclusos): 5 a 8 anos PC_CRIANCA, 9 a 13 PC_CRIANCA_MAIOR, até 4 PC_BEBE (hoje 0)
@@ -168,7 +173,9 @@ begin
        and not exists (select 1 from jsonb_array_elements(v_det) e where not (e ->> 'semana')::boolean) then
       v_semana := true;
       if v_noites = 1 and not (v_det -> 0 ->> 'fixo')::boolean           -- ajuste do dia (valor ou mínimo próprio) manda: data especial não vira 1 diária
-         and not exists (select 1 from "SIT_AJUSTE_DIARIO" a where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."QTDE_MIN_NOITES" is not null) then
+         and not exists (select 1 from "SIT_AJUSTE_DIARIO" a where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."QTDE_MIN_NOITES" is not null)
+         and not exists (select 1 from "SIT_PACOTE" pk where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
+                         and p_checkin >= pk."DT_CHECKIN" and p_checkin < pk."DT_CHECKIN" + pk."QTDE_NOITES") then
         v_min := 1;
         if u."PC_ACRESCIMO_SEMANA" > 0 and not (v_det -> 0 ->> 'fixo')::boolean then
           v_acr   := round((v_det -> 0 ->> 'vl_base')::numeric * u."PC_ACRESCIMO_SEMANA" / 100, 2);
@@ -206,14 +213,11 @@ begin
     when v_sem_tarifa then 'sem_tarifa'                    -- venda ainda não aberta para alguma noite
     when v_fechado    then 'fechado'
     when v_semana_bloq then 'semana_uma_diaria'
-    -- estadia que começa no meio de um pacote (depois do check-in dele): datas travadas para o pacote
+    -- estadia que usa noite de pacote precisa conter o bloco completo de uma das opções do pacote (ou ser exatamente uma delas)
     when exists (select 1 from "SIT_PACOTE" pk where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
-                 and pk."DT_CHECKIN" < p_checkin and p_checkin < pk."DT_CHECKIN" + pk."QTDE_NOITES") then 'pacote'
-    -- estadia que começa antes de um pacote e entra nas noites dele precisa fechar o bloco completo de uma das opções do pacote
-    when exists (select 1 from "SIT_PACOTE" pk where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
-                 and pk."DT_CHECKIN" > p_checkin and pk."DT_CHECKIN" < p_checkout
-                 and not exists (select 1 from "SIT_PACOTE" p2 where p2."ID_UNIDADE" = p_id_unidade and p2."SG_ATIVO"
-                                 and p2."DT_CHECKIN" = pk."DT_CHECKIN" and p2."DT_CHECKIN" + p2."QTDE_NOITES" <= p_checkout)) then 'pacote'
+                 and pk."DT_CHECKIN" < p_checkout and p_checkin < pk."DT_CHECKIN" + pk."QTDE_NOITES")
+     and not exists (select 1 from "SIT_PACOTE" p2 where p2."ID_UNIDADE" = p_id_unidade and p2."SG_ATIVO"
+                     and p2."DT_CHECKIN" >= p_checkin and p2."DT_CHECKIN" + p2."QTDE_NOITES" <= p_checkout) then 'pacote'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."SG_SEM_CHEGADA")   then 'sem_chegada'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a

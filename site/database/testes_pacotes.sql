@@ -79,7 +79,15 @@ select "SE".prc_remover_ajustes(:ua, array[date '2027-12-24']);
 \echo '── Datas de pacote: o pacote é uma opção, não obrigação'
 :dono
 select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-25', date '2027-12-27', 2)), '25 → 27 (começa no meio do pacote): recusada, datas travadas para o pacote');
-select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-24', date '2027-12-26', 2)), '24 → 26 (entra no check-in do pacote, menos noites): vendida pela tarifa, sem motivo pacote');
+select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-24', date '2027-12-26', 2)), '24 → 26 (entra no check-in do pacote, menos noites): recusada, precisa fechar o pacote');
+:como_admin
+select "SE".prc_salvar_ajustes(:ua, array[date '2027-12-24', date '2027-12-25'], 500, null, false, false, false, null);
+:dono
+select teste.ok((select disponivel and vl_hospedagem = 2400 + 800 from calcular_estadia(:ua, date '2027-12-23', date '2027-12-27', 2)),
+                '23 → 27 com valor do dia menor (feriado em dia de semana): o bloco sai pelo valor do pacote, nunca pela tarifa');
+:como_admin
+select "SE".prc_remover_ajustes(:ua, array[date '2027-12-24', date '2027-12-25']);
+:dono
 select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-25', 2)), '21 → 25 (começa antes do pacote e não fecha um bloco dele): recusada');
 select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-27', 2)), '21 → 27 (começa antes e fecha o bloco de 3 noites): vendida');
 select teste.ok((select disponivel and vl_hospedagem = 2400 + 800 * 3 and ds_detalhe -> 2 ->> 'nm_pacote' is null and ds_detalhe -> 3 ->> 'nm_pacote' = 'Natal (teste)'
@@ -97,7 +105,7 @@ select teste.ok((select count(*) = 2 and bool_and(nm_pacote = 'Natal (teste)') a
                  from "SE".consultar_pacotes(date '2027-12-01', date '2028-01-01')), 'site lista as opções do Natal (consultar_pacotes, anon)');
 select teste.ok((select count(*) = 0 from "SE".consultar_pacotes(date '2027-11-01', date '2027-11-30')), 'fora do período, nenhuma opção');
 select teste.ok((select disponivel and vl_hospedagem = 2900 and vl_sinal > 0 from "SE".consultar_disponibilidade(date '2027-12-24', date '2027-12-28', 2) where cd_unidade = 'casa-do-mirante'), 'consultar_disponibilidade devolve o preço do pacote e o sinal');
-select teste.ok((select motivo is distinct from 'pacote' from "SE".consultar_disponibilidade(date '2027-12-24', date '2027-12-26', 2) where cd_unidade = 'casa-do-mirante'), 'consultar_disponibilidade não recusa entrada no check-in do pacote');
+select teste.ok((select motivo is distinct from 'pacote' from "SE".consultar_disponibilidade(date '2027-12-24', date '2027-12-27', 2) where cd_unidade = 'casa-do-mirante'), 'consultar_disponibilidade aceita a opção do pacote');
 select teste.ok((select bool_and(livre) from "SE".consultar_precos(date '2027-12-24', date '2027-12-28', 2) ), 'no calendário do site as noites do pacote aparecem livres');
 
 \echo '── Pré-reserva grava o preço do pacote'

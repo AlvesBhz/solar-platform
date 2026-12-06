@@ -385,11 +385,9 @@ window.Disponibilidade = (function () {
     var min = 2, n = Math.round((fim - ini) / 864e5);
     if (pacotes[iso(ini) + '|' + n]) return { ok: true, min: n };          // é exatamente um dos pacotes
     var a = iso(ini), b = iso(fim);                                        // começa antes de um pacote e entra nele: datas travadas para o pacote
-    var dentro = listaPacotes().filter(function (p) { return p.dt_checkin < a && a < p.dt_checkout; })[0];   // começa no meio de um pacote: travado
-    if (dentro) return { ok: false, motivo: 'pacote', dentro: true, opcoes: [dentro] };
-    var antes = listaPacotes().filter(function (p) { return p.dt_checkin > a && p.dt_checkin < b; })[0];
-    if (antes && listaPacotes().some(function (p) { return p.dt_checkin === antes.dt_checkin && p.dt_checkout <= b; })) antes = null;   // fecha o bloco completo de uma opção
-    if (antes) return { ok: false, motivo: 'pacote', opcoes: listaPacotes().filter(function (p) { return p.dt_checkin === antes.dt_checkin; }).sort(function (x, y) { return x.qtde_noites - y.qtde_noites; }) };
+    var toca = listaPacotes().filter(function (p) { return p.dt_checkin < b && a < p.dt_checkout; })[0];   // usa noite de pacote:
+    if (toca && !listaPacotes().some(function (p) { return p.dt_checkin >= a && p.dt_checkout <= b; }))      // precisa fechar um bloco completo
+      return { ok: false, motivo: 'pacote', opcoes: listaPacotes().filter(function (p) { return p.dt_checkin === toca.dt_checkin; }).sort(function (x, y) { return x.qtde_noites - y.qtde_noites; }) };
     for (var d = new Date(ini); d < fim; d.setDate(d.getDate() + 1)) {
       var x = noites[iso(d)];
       if (!x) continue;                                    // ainda não consultada: o banco confere ao reservar
@@ -410,7 +408,7 @@ window.Disponibilidade = (function () {
       var d = p.parentNode._date;
       if (p._v == null) p._v = p.textContent;
       var naSel = nSel && d >= st.checkin && d < st.checkout;
-      var pk = naSel ? (pkSel && pkSel.dt_checkin <= iso(d) && iso(d) < pkSel.dt_checkout ? pkSel : null) : opcoesQueTocam(d, soma(d, 1)).filter(function (o) { return o.dt_checkin <= iso(d) && iso(d) < o.dt_checkout; }).pop();
+      var pk = naSel && pkSel && pkSel.dt_checkin <= iso(d) && iso(d) < pkSel.dt_checkout ? pkSel : null;   // fora disso, o banco já traz o valor do pacote
       p.textContent = pk ? curto(Number(pk.vl_total) / pk.qtde_noites) : p._v;
     });
     cal.querySelectorAll('.cal-d').forEach(function (c) {
