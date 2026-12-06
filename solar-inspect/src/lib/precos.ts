@@ -379,7 +379,7 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
   }
   // pacote: check-in e noites iguais a uma opção ativa → valor fechado (extras de criança/adulto continuam por noite)
   const pac = semTarifa ? null : dados.pacotes.find((p) => p.ativo && p.checkin === checkin && p.noites === n) ?? null;
-  const toca = !pac && dados.pacotes.some((p) => p.ativo && p.checkin < checkout && checkin < fimPacote(p));
+  const toca = !pac && dados.pacotes.some((p) => p.ativo && p.checkin < checkout && checkin < fimPacote(p));   // toca um pacote sem ser um deles: vende pela tarifa, sem desconto de permanência
   if (pac) {
     const cada = Math.floor((pac.total / n) * 100) / 100;
     detalhe.forEach((x, i) => {
@@ -400,7 +400,7 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
   }
   const hospedagem = Math.round(detalhe.reduce((s, x) => s + x.total, 0) * 100) / 100;
   const motivo = semTarifa ? 'sem_tarifa' : fechado ? 'fechado'
-    : ajusteDe(checkin)?.semChegada ? 'sem_chegada' : ajusteDe(checkout)?.semSaida ? 'sem_saida' : toca ? 'pacote' : n < min ? 'min_noites'
+    : ajusteDe(checkin)?.semChegada ? 'sem_chegada' : ajusteDe(checkout)?.semSaida ? 'sem_saida' : n < min ? 'min_noites'
     : detalhe.some((x) => ocupacaoDe(x.data)) ? 'ocupado' : null;
   const total = hospedagem + u.taxaLimpeza;
   return { disponivel: motivo === null, motivo, noites: n, minNoites: min, hospedagem, taxaLimpeza: u.taxaLimpeza, total, sinal: Math.round(total * u.percentualSinal) / 100, detalhe };

@@ -3,7 +3,7 @@
 -- Regras (calcular_estadia, a mesma conta do site, da pré-reserva e do Pix):
 --   • estadia igual a um pacote ativo (mesmo check-in e mesmas noites) paga o preço do pacote (adultos inclusos);
 --     adulto extra e crianças seguem por noite, como na tarifa; a taxa de limpeza não muda;
---   • estadia que só toca o período de um pacote não é vendida: motivo 'pacote' (o site mostra as opções);
+--   • estadia que só toca o período de um pacote continua à venda, pela tarifa e pelos ajustes de cada dia (o pacote é uma opção, não obrigação);
 --   • fora dos pacotes, nada muda.
 -- Dias da semana do segundo valor da tarifa (NO_DIAS_FDS): antes fixos em sexta, sábado e domingo; agora a tarifa diz quais
 -- dias (ISO: 1 = segunda … 7 = domingo) usam VL_NOITE_FDS. O padrão {5,6,7} mantém os preços de hoje.
@@ -165,7 +165,7 @@ begin
 
   -- 2b · pacote de data especial: a estadia que coincide com um pacote ativo (mesmo check-in e mesmas noites)
   --      paga o preço final dele, que cobre a hospedagem dos adultos inclusos; adulto extra e crianças seguem
-  --      por noite, como na tarifa. A estadia que só toca o período de um pacote não é vendida (motivo 'pacote').
+  --      por noite, como na tarifa. A estadia que só toca o período de um pacote é vendida pela tarifa normal.
   select * into v_pac from "SIT_PACOTE" pk
   where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO" and pk."DT_CHECKIN" = p_checkin and pk."QTDE_NOITES" = v_noites
   limit 1;
@@ -193,7 +193,6 @@ begin
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkin and a."SG_SEM_CHEGADA")   then 'sem_chegada'
     when exists (select 1 from "SIT_AJUSTE_DIARIO" a
                  where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkout and a."SG_SEM_SAIDA")    then 'sem_saida'
-    when v_toca then 'pacote'                              -- nas datas de pacote, só se vende pacote
     when v_noites < v_min then 'min_noites'                -- vale o maior mínimo entre as noites da estadia
     -- 4 · conflitos: reservas ativas (pré-reserva vencida não conta) e bloqueios
     when exists (select 1 from "SIT_RESERVA" r
