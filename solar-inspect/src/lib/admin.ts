@@ -26,7 +26,7 @@ const ERROS: Record<string, string> = {
   login_em_uso: 'Esse usuário já existe.', cpf_em_uso: 'Esse CPF já está cadastrado.', cpf_invalido: 'CPF inválido.',
   login_invalido: 'Usuário: 3 a 40 letras minúsculas, números, ponto, hífen ou sublinhado, começando por letra.',
   senha_invalida: 'A senha precisa ter de 10 a 72 caracteres, com letras e números.', nome_invalido: 'Informe o nome completo.',
-  propriedade_obrigatoria: 'Escolha ao menos uma pousada para este perfil.', sem_permissao: 'Só o administrador pode fazer isso.',
+  propriedade_obrigatoria: 'Escolha ao menos uma pousada para este perfil.',
   usuario_inexistente: 'Usuário não encontrado.', tipo_do_site: 'Entrada e Saída são usadas pelo site: não mudam de código nem de comportamento e não podem ser desativadas.', perfil_sem_permissao: 'Seu perfil não pode fazer isso.',
   // preços (T38–T41)
   tarifa_sobreposta: 'O período se sobrepõe a outra tarifa ativa na mesma prioridade. Mude a prioridade ou as datas.',
@@ -36,6 +36,10 @@ const ERROS: Record<string, string> = {
   pacote_repetido: 'Já existe um pacote ativo com esse check-in e esse número de noites.',
   pacote_sobreposto: 'As noites se sobrepõem a outro pacote com check-in diferente. Opções do mesmo pacote precisam ter o mesmo check-in.',
   pacote_inexistente: 'Pacote não encontrado.', noites_invalidas: 'O pacote tem de 1 a 30 noites.', valor_invalido: 'Informe o valor total do pacote.', data_invalida: 'Informe a data de check-in.',
+  link_invalido: 'Link inválido. Use o link de calendário (iCal) que o Booking ou o Airbnb mostra, começando com https://.', canal_invalido: 'Canal inválido.',
+  calendario_inexistente: 'Canal não encontrado.', motivo_invalido: 'Escolha o motivo.', ha_reserva: 'Há hóspede nessas datas. Cancele ou remarque a reserva antes de fechar.',
+  observacao_longa: 'A observação tem no máximo 200 caracteres.', bloqueio_inexistente: 'Bloqueio não encontrado.', bloqueio_de_canal: 'Estas datas vêm do Booking/Airbnb: saem sozinhas quando o canal as libera.',
+  bloqueio_de_ocorrencia: 'Estas datas foram fechadas por uma ocorrência crítica: resolva a ocorrência para reabrir.',
   ajuste_invalido: 'Confira o ajuste: o valor não pode ser negativo e o mínimo de noites é 1 ou mais.', periodo_invalido: 'Período inválido.',
 };
 export const mensagem = (codigo?: string, padrao = 'Não foi possível salvar agora. Tente de novo.') =>
@@ -80,7 +84,7 @@ export async function listarUsuarios(): Promise<Usuario[]> {
 }
 
 // Edge Functions com o login de quem chama (só ADMIN passa lá dentro)
-async function funcao(nome: string, corpo: unknown): Promise<Resultado & { dados?: unknown }> {
+export async function funcao(nome: string, corpo: unknown): Promise<Resultado & { dados?: unknown }> {
   const { data: { session } } = await supabase!.auth.getSession();
   if (!session) return { ok: false, erro: 'Sessão expirada. Entre novamente.' };
   try {

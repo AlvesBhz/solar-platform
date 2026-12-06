@@ -47,12 +47,14 @@ begin
   else
     v_dif := v_reg - 'DT_CRIACAO' - 'DT_ATUALIZACAO';
   end if;
+  v_dif := v_dif - 'CD_TOKEN_EXPORTACAO' - 'DS_URL_IMPORTACAO';          -- segredos não vão para o histórico
   insert into "VST_AUDITORIA" ("ID_USUARIO", "NM_PAPEL", "NM_TABELA", "TP_OPERACAO", "CD_REGISTRO", "ID_UNIDADE", "DS_ALTERACOES")
   values ((select auth.uid()),
           coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', session_user::text),
           tg_table_name, tg_op,
           case tg_table_name when 'SIT_AJUSTE_DIARIO' then (v_reg ->> 'ID_UNIDADE') || '/' || (v_reg ->> 'DT_REF')
-                             when 'SIT_DESCONTO_PROGRESSIVO' then (v_reg ->> 'ID_UNIDADE') || '/' || (v_reg ->> 'QTDE_NOITES') else v_reg ->> 'ID_TARIFA' end,
+                             when 'SIT_DESCONTO_PROGRESSIVO' then (v_reg ->> 'ID_UNIDADE') || '/' || (v_reg ->> 'QTDE_NOITES')
+                             else coalesce(v_reg ->> 'ID_TARIFA', v_reg ->> 'ID_BLOQUEIO', v_reg ->> 'ID_CALENDARIO') end,
           (v_reg ->> 'ID_UNIDADE')::bigint, v_dif);
   return null;
 end;

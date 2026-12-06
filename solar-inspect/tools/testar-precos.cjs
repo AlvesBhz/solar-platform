@@ -23,7 +23,7 @@ const somar = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDa
 const psql = (args, input) => execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-q', '-At', ...args], { input, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
 function montarBanco() {
   psql(['-d', 'postgres', '-c', `drop database if exists ${DB}`, '-c', `create database ${DB}`]);
-  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_progressivo.sql`, `${SITE}/migracao_desconto_avista.sql`]) psql(['-d', DB, '-f', f]);
+  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_progressivo.sql`, `${SITE}/migracao_desconto_avista.sql`, `${SITE}/migracao_calendarios.sql`]) psql(['-d', DB, '-f', f]);
   psql(['-d', DB], `
     insert into auth.users (id, email) values ('${UIDS.GESTOR}', 'g@x.invalid'), ('${UIDS.ADMIN}', 'a@x.invalid');
     insert into "SE"."VST_USUARIO" ("ID_USUARIO", "NM_USUARIO", "CD_LOGIN", "TP_PERFIL", "SG_ATIVO") values
@@ -32,7 +32,7 @@ function montarBanco() {
       select "ID_UNIDADE", (now() at time zone 'America/Sao_Paulo')::date + 3, (now() at time zone 'America/Sao_Paulo')::date + 5, 'MANUTENCAO' from "SE"."SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';`);
 }
 const lit = (v) => v === null || v === undefined ? 'NULL' : Array.isArray(v) ? `ARRAY[${v.map(lit).join(',')}]::${typeof v[0] === 'number' ? 'smallint' : 'date'}[]` : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
-const TABELA = new Set(['prc_unidades', 'prc_tarifas', 'prc_ajustes', 'prc_ocupacao', 'prc_calcular', 'prc_pacotes', 'prc_idades', 'prc_descontos', 'prc_avista']);
+const TABELA = new Set(['prc_unidades', 'prc_tarifas', 'prc_ajustes', 'prc_ocupacao', 'prc_calcular', 'prc_pacotes', 'prc_idades', 'prc_descontos', 'prc_avista', 'prc_calendarios', 'prc_bloqueios']);
 function chamarRpc(perfil, fn, corpo) {
   const args = Object.entries(corpo || {}).map(([k, v]) => `${k} => ${k === 'p_regras' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : lit(v)}`).join(', ');
   const chamada = `"SE".${fn}(${args})`;
@@ -58,6 +58,7 @@ function servidor(page, perfil, perdidos, chamadas) {
       const eu = { ID_USUARIO: UIDS[perfil], NM_USUARIO: 'Teste', CD_LOGIN: 'teste', CD_CPF: null, TP_PERFIL: perfil, SG_ATIVO: true, DT_ACEITE_LGPD: '2026-11-20T12:00:00Z', SG_TROCAR_SENHA: false };
       return objeto ? json(200, eu) : json(200, [eu]);
     }
+    if (url.includes('/functions/v1/calendarios')) { chamadas.push('fn_calendarios'); return json(200, { ok: true, calendarios: [{ id_calendario: 1, canal: 'BOOKING', ok: true, eventos: 2, inseridos: 2, atualizados: 0, removidos: 0 }] }); }
     const rpc = url.match(/\/rest\/v1\/rpc\/(\w+)/)?.[1];
     if (rpc && rpc.startsWith('prc_')) {
       const corpo = req.postData() ? JSON.parse(req.postData()) : {};
@@ -115,7 +116,7 @@ function servidor(page, perfil, perdidos, chamadas) {
   await abrir(p, `/admin/precos?mes=${mes}`);
   const celula = () => p.locator('[role=gridcell]').filter({ has: p.locator(`span:text-is("${dia}")`) }).first();
   const rotulo = async () => (await celula().getAttribute('aria-label')) || '';
-  ok((await p.locator('h1').innerText()).includes('Preços') && (await p.locator('nav[aria-label="Preços"] a').allInnerTexts()).join('|') === 'Calendário|Tarifas|Pacotes|Desconto progressivo|Simulador', 'Preços com abas Calendário · Tarifas · Pacotes · Desconto progressivo · Simulador');
+  ok((await p.locator('h1').innerText()).includes('Preços') && (await p.locator('nav[aria-label="Preços"] a').allInnerTexts()).join('|') === 'Calendário|Tarifas|Pacotes|Desconto progressivo|Canais e datas|Simulador', 'Preços com abas Calendário · Tarifas · Pacotes · Desconto progressivo · Canais e datas · Simulador');
   ok(!(await p.getByText('Protótipo.').isVisible().catch(() => false)), 'ligado ao banco: a faixa "Protótipo" não aparece');
   ok(A.chamadas.includes('prc_unidades') && A.chamadas.includes('prc_tarifas') && A.chamadas.includes('prc_ajustes') && A.chamadas.includes('prc_ocupacao'), 'o calendário lê unidades, tarifas, ajustes e ocupação do banco');
   const antes = await rotulo();
@@ -353,13 +354,45 @@ function servidor(page, perfil, perdidos, chamadas) {
   ok(sql(`select string_agg("QTDE_NOITES"::text, ',') from "SE"."SIT_DESCONTO_PROGRESSIVO"`) === '4', 'remover uma regra e salvar apaga só ela');
   sql(`delete from "SE"."SIT_DESCONTO_PROGRESSIVO"`);
 
+  // canais (Booking/Airbnb) e datas fechadas
+  await abrir(p, '/admin/canais');
+  const cb = p.locator('[data-canal=BOOKING]'), ca = p.locator('[data-canal=AIRBNB]');
+  ok(await cb.isVisible() && await ca.isVisible() && await p.locator('nav[aria-label=Preços] a', { hasText: 'Canais e datas' }).isVisible(), 'a aba "Canais e datas" mostra Booking e Airbnb');
+  ok(await cb.getByRole('button', { name: 'Conectar' }).isDisabled() && (await cb.locator('[data-link-saida]').count()) === 0, 'sem link: Conectar desligado e nenhum link de saída ainda');
+  await cb.getByLabel('Link do calendário do Booking.com').fill('http://evil.example.com/x.ics');
+  ok(/Link inválido/.test(await cb.innerText()) && await cb.getByRole('button', { name: 'Conectar' }).isDisabled(), 'link de outro site (e sem https): recusado na tela');
+  await cb.getByLabel('Link do calendário do Booking.com').fill('https://ical.booking.com/v1/export?t=SEGREDO-TESTE');
+  await cb.getByRole('button', { name: 'Conectar' }).click(); await p.waitForTimeout(800);
+  ok(sql(`select "TP_CANAL" || ':' || "SG_ATIVO" from "SE"."SIT_CALENDARIO_EXTERNO"`) === 'BOOKING:true', 'o canal fica gravado no banco');
+  const saida = await cb.locator('[data-link-saida]').inputValue();
+  ok(/\/functions\/v1\/calendarios\?t=[a-f0-9]{64}$/.test(saida) && !saida.includes('SEGREDO-TESTE'), 'aparece o link do Solar para o Booking ler (com código próprio, sem o link do Booking)');
+  await cb.getByRole('button', { name: 'Ler agora' }).click(); await p.waitForTimeout(600);
+  ok(A.chamadas.includes('fn_calendarios') && /Calendário lido: 2 período/.test(await p.locator('body').innerText()), '"Ler agora" chama a função e informa os períodos lidos');
+  // fechar datas à mão
+  const ini = somar(hoje(), 40), fim = somar(hoje(), 42), fc = p.locator('[data-fechar]');
+  await fc.getByLabel('Primeira noite fechada').fill(ini); await fc.getByLabel('Última noite fechada').fill(fim);
+  ok(new RegExp(`check-out liberado em ${somar(fim, 1).split('-').reverse().join('/')}`).test(await fc.innerText()), 'a tela mostra o dia em que o check-out é liberado');
+  await fc.getByRole('button', { name: 'Fechar datas' }).click(); await p.waitForTimeout(800);
+  ok(sql(`select count(*) from "SE"."SIT_BLOQUEIO" where "DT_INI" = date '${ini}' and "DT_FIM" = date '${somar(fim, 1)}' and "TP_MOTIVO" = 'MANUTENCAO' and "ID_CALENDARIO" is null`) === '1', 'fechar datas grava a noite final como dia seguinte (check-out)');
+  ok(await p.locator('[data-bloqueio]', { hasText: 'Manutenção' }).count() >= 1 && await p.locator('[data-bloqueio]', { hasText: 'Manutenção' }).first().getByRole('button', { name: 'Reabrir' }).isVisible(), 'a lista mostra o fechamento com Reabrir');
+  p.once('dialog', (d) => d.accept());
+  await p.locator('[data-bloqueio]', { hasText: `${ini.split('-').reverse().join('/')}` }).getByRole('button', { name: 'Reabrir' }).click(); await p.waitForTimeout(800);
+  ok(sql(`select count(*) from "SE"."SIT_BLOQUEIO" where "DT_INI" = date '${ini}'`) === '0', 'Reabrir devolve as datas à venda');
+  ok(Number(sql(`select count(*) from "SE"."VST_AUDITORIA" where "NM_TABELA" in ('SIT_CALENDARIO_EXTERNO','SIT_BLOQUEIO') and "ID_USUARIO" = '${UIDS.ADMIN}'`)) >= 2, 'a Auditoria registra quem mexeu em canais e datas');
+  // datas que vieram do canal não são reabertas à mão
+  sql(`insert into "SE"."SIT_BLOQUEIO" ("ID_UNIDADE","DT_INI","DT_FIM","TP_MOTIVO","ID_CALENDARIO","CD_EXTERNO") select c."ID_UNIDADE", date '${somar(hoje(), 60)}', date '${somar(hoje(), 62)}', 'CANAL_EXTERNO', c."ID_CALENDARIO", 'teste-1' from "SE"."SIT_CALENDARIO_EXTERNO" c limit 1`);
+  await abrir(p, '/admin/canais');
+  const bc = p.locator('[data-bloqueio]', { hasText: 'Reservado no Booking.com' });
+  ok(await bc.count() === 1 && (await bc.getByRole('button', { name: 'Reabrir' }).count()) === 0 && /Sai sozinho/.test(await bc.innerText()), 'datas do Booking aparecem sem botão Reabrir ("sai sozinho")');
+  await foto(p, 'T48-canais');
+
   // ── celular (280 px é o menor aparelho que o app atende)
   console.log('── Celular (280, 320 e 390 px)');
   await A.ctx.close();
   const M = await novo('ADMIN', 390);
   for (const w of [280, 320, 390]) {
     await M.page.setViewportSize({ width: w, height: 800 });
-    for (const [rota, nome] of [['/admin/precos', 'T38'], ['/admin/tarifas', 'T39'], ['/admin/simulador', 'T40'], [`/admin/tarifas/${id}`, 'T41']]) {
+    for (const [rota, nome] of [['/admin/precos', 'T38'], ['/admin/tarifas', 'T39'], ['/admin/simulador', 'T40'], ['/admin/canais', 'T48'], [`/admin/tarifas/${id}`, 'T41']]) {
       await abrir(M.page, rota);
       const extra = await M.page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       ok(extra <= 0, `${nome} sem rolagem lateral em ${w} px`);

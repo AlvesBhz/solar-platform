@@ -213,6 +213,7 @@ function linkAud(t: string, reg?: string): string | undefined {
   if (t === 'VST_USUARIO' || t === 'VST_USUARIO_PROPRIEDADE') return '/admin/usuarios';
   if (t === 'SIT_TARIFA') return `/admin/tarifas/${reg}`;
   if (t === 'SIT_DESCONTO_PROGRESSIVO') return '/admin/desconto';
+  if (t === 'SIT_CALENDARIO_EXTERNO' || t === 'SIT_BLOQUEIO') return '/admin/canais';
   if (t === 'SIT_AJUSTE_DIARIO') return `/admin/precos?mes=${reg.split('/')[1]?.slice(0, 7) ?? ''}`;
   return undefined;
 }
