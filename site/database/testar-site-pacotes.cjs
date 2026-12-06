@@ -47,7 +47,7 @@ function rpc(fn, corpo) {
     ok(await dia(25).evaluate((c) => c.classList.contains('cal-pac')), `${w}px: dias do pacote marcados no calendário`);
     await dia(25).click(); await p.waitForTimeout(150); await dia(27).click(); await p.waitForTimeout(300);
     const aviso = await p.locator('.bk-pop-cal .cal-aviso').innerText().catch(() => '');
-    ok(/Só pacotes: check-in 24\/12, 3 ou 4 noites/i.test(aviso), `${w}px: 25→27 recusado no calendário com aviso (“${aviso}”)`);
+    ok(/mínimo de 3 noites/i.test(aviso), `${w}px: 25→27 recusado no calendário (mínimo de noites) (“${aviso}”)`);
     await dia(24).click(); await p.waitForTimeout(150); await dia(27).click(); await p.waitForTimeout(700);
     await p.locator('#bkSearchBtn').click(); await p.waitForTimeout(1500);
     let txt = await p.locator('#bkResult').innerText();
@@ -62,7 +62,7 @@ function rpc(fn, corpo) {
     await p.evaluate(() => { const s = Booking.getState(); s.checkin = new Date(2026, 11, 26); s.checkout = new Date(2026, 11, 29); Booking.updateDisplays(); Disponibilidade.consultar(); });
     await p.waitForTimeout(1500);
     txt = await p.locator('#bkResult').innerText();
-    ok(/só pacotes/.test(txt) && (await p.locator('#bkResult .bkr-pacotes button').count()) === 2, `${w}px: 26→29 mostra as duas opções de pacote`);
+    ok(!/só pacotes/.test(txt) && (await p.locator('#bkResult .bkr-pacotes button').count()) === 0 && /R\$/.test(txt), `${w}px: 26→29 (só toca o pacote) vende pela tarifa, sem opções de pacote`);
     if (FOTO) await p.screenshot({ path: `${FOTO}/site-opcoes-${w}.png` });
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, `${w}px: sem rolagem lateral`);
     ok(erros.length === 0, `${w}px: sem erros de JavaScript ${erros[0] || ''}`);
@@ -75,7 +75,7 @@ function rpc(fn, corpo) {
   ok(await p.locator('#fxM').innerText() === '8 a 12 anos' && /até 3 anos, 4 a 7 anos e 8 a 12 anos/.test(await p.locator('#fxContrato').innerText()), 'reserva.html: faixas e contrato com as idades do banco');
   ok(/4 · Pacote Natal 2026/.test(await p.locator('#rN').innerText()) && /R\$\s?2\.900/.test(await p.locator('#rT').innerText()), 'reserva.html: 24→28 mostra o pacote e R$ 2.900');
   await p.goto(BASE + '/reserva.html?ci=2026-12-25&co=2026-12-27&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
-  ok(/só pacotes/.test(await p.locator('#resEstado').innerText()), 'reserva.html: 25→27 explica que só há pacotes');
+  { const t = await p.locator('#resEstado').innerText(); ok(/estadia mínima é de 3 noites/i.test(t), 'reserva.html: 25→27 explica o mínimo de noites'); };
   // desconto por permanência: 3 noites sex→seg na tarifa padrão com a regra 3 noites = 25% na última
   execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_DESCONTO_PROGRESSIVO" select "ID_TARIFA", 3, 25 from "SE"."SIT_TARIFA" where "NM_TARIFA" = 'Tarifa padrão'`], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
   await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-26&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
