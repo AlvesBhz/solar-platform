@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Testa o desconto por permanência num PostgreSQL de TESTE (nunca em produção): monta site + vistorias + preços + pacotes,
-# aplica migracao_desconto_permanencia.sql duas vezes (idempotente) e roda testes_desconto.sql e os testes de preço que já existiam.
+# aplica migracao_desconto_progressivo.sql duas vezes (idempotente) e roda testes_desconto.sql e os testes de preço que já existiam.
 # Uso: PGHOST=... PGPORT=... PGUSER=... site/database/testar-desconto.sh      (PGUSER precisa ser superusuário)
 set -euo pipefail
 AQUI="$(cd "$(dirname "$0")" && pwd)"; INSPECT="$AQUI/../../solar-inspect/database"; DB=desconto_teste
@@ -16,10 +16,10 @@ rodar() { local S rc=0; S=$(PGOPTIONS="" psql -v ON_ERROR_STOP=1 -q -d $DB -f "$
   echo "$(echo "$S" | grep -c 'ok  ') verificações em $(basename "$1")"
   [ $rc -eq 0 ] && ! echo "$S" | grep -q "FALHOU\|ERROR" || { echo "FALHOU: $(basename "$1")"; exit 1; }; }
 montar
-psql -v ON_ERROR_STOP=1 -q -d $DB -f "$AQUI/migracao_desconto_permanencia.sql" >/dev/null
-psql -v ON_ERROR_STOP=1 -q -d $DB -f "$AQUI/migracao_desconto_permanencia.sql" >/dev/null && echo "ok  migracao_desconto_permanencia.sql pode ser rodada de novo (idempotente)"
+psql -v ON_ERROR_STOP=1 -q -d $DB -f "$AQUI/migracao_desconto_progressivo.sql" >/dev/null
+psql -v ON_ERROR_STOP=1 -q -d $DB -f "$AQUI/migracao_desconto_progressivo.sql" >/dev/null && echo "ok  migracao_desconto_progressivo.sql pode ser rodada de novo (idempotente)"
 rodar "$AQUI/testes_desconto.sql"
-montar; psql -v ON_ERROR_STOP=1 -q -d $DB -f "$AQUI/migracao_desconto_permanencia.sql" >/dev/null
+montar; psql -v ON_ERROR_STOP=1 -q -d $DB -f "$AQUI/migracao_desconto_progressivo.sql" >/dev/null
 rodar "$AQUI/testes_precos_gestao.sql"
 rodar "$AQUI/testes_pacotes.sql"
 echo "TUDO OK"

@@ -31,7 +31,8 @@ export function AvisoPrototipo() {
 /** Abas de Preços (Calendário · Tarifas · Pacotes · Simulador): uma entrada só no menu, as telas continuam as mesmas. */
 const ABAS_PRECOS = [
   { to: '/admin/precos', label: 'Calendário', icon: 'solar:calendar-linear' }, { to: '/admin/tarifas', label: 'Tarifas', icon: 'solar:tag-price-linear' },
-  { to: '/admin/pacotes', label: 'Pacotes', icon: 'solar:ticket-linear' }, { to: '/admin/simulador', label: 'Simulador', icon: 'solar:magnifer-linear' },
+  { to: '/admin/pacotes', label: 'Pacotes', icon: 'solar:ticket-linear' }, { to: '/admin/desconto', label: 'Desconto progressivo', icon: 'solar:layers-minimalistic-linear' },
+  { to: '/admin/simulador', label: 'Simulador', icon: 'solar:magnifer-linear' },
 ];
 export function AbasPrecos() {
   return (

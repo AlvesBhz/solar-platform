@@ -39,13 +39,13 @@ export const MENU: ItemMenu[] = [
   { to: '/admin/presenca', icon: 'solar:qr-code-linear', label: 'GPS e QR Code', desc: 'Como se comprova a presença na unidade', grupo: 'inspect' },
   { to: '/admin/usuarios', icon: 'solar:users-group-rounded-linear', label: 'Usuários', desc: 'Quem acessa e com qual perfil', grupo: 'inspect', so: 'ADMIN' },
   { to: '/admin/propriedades', icon: 'solar:buildings-2-linear', label: 'Propriedades', desc: 'Pousadas e unidades do site', grupo: 'site', so: 'ADMIN' },
-  { to: '/admin/precos', icon: 'solar:tag-price-linear', label: 'Preços', desc: 'Calendário, tarifas, pacotes e simulador', grupo: 'site', so: 'ADMIN', ativo: ['/admin/precos', '/admin/pacotes', '/admin/tarifas', '/admin/simulador'] },
+  { to: '/admin/precos', icon: 'solar:tag-price-linear', label: 'Preços', desc: 'Calendário, tarifas, pacotes, desconto e simulador', grupo: 'site', so: 'ADMIN', ativo: ['/admin/precos', '/admin/pacotes', '/admin/tarifas', '/admin/desconto', '/admin/simulador'] },
 ];
 export const GRUPO_NOME = (g: Grupo) => GRUPOS[g].nome || AREAS[GRUPOS[g].area].nome;
 // o menu mostra só o que o perfil pode abrir (as telas e o banco conferem de novo)
 export const menuDo = (p?: string) => MENU.filter((m) => !m.so || m.so === p || (MODO_DEMO && !p));
 
-const SITE = ['/admin/site', '/admin/propriedades', '/admin/precos', '/admin/tarifas', '/admin/simulador', '/admin/pacotes'];
+const SITE = ['/admin/site', '/admin/propriedades', '/admin/precos', '/admin/tarifas', '/admin/simulador', '/admin/pacotes', '/admin/desconto'];
 /** Área a que a rota pertence. */
 export function areaDe(path: string): Area | null {
   if (path.startsWith('/app')) return 'vistoria';

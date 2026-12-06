@@ -1,10 +1,11 @@
 -- ════════════════════════════════════════════════════════════════════
---  Desconto por permanência (fins de semana comuns): a tarifa ganha regras "a partir de N noites, X% de
---  desconto na última noite". Ex.: 3 noites = 25% na 3ª; 4 ou mais = 50% na última. Só vale na tarifa da
---  última noite (as de feriado ficam sem regra) e nunca em pacote. A conta é a mesma do site, da pré-reserva
---  e do Pix (calcular_estadia). Rodar DEPOIS de migracao_pacotes.sql. Idempotente e transacional.
---    prc_descontos(id_tarifa)               regras da tarifa
---    prc_salvar_descontos(id_tarifa, regras) troca todas as regras da tarifa ([{"qtde_noites":3,"pc_desconto":25},…])
+--  Desconto progressivo (cadastro do chalé): "se o cliente fechar N diárias, a última tem X% de desconto".
+--  Vale o ano todo, sem datas: é uma lógica do chalé, não de uma tarifa. Ex.: 3 diárias = 25% na última; 4 ou mais = 50%.
+--  Vale a maior regra que a estadia alcança (a partir de N). NÃO mexe nos pacotes (feriados): estadia de pacote paga o
+--  preço do pacote; também não vale se a última noite tem valor fixado no ajuste do dia. A conta é a mesma do site, da
+--  pré-reserva e do Pix (calcular_estadia). Rodar DEPOIS de migracao_pacotes.sql. Idempotente e transacional.
+--    prc_descontos(unidade)               regras do chalé
+--    prc_salvar_descontos(unidade, regras) troca todas as regras ([{"qtde_noites":3,"pc_desconto":25},…])
 -- ════════════════════════════════════════════════════════════════════
 begin;
 set local search_path = "SE", extensions, pg_temp;
@@ -16,23 +17,50 @@ do $$ begin
   end if;
 end $$;
 
-create table if not exists "SIT_TARIFA_DESCONTO" (
-  "ID_TARIFA"     bigint not null,
-  "QTDE_NOITES"   smallint not null,                        -- a partir de quantas noites a regra vale
-  "PC_DESCONTO"   numeric(5,2) not null,                    -- % abatido só na última noite
+create table if not exists "SIT_DESCONTO_PROGRESSIVO" (
+  "ID_UNIDADE"    bigint not null,
+  "QTDE_NOITES"   smallint not null,                        -- "se fechar N diárias" (vale de N em diante)
+  "PC_DESCONTO"   numeric(5,2) not null,                    -- % abatido só da última noite
   "DT_CRIACAO"    timestamptz not null default now(),
-  constraint "PK_SIT_TARIFA_DESCONTO" primary key ("ID_TARIFA", "QTDE_NOITES"),
-  constraint "FK_SIT_TARIFA_DESCONTO_SIT_TARIFA" foreign key ("ID_TARIFA") references "SIT_TARIFA" ("ID_TARIFA") on delete cascade,
-  constraint "CK_SIT_TARIFA_DESCONTO_NOITES" check ("QTDE_NOITES" between 2 and 30),
-  constraint "CK_SIT_TARIFA_DESCONTO_PC" check ("PC_DESCONTO" > 0 and "PC_DESCONTO" <= 100)
+  constraint "PK_SIT_DESCONTO_PROGRESSIVO" primary key ("ID_UNIDADE", "QTDE_NOITES"),
+  constraint "FK_SIT_DESCONTO_PROGRESSIVO_SIT_UNIDADE" foreign key ("ID_UNIDADE") references "SIT_UNIDADE" ("ID_UNIDADE") on delete cascade,
+  constraint "CK_SIT_DESCONTO_PROGRESSIVO_NOITES" check ("QTDE_NOITES" between 2 and 30),
+  constraint "CK_SIT_DESCONTO_PROGRESSIVO_PC" check ("PC_DESCONTO" > 0 and "PC_DESCONTO" <= 100)
 );
-alter table "SIT_TARIFA_DESCONTO" enable row level security;
-revoke all on "SIT_TARIFA_DESCONTO" from public, anon, authenticated;
-grant all on "SIT_TARIFA_DESCONTO" to service_role;
-drop trigger if exists "TG_SIT_TARIFA_DESCONTO_AUDITORIA" on "SIT_TARIFA_DESCONTO";
-create trigger "TG_SIT_TARIFA_DESCONTO_AUDITORIA" after insert or update or delete on "SIT_TARIFA_DESCONTO" for each row execute function "SE".auditar();
-drop trigger if exists "TG_SIT_TARIFA_DESCONTO_AUTOR" on "SIT_TARIFA_DESCONTO";
-create trigger "TG_SIT_TARIFA_DESCONTO_AUTOR" after insert or update or delete on "SIT_TARIFA_DESCONTO" for each row execute function "SE".prc_auditar_autor();
+alter table "SIT_DESCONTO_PROGRESSIVO" enable row level security;
+revoke all on "SIT_DESCONTO_PROGRESSIVO" from public, anon, authenticated;
+grant all on "SIT_DESCONTO_PROGRESSIVO" to service_role;
+
+-- a autoria das mudanças (T34) passa a conhecer a nova tabela
+create or replace function prc_auditar_autor()
+returns trigger language plpgsql security definer set search_path = "SE", extensions, pg_temp as $$
+declare v_old jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end;
+        v_new jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end;
+        v_reg jsonb; v_dif jsonb;
+begin
+  v_reg := coalesce(v_new, v_old);
+  if tg_op = 'UPDATE' then
+    select coalesce(jsonb_object_agg(n.key, jsonb_build_array(o.value, n.value)), '{}'::jsonb) into v_dif
+    from jsonb_each(v_new) n left join jsonb_each(v_old) o on o.key = n.key
+    where n.value is distinct from o.value and n.key <> 'DT_ATUALIZACAO';
+    if v_dif = '{}'::jsonb then return null; end if;
+  else
+    v_dif := v_reg - 'DT_CRIACAO' - 'DT_ATUALIZACAO';
+  end if;
+  insert into "VST_AUDITORIA" ("ID_USUARIO", "NM_PAPEL", "NM_TABELA", "TP_OPERACAO", "CD_REGISTRO", "ID_UNIDADE", "DS_ALTERACOES")
+  values ((select auth.uid()),
+          coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', session_user::text),
+          tg_table_name, tg_op,
+          case tg_table_name when 'SIT_AJUSTE_DIARIO' then (v_reg ->> 'ID_UNIDADE') || '/' || (v_reg ->> 'DT_REF')
+                             when 'SIT_DESCONTO_PROGRESSIVO' then (v_reg ->> 'ID_UNIDADE') || '/' || (v_reg ->> 'QTDE_NOITES') else v_reg ->> 'ID_TARIFA' end,
+          (v_reg ->> 'ID_UNIDADE')::bigint, v_dif);
+  return null;
+end;
+$$;
+drop trigger if exists "TG_SIT_DESCONTO_PROGRESSIVO_AUDITORIA" on "SIT_DESCONTO_PROGRESSIVO";
+create trigger "TG_SIT_DESCONTO_PROGRESSIVO_AUDITORIA" after insert or update or delete on "SIT_DESCONTO_PROGRESSIVO" for each row execute function "SE".auditar();
+drop trigger if exists "TG_SIT_DESCONTO_PROGRESSIVO_AUTOR" on "SIT_DESCONTO_PROGRESSIVO";
+create trigger "TG_SIT_DESCONTO_PROGRESSIVO_AUTOR" after insert or update or delete on "SIT_DESCONTO_PROGRESSIVO" for each row execute function "SE".prc_auditar_autor();
 
 CREATE OR REPLACE FUNCTION "SE".calcular_estadia(p_id_unidade bigint, p_checkin date, p_checkout date, p_adultos integer, p_criancas integer DEFAULT 0, p_bebes integer DEFAULT 0, p_criancas_maiores integer DEFAULT 0)
  RETURNS TABLE(disponivel boolean, motivo text, qtde_noites integer, qtde_min_noites integer, vl_hospedagem numeric, vl_taxa_limpeza numeric, vl_total numeric, ds_detalhe jsonb)
@@ -160,15 +188,13 @@ begin
                       where pk."ID_UNIDADE" = p_id_unidade and pk."SG_ATIVO"
                         and daterange(pk."DT_CHECKIN", pk."DT_CHECKIN" + pk."QTDE_NOITES") && daterange(p_checkin, p_checkout));
 
-    -- 2c · desconto por permanência: a regra da tarifa da ÚLTIMA noite (maior "a partir de N noites" que a estadia alcança)
-    --      abate um percentual só na última noite. Não vale em pacote, nem se a última noite tem valor fixado no ajuste do dia.
+    -- 2c · desconto progressivo (cadastro do chalé, vale o ano todo): a maior regra "se fechar N diárias" que a estadia alcança
+    --      abate um percentual só da última noite. Não vale em pacote (feriado), nem se a última noite tem valor fixado no ajuste do dia.
     if not v_toca and not coalesce(v_sem_tarifa, false) and v_noites >= 2 and v_det is not null then
       select d."PC_DESCONTO" into v_pc
-      from (select tr."ID_TARIFA" from "SIT_TARIFA" tr
-            where tr."ID_UNIDADE" = p_id_unidade and tr."SG_ATIVO" and p_checkout - 1 >= tr."DT_INI" and p_checkout - 1 < tr."DT_FIM"
-            order by tr."NO_PRIORIDADE" desc limit 1) ult
-      join "SIT_TARIFA_DESCONTO" d on d."ID_TARIFA" = ult."ID_TARIFA" and d."QTDE_NOITES" <= v_noites
-      where not exists (select 1 from "SIT_AJUSTE_DIARIO" a where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkout - 1 and a."VL_NOITE" is not null)
+      from "SIT_DESCONTO_PROGRESSIVO" d
+      where d."ID_UNIDADE" = p_id_unidade and d."QTDE_NOITES" <= v_noites
+        and not exists (select 1 from "SIT_AJUSTE_DIARIO" a where a."ID_UNIDADE" = p_id_unidade and a."DT_REF" = p_checkout - 1 and a."VL_NOITE" is not null)
       order by d."QTDE_NOITES" desc limit 1;
       if v_pc is not null and v_pc > 0 then
         v_desc  := round((v_det -> (v_noites - 1) ->> 'vl_noite')::numeric * v_pc / 100, 2);
@@ -208,26 +234,26 @@ begin
 end;
 $function$;
 
-create or replace function prc_descontos(p_id_tarifa bigint)
+create or replace function prc_descontos(p_id_unidade bigint)
 returns table (qtde_noites int, pc_desconto numeric)
 language plpgsql stable security definer set search_path = "SE", extensions, pg_temp as $$
 begin
   perform "SE".prc_exigir_admin();
-  return query select d."QTDE_NOITES"::int, d."PC_DESCONTO" from "SIT_TARIFA_DESCONTO" d where d."ID_TARIFA" = p_id_tarifa order by d."QTDE_NOITES";
+  return query select d."QTDE_NOITES"::int, d."PC_DESCONTO" from "SIT_DESCONTO_PROGRESSIVO" d where d."ID_UNIDADE" = p_id_unidade order by d."QTDE_NOITES";
 end;
 $$;
 
-create or replace function prc_salvar_descontos(p_id_tarifa bigint, p_regras jsonb)
+create or replace function prc_salvar_descontos(p_id_unidade bigint, p_regras jsonb)
 returns int language plpgsql volatile security definer set search_path = "SE", extensions, pg_temp as $$
 declare n int;
 begin
   perform "SE".prc_exigir_admin();
-  if not exists (select 1 from "SIT_TARIFA" where "ID_TARIFA" = p_id_tarifa) then raise exception 'tarifa_inexistente' using errcode = 'P0001'; end if;
+  if not exists (select 1 from "SIT_UNIDADE" where "ID_UNIDADE" = p_id_unidade) then raise exception 'unidade_inexistente' using errcode = 'P0001'; end if;
   if p_regras is null or jsonb_typeof(p_regras) <> 'array' or jsonb_array_length(p_regras) > 10 then raise exception 'desconto_invalido' using errcode = 'P0001'; end if;
   begin
-    delete from "SIT_TARIFA_DESCONTO" where "ID_TARIFA" = p_id_tarifa;
-    insert into "SIT_TARIFA_DESCONTO" ("ID_TARIFA", "QTDE_NOITES", "PC_DESCONTO")
-      select p_id_tarifa, x.qtde_noites, x.pc_desconto from jsonb_to_recordset(p_regras) as x(qtde_noites smallint, pc_desconto numeric);
+    delete from "SIT_DESCONTO_PROGRESSIVO" where "ID_UNIDADE" = p_id_unidade;
+    insert into "SIT_DESCONTO_PROGRESSIVO" ("ID_UNIDADE", "QTDE_NOITES", "PC_DESCONTO")
+      select p_id_unidade, x.qtde_noites, x.pc_desconto from jsonb_to_recordset(p_regras) as x(qtde_noites smallint, pc_desconto numeric);
     get diagnostics n = row_count;
   exception when check_violation or not_null_violation or unique_violation or numeric_value_out_of_range or invalid_text_representation then
     raise exception 'desconto_invalido' using errcode = 'P0001';

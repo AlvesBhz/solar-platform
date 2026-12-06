@@ -14,11 +14,10 @@ export type Tarifa = {
   prioridade: number; valorNoite: number; valorFds: number | null; adultosInclusos: number; adultoExtra: number;
   pcCrianca: number; pcCriancaMaior: number; pcBebe: number; minNoites: number; ativo: boolean;
   diasFds: number[]; // dias da semana (ISO: 1 = segunda … 7 = domingo) que usam valorFds; os demais usam valorNoite
-  descontos?: Desconto[]; // desconto por permanência: a partir de N noites, X% só na última noite
 };
-/** Regra de desconto por permanência da tarifa (vale na tarifa da última noite; nunca em pacote). */
+/** Desconto progressivo (cadastro do chalé, vale o ano todo): "se fechar N diárias, a última tem X% de desconto". Vale de N em diante; não mexe nos pacotes. */
 export type Desconto = { noites: number; pc: number };
-/** O banco já tem o desconto por permanência (migracao_desconto_permanencia.sql)? Enquanto não tiver, a tela não mostra a regra. */
+/** O banco já tem o desconto progressivo (migracao_desconto_progressivo.sql)? Enquanto não tiver, a tela avisa. */
 export let descontoDisponivel = true;
 export type Ajuste = { data: string; valor: number | null; minNoites: number | null; fechado: boolean; semChegada: boolean; semSaida: boolean; obs: string };
 export type Ocupacao = { ini: string; fim: string; tipo: 'reserva' | 'pre-reserva' | 'bloqueio'; rotulo: string }; // fim = dia seguinte à última noite
@@ -69,8 +68,8 @@ export const brlCurto = (v: number) => (v >= 1000 ? `${(v / 1000).toLocaleString
 
 // ── memória: na demonstração é a "base"; no real guarda o que a tela carregou (tarifas, ajustes e ocupação do mês aberto)
 const DEMO_UNIDADE: Unidade = { id: 1, codigo: 'casa-do-mirante', nome: 'Casa do Mirante', maxAdultos: 2, maxCriancas: 2, maxHospedes: 4, maxNoites: 7, taxaLimpeza: 0, percentualSinal: 50 };
-const dados: { tarifas: Tarifa[]; tarifasDe: number | null; tarifasEm: number; ajustes: Map<string, Ajuste>; ocupacoes: Ocupacao[]; pacotes: Pacote[]; seq: number; pcAvista: number } = (() => {
-  if (REAL) return { tarifas: [], tarifasDe: null, tarifasEm: 0, ajustes: new Map(), ocupacoes: [], pacotes: [], seq: 0, pcAvista: 0 };
+const dados: { tarifas: Tarifa[]; tarifasDe: number | null; tarifasEm: number; ajustes: Map<string, Ajuste>; ocupacoes: Ocupacao[]; pacotes: Pacote[]; seq: number; pcAvista: number; descontos: Record<number, Desconto[]> } = (() => {
+  if (REAL) return { tarifas: [], tarifasDe: null, tarifasEm: 0, ajustes: new Map(), ocupacoes: [], pacotes: [], seq: 0, pcAvista: 0, descontos: {} };
   const h = hoje();
   const aj = new Map<string, Ajuste>();
   const feriados: [string, string, number, string][] = [
@@ -81,7 +80,7 @@ const dados: { tarifas: Tarifa[]; tarifasDe: number | null; tarifasEm: number; a
   ];
   feriados.forEach(([a, b, min, obs]) => { for (let d = a; d < b; d = somar(d, 1)) aj.set(d, { data: d, valor: 1700, minNoites: min, fechado: false, semChegada: false, semSaida: false, obs }); });
   return {
-    seq: 3, pcAvista: 0, tarifasDe: null, tarifasEm: 0,
+    seq: 3, pcAvista: 0, descontos: {}, tarifasDe: null, tarifasEm: 0,
     tarifas: [
       { id: 1, nome: 'Tarifa padrão', ini: '2026-11-01', fim: '2029-01-01', prioridade: 0, valorNoite: 800, valorFds: 1700, adultosInclusos: 2, adultoExtra: 0, pcCrianca: 30, pcCriancaMaior: 100, pcBebe: 0, minNoites: 2, ativo: true, diasFds: [5, 6, 7] },
       // exemplo desativado: mostra a situação "Inativa" sem mexer nos preços do calendário
@@ -134,10 +133,6 @@ export async function listarTarifas(unidade: number): Promise<Tarifa[]> {
       pcCrianca: Number(t.pc_crianca), pcCriancaMaior: Number(t.pc_crianca_maior), pcBebe: Number(t.pc_bebe), minNoites: t.qtde_min_noites, ativo: t.sg_ativo,
       diasFds: Array.isArray(t.no_dias_fds) ? t.no_dias_fds.map(Number) : DIAS_PADRAO,   // banco sem a coluna: o padrão de antes
     }));
-    // regras de desconto por permanência de cada tarifa (banco sem a função: a tela esconde a seção)
-    const regras = await Promise.all(dados.tarifas.map((t) => supabase!.rpc('prc_descontos', { p_id_tarifa: t.id })));
-    descontoDisponivel = !regras.some((r) => r.error && /prc_descontos|schema cache|could not find/i.test(r.error.message));
-    dados.tarifas = dados.tarifas.map((t, i): Tarifa => ({ ...t, descontos: ((regras[i].data ?? []) as any[]).map((r) => ({ noites: Number(r.qtde_noites), pc: Number(r.pc_desconto) })) }));
   }
   return espera(ordenar(dados.tarifas));
 }
@@ -154,10 +149,6 @@ export function validarTarifa(t: Omit<Tarifa, 'id'> & { id?: number }): string[]
   if (!(t.adultosInclusos >= 1)) e.push('Os adultos inclusos no valor precisam ser ao menos 1.');
   if (![t.pcCrianca, t.pcCriancaMaior, t.pcBebe].every((p) => p >= 0 && p <= 100)) e.push('Os percentuais das crianças vão de 0 a 100.');
   if (!(t.minNoites >= 1)) e.push('O mínimo de noites é 1 ou mais.');
-  const ds = t.descontos ?? [];
-  if (ds.some((d) => !Number.isInteger(d.noites) || d.noites < 2 || d.noites > 30)) e.push('Desconto por permanência: “a partir de” vai de 2 a 30 noites.');
-  else if (new Set(ds.map((d) => d.noites)).size !== ds.length) e.push('Desconto por permanência: duas regras para o mesmo número de noites.');
-  else if (ds.some((d) => !(d.pc > 0 && d.pc <= 100))) e.push('Desconto por permanência: o percentual vai de 0,01 a 100.');
   if (t.ativo && t.ini && t.fim > t.ini) {
     const outra = dados.tarifas.find((o) => o.id !== t.id && o.ativo && o.prioridade === t.prioridade && o.ini < t.fim && t.ini < o.fim);
     if (outra) e.push(`O período se sobrepõe a “${outra.nome}” na mesma prioridade. Mude a prioridade ou as datas.`);
@@ -165,11 +156,34 @@ export function validarTarifa(t: Omit<Tarifa, 'id'> & { id?: number }): string[]
   return e;
 }
 
+export function validarDescontos(ds: Desconto[]): string[] {
+  const e: string[] = [];
+  if (ds.some((d) => !Number.isInteger(d.noites) || d.noites < 2 || d.noites > 30)) e.push('“Se fechar” vai de 2 a 30 diárias.');
+  else if (new Set(ds.map((d) => d.noites)).size !== ds.length) e.push('Duas regras para o mesmo número de diárias: deixe só uma.');
+  else if (ds.some((d) => !(d.pc > 0 && d.pc <= 100))) e.push('O desconto vai de 0,01 a 100%.');
+  return e;
+}
+export async function listarDescontos(unidade: number): Promise<Desconto[]> {
+  if (!REAL) return espera([...(dados.descontos[unidade] ?? [])]);
+  const { data, error } = await supabase!.rpc('prc_descontos', { p_id_unidade: unidade });
+  if (error) { if (semFuncao(error.message)) descontoDisponivel = false; throw error; }
+  descontoDisponivel = true;
+  return ((data ?? []) as any[]).map((r) => ({ noites: Number(r.qtde_noites), pc: Number(r.pc_desconto) }));
+}
+/** Troca todas as regras do chalé de uma vez. */
+export async function salvarDescontos(unidade: number, ds: Desconto[]): Promise<Resultado> {
+  const e = validarDescontos(ds);
+  if (e.length) return { ok: false, erro: e[0] };
+  if (!REAL) { dados.descontos[unidade] = ds.map((d) => ({ ...d })).sort((a, b) => a.noites - b.noites); return espera({ ok: true }); }
+  const { error } = await supabase!.rpc('prc_salvar_descontos', { p_id_unidade: unidade, p_regras: ds.map((d) => ({ qtde_noites: d.noites, pc_desconto: d.pc })) });
+  return error ? falha(error) : { ok: true };
+}
+
 export async function salvarTarifa(unidade: number, t: Omit<Tarifa, 'id'> & { id?: number }): Promise<Resultado> {
   const e = validarTarifa(t);
   if (e.length) return { ok: false, erro: e[0] };
   if (REAL) {
-    const { data: idSalvo, error } = await supabase!.rpc('prc_salvar_tarifa', {
+    const { error } = await supabase!.rpc('prc_salvar_tarifa', {
       p_id_tarifa: t.id ?? null, p_id_unidade: unidade, p_nm_tarifa: t.nome.trim(), p_dt_ini: t.ini, p_dt_fim: t.fim, p_no_prioridade: t.prioridade,
       p_vl_noite: t.valorNoite, p_vl_noite_fds: t.valorFds, p_qtde_adultos_inclusos: t.adultosInclusos, p_vl_adulto_extra: t.adultoExtra,
       p_pc_crianca: t.pcCrianca, p_pc_crianca_maior: t.pcCriancaMaior, p_pc_bebe: t.pcBebe, p_qtde_min_noites: t.minNoites, p_sg_ativo: t.ativo,
@@ -177,16 +191,7 @@ export async function salvarTarifa(unidade: number, t: Omit<Tarifa, 'id'> & { id
       ...([...t.diasFds].sort().join() === DIAS_PADRAO.join() ? {} : { p_no_dias_fds: [...new Set(t.diasFds)].sort() }),
     });
     dados.tarifasEm = 0;
-    if (error) return falha(error);
-    // regras de desconto: troca todas de uma vez (só mexe quando o banco já tem a função ou há regra a gravar)
-    const regras = (t.descontos ?? []).map((d) => ({ qtde_noites: d.noites, pc_desconto: d.pc }));
-    const tinha = (dados.tarifas.find((o) => o.id === t.id)?.descontos?.length ?? 0) > 0;
-    if (regras.length || tinha) {
-      const d = await supabase!.rpc('prc_salvar_descontos', { p_id_tarifa: Number(idSalvo ?? t.id), p_regras: regras });
-      if (d.error) return /prc_salvar_descontos|schema cache|could not find/i.test(d.error.message)
-        ? { ok: false, erro: 'Tarifa salva, mas o banco ainda não tem o desconto por permanência. Peça a atualização do banco.' } : falha(d.error);
-    }
-    return { ok: true };
+    return error ? falha(error) : { ok: true };
   }
   if (t.id) dados.tarifas = dados.tarifas.map((o) => (o.id === t.id ? { ...(t as Tarifa) } : o));
   else dados.tarifas.push({ ...t, id: ++dados.seq });
@@ -350,7 +355,7 @@ export const MOTIVOS: Record<string, string> = {
 };
 export type Hospedes = { adultos: number; criancas: number; criancasMaiores: number; bebes: number };
 export type Noite = { data: string; tarifa: string | null; base: number; extras: number; total: number; ajustada: boolean; obs: string; desconto?: number; pcDesconto?: number };
-/** Desconto à vista (Pix ou dinheiro): incide sobre o total, vale no sinal e no saldo e não soma com o desconto por permanência (vale o maior). */
+/** Desconto à vista (Pix ou dinheiro): incide sobre o total, vale no sinal e no saldo e não soma com o desconto progressivo (vale o maior). */
 export type Avista = { pc: number; total: number; totalAvista: number; desconto: number; tipo: 'AVISTA' | 'PERMANENCIA' | null; sinal: number; saldoAvista: number; saldoCartao: number };
 export type Estadia = { disponivel: boolean; motivo: string | null; noites: number; minNoites: number; hospedagem: number; taxaLimpeza: number; total: number; sinal: number; detalhe: Noite[]; avista?: Avista };
 /** O banco já tem o desconto à vista (migracao_desconto_avista.sql)? Enquanto não tiver, a tela avisa e não calcula. */
@@ -414,11 +419,11 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
     });
     min = n;
   }
-  // desconto por permanência: regra da tarifa da última noite (maior "a partir de N" alcançado), só na última noite; não vale em pacote
+  // desconto progressivo: a maior regra "se fechar N diárias" que a estadia alcança abate um percentual só da última noite; não vale em pacote
   // nem quando a última noite tem valor fixado no ajuste do dia
   if (!pac && !toca && !semTarifa && n >= 2) {
-    const ult = detalhe[n - 1], tu = tarifaDe(ult.data);
-    const regra = [...(tu?.descontos ?? [])].filter((d) => d.noites <= n).sort((a, b) => b.noites - a.noites)[0];
+    const ult = detalhe[n - 1];
+    const regra = [...(dados.descontos[u.id] ?? [])].filter((d) => d.noites <= n).sort((a, b) => b.noites - a.noites)[0];
     if (regra && ajusteDe(ult.data)?.valor == null) {
       const abate = Math.round(ult.total * regra.pc) / 100;
       ult.desconto = abate; ult.pcDesconto = regra.pc; ult.total = Math.round((ult.total - abate) * 100) / 100;
