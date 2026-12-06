@@ -99,6 +99,7 @@ window.Disponibilidade = (function () {
     fechado:         'Uma das noites escolhidas não está disponível.',
     sem_chegada:     'Não há check-in nesse dia. Escolha outra data de chegada.',
     sem_saida:       'Não há check-out nesse dia. Escolha outra data de saída.',
+    semana_uma_diaria: 'Em dias de semana só é possível reservar 1 diária.',
     ocupado:         'Essas datas já estão reservadas. Tente outras datas.'
   };
 

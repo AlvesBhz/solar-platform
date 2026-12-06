@@ -240,6 +240,7 @@ window.I18N = (function () {
     'Só pacotes: check-in {d}, {n} noites': ['Packages only: check-in {d}, {n} nights', 'Solo paquetes: check-in {d}, {n} noches'],
     ' ou ': [' or ', ' o '],
     'Nessas datas vendemos só pacotes. Volte ao site e escolha uma das opções.': ['On these dates we only sell packages. Go back to the website and choose one of the options.', 'En estas fechas solo vendemos paquetes. Vuelve al sitio y elige una de las opciones.'],
+    'Em dias de semana só é possível reservar 1 diária.': ['On weekdays only 1 night can be booked.', 'En días de semana solo se puede reservar 1 noche.'],
     'Para essas datas, a estadia mínima é de {n} noites.': ['For these dates the minimum stay is {n} nights.', 'Para estas fechas la estadía mínima es de {n} noches.'],
     'O check-out precisa ser depois do check-in.': ['Check-out must be after check-in.', 'El check-out debe ser después del check-in.'],
     'Escolha uma data de check-in a partir de hoje.': ['Choose a check-in date from today on.', 'Elige una fecha de check-in a partir de hoy.'],

@@ -503,7 +503,7 @@ export function T40Simulador() {
                   { h: 'Tarifa', r: (n) => <span className="text-fg-2">{n.tarifa ?? <span className="text-warning">sem tarifa</span>}{n.ajustada && <span className="ml-1.5 rounded-full bg-warning-bg px-2 py-0.5 text-[0.6875rem] text-warning">{n.obs || 'ajuste'}</span>}</span> },
                   { h: 'Valor da noite', r: (n) => <span className="font-mono">{n.tarifa || n.ajustada ? brl(n.base) : '—'}</span> },
                   { h: 'Extras', r: (n) => <span className="font-mono text-fg-2">{n.extras ? `+ ${brl(n.extras)}` : '—'}</span> },
-                  { h: 'Total da noite', r: (n) => <span className="font-mono font-medium">{n.tarifa || n.ajustada ? brl(n.total) : '—'}{n.desconto ? <span className="ml-1.5 rounded-full bg-cream px-2 py-0.5 font-sans text-[0.6875rem] font-normal text-available">−{n.pcDesconto}% pela permanência (−{brl(n.desconto)})</span> : null}</span> },
+                  { h: 'Total da noite', r: (n) => <span className="font-mono font-medium">{n.tarifa || n.ajustada ? brl(n.total) : '—'}{n.desconto ? <span className="ml-1.5 rounded-full bg-cream px-2 py-0.5 font-sans text-[0.6875rem] font-normal text-available">−{n.pcDesconto}% pela permanência (−{brl(n.desconto)})</span> : null}{n.acrescimo ? <span className="ml-1.5 rounded-full bg-cream px-2 py-0.5 font-sans text-[0.6875rem] font-normal text-fg-2">+{n.pcAcrescimo}% dia de semana (+{brl(n.acrescimo)})</span> : null}</span> },
                 ]} />
                 <dl className="ml-auto flex w-full max-w-sm flex-col gap-1.5 text-[0.8125rem]">
                   <div className="flex justify-between gap-3"><dt className="text-fg-3">Hospedagem</dt><dd className="font-mono text-fg-1">{brl(r.hospedagem)}</dd></div>
