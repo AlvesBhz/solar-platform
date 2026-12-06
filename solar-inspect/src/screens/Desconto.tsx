@@ -15,7 +15,7 @@ const pcTxt = (n: number) => String(n).replace('.', ',');
 
 /** T47 — Desconto progressivo: "se o cliente fechar N diárias, a última tem X% de desconto". Cadastro do chalé, vale o ano todo
  *  em todas as tarifas e não mexe nos pacotes (feriados). Só o ADMIN altera. */
-/** Dias de semana: só 1 diária, com acréscimo. Vale só para estadias feitas só de noites de semana; pacotes e valores fixados no ajuste do dia ficam de fora. */
+/** Dias de semana: permite 1 diária em noite de semana, com acréscimo. A política segue sendo de 2 diárias; pacotes e valores fixados no ajuste do dia ficam de fora. */
 function DiasDeSemana({ uid, avisar }: { uid: number; avisar: (t: string, erro?: boolean) => void }) {
   const [orig, setOrig] = useState<{ soUma: boolean; pc: number } | null>(null);
   const [soUma, setSoUma] = useState(false);
@@ -34,10 +34,10 @@ function DiasDeSemana({ uid, avisar }: { uid: number; avisar: (t: string, erro?:
     <section className={`${card} flex max-w-3xl flex-col gap-4 p-4 sm:p-5`} aria-label="Dias de semana" data-semana>
       <div className="flex flex-col gap-1">
         <h2 className="ui-secao">Dias de semana</h2>
-        <p className="text-[0.8125rem] text-fg-2">Estadia feita <strong className="font-medium text-fg-1">só de noites de semana</strong> (as que não são de fim de semana na tarifa): no site vale apenas <strong className="font-medium text-fg-1">1 diária</strong>, com acréscimo sobre o valor da noite. O desconto progressivo nunca vale em noite de semana.</p>
+        <p className="text-[0.8125rem] text-fg-2">Estadia feita <strong className="font-medium text-fg-1">só de noites de semana</strong> (as que não são de fim de semana na tarifa): a política é de <strong className="font-medium text-fg-1">2 diárias</strong>, mas o hóspede pode escolher <strong className="font-medium text-fg-1">só 1 diária</strong>, com acréscimo sobre o valor da noite. Com 2 ou mais noites vale o valor normal. O desconto progressivo nunca vale em noite de semana.</p>
       </div>
       {!semanaDisponivel ? <p className="text-[0.8125rem] text-fg-3">Esta regra fica disponível quando o banco for atualizado.</p> : orig === null ? <Carregando /> : (<>
-        <label className="flex min-h-11 items-center gap-3 text-[0.875rem] text-fg-1"><input type="checkbox" className="h-5 w-5 accent-pine" checked={soUma} onChange={(e) => setSoUma(e.target.checked)} aria-label="Só 1 diária em dias de semana" />Dias de semana: só 1 diária</label>
+        <label className="flex min-h-11 items-center gap-3 text-[0.875rem] text-fg-1"><input type="checkbox" className="h-5 w-5 accent-pine" checked={soUma} onChange={(e) => setSoUma(e.target.checked)} aria-label="Permitir 1 diária em dias de semana" />Permitir 1 diária em dias de semana (com acréscimo)</label>
         <label className="ui-rotulo w-44">Acréscimo na diária (%)<input inputMode="decimal" className="ui-campo" value={pc} disabled={!soUma} onChange={(e) => setPc(e.target.value)} aria-label="Acréscimo da diária de semana, em porcentagem" /></label>
         {erro && <p className="text-[0.8125rem] text-warning" role="alert">{erro}</p>}
         <p className="text-[0.75rem] text-fg-3">Ordem do preço no site: 1º pacote (mesmo check-in e noites) · 2º desconto progressivo · 3º tarifas normais. Pacotes e valores fixados no ajuste do dia não recebem o acréscimo.</p>

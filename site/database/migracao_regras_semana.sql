@@ -2,7 +2,8 @@
 --  Regras de dias de semana e ordem de preço (combinadas com o proprietário):
 --   · ordem: 1º pacote (mesmo check-in e noites) · 2º desconto progressivo · 3º tarifas normais;
 --   · desconto progressivo só vale se a última noite é de fim de semana (nunca em noite de semana);
---   · dias de semana (cadastro do chalé): estadia só de noites de semana = no máximo 1 diária, com acréscimo de X% sobre o valor da noite
+--   · dias de semana (cadastro do chalé): a política é de 2 diárias; uma diária só pode ser escolhida em noite de semana, com acréscimo de X% sobre o valor da noite
+--     (2 ou mais noites de semana valem pelo valor normal; o calendário do site mostra sempre o valor normal da noite)
 --     (liga em SG_SEMANA_UMA_DIARIA; X em PC_ACRESCIMO_SEMANA; não vale em pacote nem em noite de valor fixado no ajuste do dia).
 --  Rodar DEPOIS de migracao_desconto_progressivo.sql. Idempotente e transacional.
 -- ════════════════════════════════════════════════════════════════════
@@ -151,13 +152,12 @@ begin
                                     else v_pac."VL_TOTAL" - round(v_pac."VL_TOTAL" / v_noites, 2) * (v_noites - 1) end as vl_base_pac) n;
     v_min := v_noites;                                     -- o pacote define a estadia: o mínimo por dia não se aplica
   else
-    -- 2b' · dias de semana (cadastro do chalé): estadia só de noites de semana = no máximo 1 diária, com acréscimo de X% (não vale em pacote
+    -- 2b' · dias de semana (cadastro do chalé): política de 2 diárias; 1 diária só em noite de semana, com acréscimo de X% (não vale em pacote
     --       nem em noite de valor fixado no ajuste do dia)
     if u."SG_SEMANA_UMA_DIARIA" and not coalesce(v_sem_tarifa, false) and v_det is not null
        and not exists (select 1 from jsonb_array_elements(v_det) e where (e ->> 'fds')::boolean) then
       v_semana := true;
-      if v_noites > 1 then v_semana_bloq := true;
-      else
+      if v_noites = 1 then
         v_min := 1;
         if u."PC_ACRESCIMO_SEMANA" > 0 and not (v_det -> 0 ->> 'fixo')::boolean then
           v_acr   := round((v_det -> 0 ->> 'vl_base')::numeric * u."PC_ACRESCIMO_SEMANA" / 100, 2);
@@ -240,5 +240,27 @@ revoke all on function prc_semana(bigint) from public, anon, authenticated;
 revoke all on function prc_salvar_semana(bigint, boolean, numeric) from public, anon, authenticated;
 grant execute on function prc_semana(bigint) to authenticated;
 grant execute on function prc_salvar_semana(bigint, boolean, numeric) to authenticated;
+
+-- calendário do site: valor NORMAL da noite (sem o acréscimo de 1 diária); o acréscimo aparece só quando a estadia é de 1 noite
+create or replace function "SE".consultar_precos(p_inicio date, p_fim date, p_adultos integer, p_criancas integer DEFAULT 0, p_bebes integer DEFAULT 0, p_criancas_maiores integer DEFAULT 0, p_cd_unidade text DEFAULT 'casa-do-mirante'::text)
+ returns table(dt_ref date, vl_noite numeric, livre boolean, min_noites integer)
+ language sql stable security definer set search_path to 'SE', 'extensions', 'pg_temp' as $function$
+  select d.data::date,
+         ((c.ds_detalhe -> 0 ->> 'vl_noite')::numeric - coalesce((c.ds_detalhe -> 0 ->> 'vl_acrescimo')::numeric, 0))::numeric(10,2),
+         coalesce(c.motivo, '') in ('', 'min_noites', 'sem_chegada', 'sem_saida', 'pacote')
+         and not exists (select 1 from "SIT_RESERVA" r
+                         where r."ID_UNIDADE" = u."ID_UNIDADE" and d.data >= r."DT_CHECKIN" and d.data < r."DT_CHECKOUT"
+                           and (r."TP_STATUS" = 'CONFIRMADA' or (r."TP_STATUS" = 'PENDENTE' and r."DT_EXPIRA" > now())))
+         and not exists (select 1 from "SIT_BLOQUEIO" b
+                         where b."ID_UNIDADE" = u."ID_UNIDADE" and d.data >= b."DT_INI" and d.data < b."DT_FIM"),
+         c.qtde_min_noites
+  from "SIT_UNIDADE" u
+  cross join lateral generate_series(p_inicio::timestamp, (p_fim - 1)::timestamp, interval '1 day') d(data)
+  cross join lateral calcular_estadia(u."ID_UNIDADE", d.data::date, d.data::date + 1,
+                                      p_adultos, p_criancas, p_bebes, p_criancas_maiores) c
+  where u."CD_UNIDADE" = p_cd_unidade and u."SG_ATIVO" and p_fim > p_inicio and p_fim - p_inicio <= 62
+    and c.motivo is distinct from 'capacidade'
+  order by d.data
+$function$;
 
 commit;

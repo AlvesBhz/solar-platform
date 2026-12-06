@@ -17,7 +17,7 @@ export type Tarifa = {
 };
 /** Desconto progressivo (cadastro do chalé, vale o ano todo): "se fechar N diárias, a última tem X% de desconto". Vale de N em diante; não mexe nos pacotes. */
 export type Desconto = { noites: number; pc: number };
-/** Dias de semana (cadastro do chalé): estadia só de noites de semana = no máximo 1 diária, com acréscimo de pc%. */
+/** Dias de semana (cadastro do chalé): permite 1 diária em noite de semana, com acréscimo de pc%; 2 ou mais noites seguem o valor normal. */
 export type Semana = { soUma: boolean; pc: number };
 export let semanaDisponivel = true;
 /** O banco já tem o desconto progressivo (migracao_desconto_progressivo.sql)? Enquanto não tiver, a tela avisa. */
@@ -368,7 +368,7 @@ export const MOTIVOS: Record<string, string> = {
   sem_tarifa: 'Alguma noite ainda não tem tarifa: a venda não está aberta para esse período.', fechado: 'Alguma noite está fechada para venda.',
   sem_chegada: 'Esse dia não aceita chegada.', sem_saida: 'Esse dia não aceita saída.', min_noites: 'Abaixo do mínimo de noites do período.', ocupado: 'As datas já estão ocupadas por reserva ou bloqueio.',
   pacote: 'Essas noites são vendidas só em pacote: escolha o check-in e o número de noites de um dos pacotes.',
-  semana_uma_diaria: 'Em dias de semana só é possível reservar 1 diária.',
+  semana_uma_diaria: 'Em dias de semana só é possível reservar 1 diária.', // (não é mais usado)
   unidade_inativa: 'Chalé inativo.',
 };
 export type Hospedes = { adultos: number; criancas: number; criancasMaiores: number; bebes: number };
@@ -439,10 +439,10 @@ function calcularLocal(u: Unidade, checkin: string, checkout: string, h: Hospede
     });
     min = n;
   }
-  // dias de semana: estadia só de noites de semana = 1 diária no máximo, com acréscimo (não vale em pacote nem em noite de valor fixado)
+  // dias de semana: política de 2 diárias; uma diária só é permitida em noite de semana, com acréscimo (não vale em pacote nem em noite de valor fixado)
   const sem = dados.semana[u.id];
   const soSemana = !pac && !semTarifa && !!sem?.soUma && !fdsNoite.some(Boolean);
-  const semanaBloq = soSemana && n > 1;
+  const semanaBloq = false;                       // 2 ou mais noites de semana valem pelo valor normal (a política é de 2 diárias)
   if (soSemana && n === 1) {
     min = 1;
     if (sem.pc > 0 && ajusteDe(checkin)?.valor == null) {

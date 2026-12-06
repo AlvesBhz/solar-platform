@@ -420,6 +420,14 @@ I18N.add({
   "The price for this stay changed since you opened the page. Please check the updated price and submit again.",
   "El precio de esta estancia cambió desde que abriste la página. Revisa el valor actualizado y envía de nuevo."
  ],
+ "+{pc}% por 1 diária": [
+  "+{pc}% for 1 night",
+  "+{pc}% por 1 noche"
+ ],
+ "Nota: a política é de 2 diárias. Uma única diária, de segunda a quinta, tem acréscimo de {pc}% sobre o valor da noite.": [
+  "Note: our policy is 2 nights. A single night, Monday to Thursday, has a {pc}% surcharge on the nightly rate.",
+  "Nota: la política es de 2 noches. Una sola noche, de lunes a jueves, tiene un recargo del {pc}% sobre el valor de la noche."
+ ],
  "Muitas tentativas. Tente de novo mais tarde ou fale com a pousada.": [
   "Too many attempts. Please try again later or contact the inn.",
   "Demasiados intentos. Inténtalo más tarde o contacta con la posada."

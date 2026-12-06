@@ -38,8 +38,12 @@ select teste_s.ok((select disponivel and (ds_detalhe -> 0 ->> 'vl_acrescimo')::n
                           and (ds_detalhe -> 0 ->> 'vl_noite')::numeric = (ds_detalhe -> 0 ->> 'vl_base')::numeric + (ds_detalhe -> 0 ->> 'vl_acrescimo')::numeric
                           and vl_hospedagem = (ds_detalhe -> 0 ->> 'vl_noite')::numeric
                    from calcular_estadia(:ua, date '2027-04-20', date '2027-04-21', 2)), '1 noite de terça: acréscimo de 30% sobre a noite');
-select teste_s.ok((select not disponivel and motivo = 'semana_uma_diaria' from calcular_estadia(:ua, date '2027-04-19', date '2027-04-21', 2)), '2 noites só de semana: não vende (semana_uma_diaria)');
-select teste_s.ok((select not disponivel and motivo = 'semana_uma_diaria' from calcular_estadia(:ua, date '2027-04-19', date '2027-04-22', 2)), '3 noites só de semana: não vende');
+select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') and not (ds_detalhe -> 1 ? 'vl_acrescimo')
+                          and vl_hospedagem = 2 * (select (d.ds_detalhe -> 0 ->> 'vl_base')::numeric from calcular_estadia(:ua, date '2027-04-20', date '2027-04-21', 2) d)
+                   from calcular_estadia(:ua, date '2027-04-19', date '2027-04-21', 2)), '2 noites só de semana: vendem pelo valor normal, sem acréscimo (política de 2 diárias)');
+select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') from calcular_estadia(:ua, date '2027-04-19', date '2027-04-22', 2)), '3 noites só de semana: valor normal, sem acréscimo');
+select teste_s.ok((select vl_noite = (select (d.ds_detalhe -> 0 ->> 'vl_base')::numeric from calcular_estadia(:ua, date '2027-04-20', date '2027-04-21', 2) d) and livre
+                   from consultar_precos(date '2027-04-20', date '2027-04-21', 2)), 'calendário mostra o valor normal da noite de semana (sem os 30%)');
 -- noite de fim de semana: sem acréscimo
 select teste_s.ok((select not (ds_detalhe -> 0 ? 'vl_acrescimo') and (ds_detalhe -> 0 ->> 'vl_noite')::numeric = 1700 from calcular_estadia(:ua, date '2027-04-23', date '2027-04-24', 2)), '1 noite de sexta: preço normal, sem acréscimo (o mínimo de noites do fim de semana continua valendo)');
 -- estadia que inclui fim de semana: livre, sem acréscimo
@@ -61,7 +65,7 @@ insert into "SIT_PACOTE" ("ID_UNIDADE", "NM_PACOTE", "DT_CHECKIN", "QTDE_NOITES"
 select prc_salvar_semana(:ua, true, 30);
 :dono
 select teste_s.ok((select disponivel and vl_hospedagem = 2100 from calcular_estadia(:ua, date '2027-12-21', date '2027-12-24', 2)), 'pacote tem prioridade: 3 noites de semana R$ 2.100, sem bloqueio nem acréscimo');
-select teste_s.ok((select not disponivel and motivo = 'semana_uma_diaria' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-23', 2)), 'fora do pacote (2 noites), vale a regra de semana');
+select teste_s.ok((select disponivel and not (ds_detalhe -> 0 ? 'vl_acrescimo') from calcular_estadia(:ua, date '2027-12-21', date '2027-12-23', 2)), 'fora do pacote (2 noites de semana): valor normal, sem acréscimo');
 :como_admin
 select prc_salvar_semana(:ua, false, 0);
 :como_admin

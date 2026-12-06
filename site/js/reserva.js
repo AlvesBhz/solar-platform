@@ -97,7 +97,10 @@
       $('resEstado').classList.add('hide'); $('resCorpo').classList.remove('hide');
       $('rN').textContent = r.qtde_noites;
       var pac = r.ds_detalhe && r.ds_detalhe[0] && r.ds_detalhe[0].nm_pacote; if (pac) $('rN').textContent = r.qtde_noites + ' · ' + T('Pacote {nome}', { nome: pac });
-      $('rNoites').innerHTML = (r.ds_detalhe || []).map(function (n) { var d = dt(n.dt_ref), desc = Number(n.vl_desconto) > 0 ? ' <em class="desc">' + T('−{pc}% por permanência', { pc: String(Number(n.pc_desconto)).replace('.', ',') }) + '</em>' : ''; return '<li><span>' + dataCurta(d) + desc + '</span><span>' + brl(n.vl_noite) + '</span></li>'; }).join('');
+      $('rNoites').innerHTML = (r.ds_detalhe || []).map(function (n) { var d = dt(n.dt_ref), desc = Number(n.vl_desconto) > 0 ? ' <em class="desc">' + T('−{pc}% por permanência', { pc: String(Number(n.pc_desconto)).replace('.', ',') }) + '</em>' : ''; var acr = Number(n.vl_acrescimo) > 0 ? ' <em class="desc">' + T('+{pc}% por 1 diária', { pc: String(Number(n.pc_acrescimo)).replace('.', ',') }) + '</em>' : ''; return '<li><span>' + dataCurta(d) + desc + acr + '</span><span>' + brl(n.vl_noite) + '</span></li>'; }).join('');
+      var u1 = (r.ds_detalhe || [])[0]; var nota1 = $('rNotaUma');
+      if (!nota1) { nota1 = document.createElement('p'); nota1.id = 'rNotaUma'; nota1.className = 'nota-uma'; $('rNoites').parentNode.insertBefore(nota1, $('rNoites').nextSibling); }
+      nota1.textContent = r.qtde_noites === 1 && u1 && Number(u1.vl_acrescimo) > 0 ? T('Nota: a política é de 2 diárias. Uma única diária, de segunda a quinta, tem acréscimo de {pc}% sobre o valor da noite.', { pc: String(Number(u1.pc_acrescimo)).replace('.', ',') }) : ''; nota1.hidden = !nota1.textContent;
       $('rT').textContent = brl(r.vl_total); $('rS').textContent = brl(r.vl_sinal);
       /* desconto à vista (Pix ou dinheiro): o total, o sinal e o saldo; o cartão paga o total normal. O banco faz a conta. */
       var av = r.tp_desconto === 'AVISTA', saldoAv = Number(r.vl_total_avista) - Number(r.vl_sinal);
