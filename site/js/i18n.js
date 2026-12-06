@@ -239,7 +239,7 @@ window.I18N = (function () {
     'Nessas datas vendemos só pacotes. Escolha uma das opções:': ['On these dates we only sell packages. Choose one of the options:', 'En estas fechas solo vendemos paquetes. Elige una de las opciones:'],
     'Por mais {v}, fique até {d}.': ['For {v} more, stay until {d}.', 'Por {v} más, quédate hasta el {d}.'],
     'Fico {n} noites': ['I\'ll stay {n} nights', 'Me quedo {n} noches'],
-    'Datas de pacote: entrada a partir de {d}': ['Package dates: check-in from {d}', 'Fechas de paquete: entrada a partir del {d}'],
+    'Datas de pacote: fique até {f} ou entre a partir de {d}': ['Package dates: stay until {f} or check in from {d}', 'Fechas de paquete: quédese hasta el {f} o entre a partir del {d}'],
     ' ou ': [' or ', ' o '],
     'Nessas datas vendemos só pacotes. Volte ao site e escolha uma das opções.': ['On these dates we only sell packages. Go back to the website and choose one of the options.', 'En estas fechas solo vendemos paquetes. Vuelve al sitio y elige una de las opciones.'],
     'Em dias de semana só é possível reservar 1 diária.': ['On weekdays only 1 night can be booked.', 'En días de semana solo se puede reservar 1 noche.'],
