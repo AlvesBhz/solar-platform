@@ -10,6 +10,10 @@ Projetos digitais do Solar do Espinhaço.
 | `design-system/` | Componentes e padrões visuais |
 | `solar-inspect/` | App de vistorias |
 
+## Requisitos e regras do site
+
+- **`documentacao/SITE-REQUISITOS-E-REGRAS.md`:** o que o site faz, regras de preço, pacote, desconto, sinal e Pix, segurança, publicação (GitHub, VPS e Supabase) e testes. É o documento de referência; atualize-o junto com qualquer mudança de regra.
+
 ## Banco de reservas
 
 - **Como funciona e como testar:** `site/database/README.md`
