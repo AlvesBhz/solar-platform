@@ -356,8 +356,8 @@ function servidor(page, perfil, perdidos, chamadas) {
 
   // canais (Booking/Airbnb) e datas fechadas
   await abrir(p, '/admin/canais');
-  const cb = p.locator('[data-canal=BOOKING]'), ca = p.locator('[data-canal=AIRBNB]');
-  ok(await cb.isVisible() && await ca.isVisible() && await p.locator('nav[aria-label=Preços] a', { hasText: 'Canais e datas' }).isVisible(), 'a aba "Canais e datas" mostra Booking e Airbnb');
+  const cb = p.locator('[data-canal=BOOKING]'), ca = p.locator('[data-canal=AIRBNB]');   // por enquanto só o Booking aparece
+  ok(await cb.isVisible() && (await ca.count()) === 0 && await p.locator('nav[aria-label=Preços] a', { hasText: 'Canais e datas' }).isVisible(), 'a aba "Canais e datas" mostra só o Booking (Airbnb fica para depois)');
   ok(await cb.getByRole('button', { name: 'Conectar' }).isDisabled() && (await cb.locator('[data-link-saida]').count()) === 0, 'sem link: Conectar desligado e nenhum link de saída ainda');
   await cb.getByLabel('Link do calendário do Booking.com').fill('http://evil.example.com/x.ics');
   ok(/Link inválido/.test(await cb.innerText()) && await cb.getByRole('button', { name: 'Conectar' }).isDisabled(), 'link de outro site (e sem https): recusado na tela');

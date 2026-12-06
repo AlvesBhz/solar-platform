@@ -6,10 +6,13 @@ import { REAL, somar, type Resultado } from './precos';
 import { SUPABASE_URL, supabase } from './supabase';
 
 export type Canal = 'BOOKING' | 'AIRBNB';
-export const CANAIS: { id: Canal; nome: string; onde: string }[] = [
+/** Canais liberados na tela. Por enquanto só o Booking; para liberar o Airbnb, tire o filtro (o banco e a função já aceitam os dois). */
+const LIBERADOS: Canal[] = ['BOOKING'];
+const TODOS: { id: Canal; nome: string; onde: string }[] = [
   { id: 'BOOKING', nome: 'Booking.com', onde: 'No Booking: Extranet › Tarifas e disponibilidade › Sincronizar calendários.' },
   { id: 'AIRBNB', nome: 'Airbnb', onde: 'No Airbnb: Anúncio › Disponibilidade › Sincronização de calendários.' },
 ];
+export const CANAIS = TODOS.filter((c) => LIBERADOS.includes(c.id));
 export type Calendario = { id: number; canal: Canal; url: string; ativo: boolean; ultima: string | null; tentativa: string | null; erro: string | null; eventos: number; token: string };
 export type Motivo = 'MANUTENCAO' | 'USO_PROPRIO' | 'OUTRO';
 export const MOTIVOS: { valor: Motivo; rotulo: string }[] = [{ valor: 'MANUTENCAO', rotulo: 'Manutenção' }, { valor: 'USO_PROPRIO', rotulo: 'Uso próprio' }, { valor: 'OUTRO', rotulo: 'Outro' }];
