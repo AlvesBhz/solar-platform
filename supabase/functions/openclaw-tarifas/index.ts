@@ -145,7 +145,7 @@ async function consultarEstadia(a: Record<string, unknown>) {
     sinal_para_reservar: l.vl_sinal,
     noite_a_noite: (l.ds_detalhe ?? []).map((n: any) => ({ data: n.dt_ref, dia: diaSemana(n.dt_ref), tarifa: n.nm_tarifa, valor: n.vl_noite,
       ...(Number(n.vl_desconto) > 0 ? { desconto: n.vl_desconto, desconto_percentual: n.pc_desconto } : {}) })),
-    ...resumoDescontos(l.ds_detalhe),
+    ...resumoDescontos(l),
     regras_idade: (regras as any[])[0] ?? null,
     moeda: "BRL",
   };
@@ -171,19 +171,33 @@ async function calendarioTarifas(a: Record<string, unknown>) {
   };
 }
 
-// descontos cadastrados no banco (hoje: desconto por permanência na última noite, SIT_TARIFA_DESCONTO),
-// já abatidos no total por calcular_estadia; aqui só são resumidos para o agente explicar
-function resumoDescontos(det: any[]) {
-  const itens = (det ?? []).filter((n: any) => Number(n.vl_desconto) > 0)
+// descontos cadastrados no banco, sempre lidos de consultar_disponibilidade (mesma conta do site e do Inspect):
+// · por permanência (SIT_TARIFA_DESCONTO): % na última noite, já abatido do valor_total;
+// · à vista, Pix ou dinheiro (SIT_PROPRIEDADE.VL_PERCENTUAL_DESCONTO_AVISTA): % sobre o total, vale no sinal e no saldo;
+//   não soma com o de permanência (vale o maior). Sem a migração aplicada, os campos vêm ausentes = sem desconto à vista.
+function resumoDescontos(l: any) {
+  const det = l?.ds_detalhe ?? [];
+  const itens = det.filter((n: any) => Number(n.vl_desconto) > 0)
     .map((n: any) => ({ data: n.dt_ref, percentual: n.pc_desconto, valor: n.vl_desconto, regra: "desconto por permanência (aplicado na última noite)" }));
-  const pacote = (det ?? []).find((n: any) => n.nm_pacote)?.nm_pacote ?? null;
+  const pacote = det.find((n: any) => n.nm_pacote)?.nm_pacote ?? null;
+  const pcAvista = Number(l?.pc_avista ?? 0);
+  const valeAvista = l?.tp_desconto === "AVISTA" && Number(l?.vl_desconto_avista) > 0;
+  const a_vista = valeAvista
+    ? { percentual: pcAvista, valor_total_pix_ou_dinheiro: l.vl_total_avista, economia: l.vl_desconto_avista,
+        regra: "desconto à vista (Pix ou dinheiro) sobre o total, no sinal e no saldo; substitui o desconto por permanência, que não soma" }
+    : null;
   return {
     pacote,
     descontos: itens,
-    valor_total_descontos: itens.reduce((t, i) => t + Number(i.valor), 0),
-    nota: itens.length
-      ? "Descontos cadastrados no banco, já abatidos do valor_total."
-      : "Nenhum desconto cadastrado se aplica a esta estadia (nem por forma de pagamento: o banco não tem regra de desconto no Pix).",
+    valor_total_descontos: itens.reduce((t: number, i: any) => t + Number(i.valor), 0),
+    a_vista,
+    nota: [
+      itens.length ? (valeAvista ? "Desconto por permanência já abatido do valor_total (pagamento no cartão)." : "Desconto por permanência já abatido do valor_total.") : "",
+      valeAvista ? `Pagando em Pix ou dinheiro, vale o desconto à vista de ${pcAvista}%: total ${l.vl_total_avista} (sinal já calculado sobre esse total).`
+        : pcAvista > 0 ? `Há desconto à vista de ${pcAvista}% cadastrado, mas nesta estadia o desconto por permanência é maior e é o que vale.`
+        : "Não há desconto à vista (Pix ou dinheiro) cadastrado no momento.",
+      !itens.length && !valeAvista ? "Nenhum desconto cadastrado se aplica a esta estadia." : "",
+    ].filter(Boolean).join(" "),
   };
 }
 
@@ -283,7 +297,7 @@ async function proporEstadias(a: Record<string, unknown>) {
       disponivel: l?.disponivel ?? false,
       motivo: l?.motivo ? (MOTIVOS[l.motivo] ?? l.motivo) : null,
       valor_total: l?.vl_total ?? null,
-      ...(l?.disponivel ? (({ pacote, valor_total_descontos }) => ({ pacote, valor_total_descontos }))(resumoDescontos(l.ds_detalhe)) : {}),
+      ...(l?.disponivel ? (({ pacote, valor_total_descontos, a_vista }) => ({ pacote, valor_total_descontos, a_vista }))(resumoDescontos(l)) : {}),
       sinal_para_reservar: l?.vl_sinal ?? null,
     });
   }
