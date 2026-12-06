@@ -67,7 +67,7 @@ export function cpfValido(cpf: string): boolean {
 }
 
 interface Pedido {
-  reserva: { checkin: string; checkout: string; adultos: number; criancas: number; criancasMaiores: number; bebes: number };
+  reserva: { checkin: string; checkout: string; adultos: number; criancas: number; criancasMaiores: number; bebes: number; totalVisto: number | null };
   titular: { nome: string; email: string; telefone: string; nascimento: string; nacionalidade: string; cpf: string | null; passaporte: string | null; paisPassaporte: string | null; validadePassaporte: string | null };
   acompanhantes: Array<Record<string, unknown>>;
 }
@@ -79,6 +79,7 @@ export function validar(corpo: any): { pedido?: Pedido; erros: string[] } {
   const checkin = dataIso(r.checkin), checkout = dataIso(r.checkout);
   const adultos = inteiro(r.adultos), criancas = inteiro(r.criancas), bebes = inteiro(r.bebes);
   const criancasMaiores = r.criancasMaiores === undefined ? 0 : inteiro(r.criancasMaiores); // 9 a 13 anos
+  const totalVisto = Number.isFinite(Number(r.totalVisto)) && Number(r.totalVisto) > 0 ? Number(r.totalVisto) : null; // total que o hóspede viu na tela
   if (!checkin || !checkout || checkout <= checkin) erros.push("datas inválidas");
   else if ((Date.parse(checkout) - Date.parse(checkin)) / 864e5 > MAX_NOITES) erros.push("estadia acima de 7 noites");
   if (!(adultos >= 1 && adultos <= 2) || !(criancas >= 0) || !(bebes >= 0) || !(criancasMaiores >= 0) || criancas + criancasMaiores + bebes > 2) erros.push("hóspedes inválidos");
@@ -121,7 +122,7 @@ export function validar(corpo: any): { pedido?: Pedido; erros: string[] } {
   // acompanhantes são pedidos depois do pagamento do sinal: aqui são opcionais
 
   if (erros.length) return { erros };
-  return { erros, pedido: { reserva: { checkin, checkout, adultos, criancas, criancasMaiores, bebes }, titular: { nome, email, telefone, nascimento, nacionalidade, cpf, passaporte, paisPassaporte, validadePassaporte: validade }, acompanhantes } };
+  return { erros, pedido: { reserva: { checkin, checkout, adultos, criancas, criancasMaiores, bebes, totalVisto }, titular: { nome, email, telefone, nascimento, nacionalidade, cpf, passaporte, paisPassaporte, validadePassaporte: validade }, acompanhantes } };
 }
 
 export function criarHandler(banco: Banco, amb: Ambiente) {
@@ -198,6 +199,16 @@ export function criarHandler(banco: Banco, amb: Ambiente) {
     const aberta = await banco.rpc("pre_reserva_em_aberto", { p_email: t.email, p_cpf: t.cpf, p_passaporte: t.passaporte, p_chave_ip: chaveIpReserva });
     if (aberta.error) return interno();
     if (escalar(aberta.data) === true) return resp(409, { erro: "indisponivel", motivo: "pendente_em_aberto", mensagem: "Você já tem uma pré-reserva aguardando o Pix do sinal. Pague o Pix dela ou aguarde 30 minutos para fazer outra." });
+
+    // 0) o valor que o hóspede viu na tela precisa ser o valor de agora: se a tarifa mudou no Inspect, não segura as datas
+    //    e devolve o valor atual para ele confirmar de novo
+    if (r.totalVisto !== null) {
+      const atual = await banco.rpc("consultar_disponibilidade", { p_checkin: r.checkin, p_checkout: r.checkout, p_adultos: r.adultos, p_criancas: r.criancas, p_bebes: r.bebes, p_criancas_maiores: r.criancasMaiores });
+      const linhaAtual = Array.isArray(atual.data) ? atual.data[0] : atual.data;
+      if (!atual.error && linhaAtual?.disponivel && Math.abs(Number(linhaAtual.vl_total) - r.totalVisto) > 0.005) {
+        return resp(409, { erro: "preco_mudou", vl_total: Number(linhaAtual.vl_total), mensagem: "O valor dessa estadia mudou desde que você abriu a página. Confira o valor atualizado e envie de novo." });
+      }
+    }
 
     // 1) segura as datas por 30 minutos
     const pre = await banco.rpc("criar_pre_reserva", {

@@ -287,7 +287,7 @@ window.Disponibilidade = (function () {
      Uma única consulta traz o mês pedido e o seguinte; o resultado fica na memória e na aba (2 min), com tempo limite
      e uma segunda tentativa. A página também pede o mês atual em segundo plano, antes de o calendário abrir. */
   var cachePrecos = {};
-  var VALIDADE_MS = 120000, LIMITE_MS = 8000;
+  var VALIDADE_MS = 15000, LIMITE_MS = 8000;
   function chaveMes(ini, s) { return [iso(ini), s.adults, s.children, s.older, s.babies].join('|'); }
   function doNavegador(k) {
     try { var x = JSON.parse(sessionStorage.getItem('pr:' + k) || 'null'); return x && Date.now() - x.t < VALIDADE_MS ? x.l : null; } catch (e) { return null; }
