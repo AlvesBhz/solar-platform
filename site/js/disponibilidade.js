@@ -410,7 +410,7 @@ window.Disponibilidade = (function () {
       var d = p.parentNode._date;
       if (p._v == null) p._v = p.textContent;
       var naSel = nSel && d >= st.checkin && d < st.checkout;
-      var pk = naSel ? (pkSel && pkSel.dt_checkin <= iso(d) && iso(d) < pkSel.dt_checkout ? pkSel : null) : opcoesQueTocam(d, soma(d, 1)).filter(function (o) { return o.dt_checkin <= iso(d) && iso(d) < o.dt_checkout; }).pop();
+      var pk = naSel && pkSel && pkSel.dt_checkin <= iso(d) && iso(d) < pkSel.dt_checkout ? pkSel : null;   // fora disso, o banco já traz o valor do pacote
       p.textContent = pk ? curto(Number(pk.vl_total) / pk.qtde_noites) : p._v;
     });
     cal.querySelectorAll('.cal-d').forEach(function (c) {

@@ -79,7 +79,15 @@ select "SE".prc_remover_ajustes(:ua, array[date '2027-12-24']);
 \echo '── Datas de pacote: o pacote é uma opção, não obrigação'
 :dono
 select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-25', date '2027-12-27', 2)), '25 → 27 (começa no meio do pacote): recusada, datas travadas para o pacote');
-select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-24', date '2027-12-26', 2)), '24 → 26 (entra no check-in do pacote, menos noites): vendida pela tarifa, sem motivo pacote');
+select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-24', date '2027-12-26', 2)), '24 → 26 (entra no check-in do pacote, menos noites): vendida, sem motivo pacote');
+:como_admin
+select "SE".prc_salvar_ajustes(:ua, array[date '2027-12-24', date '2027-12-25'], 500, null, false, false, false, null);
+:dono
+select teste.ok((select disponivel and vl_hospedagem = 1600 and (ds_detalhe -> 0 ->> 'fixo')::boolean from calcular_estadia(:ua, date '2027-12-24', date '2027-12-26', 2)),
+                '24 → 26 com valor do dia menor (feriado em dia de semana): as noites do pacote saem pelo valor do pacote (2 × R$ 800), nunca pela tarifa');
+:como_admin
+select "SE".prc_remover_ajustes(:ua, array[date '2027-12-24', date '2027-12-25']);
+:dono
 select teste.ok((select not disponivel and motivo = 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-25', 2)), '21 → 25 (começa antes do pacote e não fecha um bloco dele): recusada');
 select teste.ok((select motivo is distinct from 'pacote' from calcular_estadia(:ua, date '2027-12-21', date '2027-12-27', 2)), '21 → 27 (começa antes e fecha o bloco de 3 noites): vendida');
 select teste.ok((select disponivel and vl_hospedagem = 2400 + 800 * 3 and ds_detalhe -> 2 ->> 'nm_pacote' is null and ds_detalhe -> 3 ->> 'nm_pacote' = 'Natal (teste)'
