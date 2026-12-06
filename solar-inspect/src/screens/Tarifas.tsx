@@ -5,7 +5,7 @@ import { Chips, Seletor } from '../components/Filtros';
 import GestaoShell, { TabelaResp, card } from '../components/GestaoShell';
 import { btnPrimary, btnSecondary } from '../components/ScreenShell';
 import { hoje } from '../lib/campo';
-import { DIAS_PADRAO, IDADES_PADRAO, descontoDisponivel, type Desconto, carregarIdades, faixas, salvarIdades, validarIdades, type Idades, alternarTarifa, brl, dataLonga, listarTarifas, obterTarifa, rotuloDias, salvarTarifa, somar, tarifaDe, validarTarifa, type Tarifa } from '../lib/precos';
+import { DIAS_PADRAO, IDADES_PADRAO, avistaDisponivel, carregarAvista, salvarAvista, descontoDisponivel, type Desconto, carregarIdades, faixas, salvarIdades, validarIdades, type Idades, alternarTarifa, brl, dataLonga, listarTarifas, obterTarifa, rotuloDias, salvarTarifa, somar, tarifaDe, validarTarifa, type Tarifa } from '../lib/precos';
 import { useUnidades } from '../lib/usePrecos';
 import { Dias } from '../components/Filtros';
 import { usePerfilPermitido } from '../lib/useAdmin';
@@ -13,6 +13,45 @@ import { AbasPrecos, AvisoPrototipo, Carregando, Falha, SemChale, campo, num, ro
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
 const ultimaNoite = (t: Tarifa) => somar(t.fim, -1);
+
+/** Desconto à vista (Pix ou dinheiro) da pousada do chalé: um percentual só, sobre o total, no sinal e no saldo. Não soma com o desconto por permanência. */
+function DescontoAvista({ unidade }: { unidade: number }) {
+  const [pc, setPc] = useState<string | null>(null);
+  const [orig, setOrig] = useState<number | null>(null);
+  const [msg, setMsg] = useState<{ t: string; erro?: boolean } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => {
+    setPc(null); setMsg(null);
+    carregarAvista(unidade).then((v) => { setOrig(v); setPc(String(v).replace('.', ',')); }).catch(() => { setOrig(null); setPc(''); });
+  }, [unidade]);
+  if (pc === null) return null;
+  const valor = num(pc);
+  const invalido = valor === null || valor < 0 || valor > 50;
+  async function salvar() {
+    if (valor === null || invalido) return;
+    setOcupado(true); setMsg(null);
+    const r = await salvarAvista(unidade, valor);
+    setOcupado(false);
+    if (!r.ok) return setMsg({ t: r.erro, erro: true });
+    setOrig(valor); setMsg({ t: valor ? `Desconto à vista de ${String(valor).replace('.', ',')}% salvo.` : 'Desconto à vista desligado.' });
+  }
+  return (
+    <section className={`${card} flex flex-col gap-3 p-4`} aria-label="Desconto à vista" data-avista>
+      <h2 className={secao}>Desconto à vista (Pix ou dinheiro)</h2>
+      {!avistaDisponivel || orig === null ? <p className="text-[0.8125rem] text-fg-3">O desconto à vista fica disponível quando o banco for atualizado.</p> : (
+        <>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className={`${rotC} w-40`}>Desconto (%)<input inputMode="decimal" className={curto} value={pc} onChange={(e) => { setPc(e.target.value); setMsg(null); }} aria-label="Percentual do desconto à vista" /></label>
+            <button type="button" className={`${btnPrimary} !w-auto`} disabled={ocupado || invalido || valor === orig} onClick={salvar}>{ocupado ? 'Salvando…' : 'Salvar desconto'}</button>
+          </div>
+          {invalido && <p role="alert" className="text-[0.75rem] text-warning">O desconto vai de 0 a 50%. Use 0 para não dar desconto.</p>}
+          {msg && <p role={msg.erro ? 'alert' : 'status'} className={`text-[0.8125rem] ${msg.erro ? 'text-error' : 'text-available'}`}>{msg.t}</p>}
+          <p className="text-[0.75rem] text-fg-3">Vale para toda a pousada, em qualquer estadia (inclusive pacote e feriado). Incide sobre o <strong className="font-medium text-fg-2">total</strong> e aparece no sinal por Pix, que já sai com o desconto, e no saldo do check-in pago em Pix ou dinheiro. Não soma com o desconto por permanência: vale o maior dos dois. 0 = sem desconto.</p>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** T39 — Tarifas por período: o valor-base de cada época. Só o ADMIN altera; desativar tira de venda sem perder o histórico. */
 export function T39Tarifas() {
@@ -55,6 +94,7 @@ export function T39Tarifas() {
         <Chips rotulo="Situação" valor={filtro} onChange={setFiltro} opcoes={[{ valor: 'todas', label: 'Todas' }, { valor: 'ativas', label: 'Ativas' }, { valor: 'inativas', label: 'Inativas' }]} />
       </div>
       {erro && <p role="alert" className="text-sm text-error">{erro}</p>}
+      <DescontoAvista unidade={un.atual.id} />
       {!ts ? <Carregando />
         : lista.length === 0 ? <p className="rounded-xl border border-dashed border-line-2 p-8 text-center text-[0.8125rem] text-fg-2">Nenhuma tarifa neste filtro.</p>
         : (

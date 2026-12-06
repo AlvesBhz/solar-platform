@@ -1,9 +1,5 @@
 /* Textos da página de reserva em inglês e espanhol (linguagem de hotelaria). Gerado por gen_i18n_reserva.py; carrega depois de i18n.js. */
 I18N.add({
- "−{pc}% por permanência": [
-  "−{pc}% long-stay discount",
-  "−{pc}% por estancia prolongada"
- ],
  "← Voltar ao site": [
   "← Back to the website",
   "← Volver al sitio"
@@ -456,9 +452,9 @@ I18N.add({
   "Code copied",
   "Código copiado"
  ],
- "Depois de pagar, envie o comprovante pelo WhatsApp. A equipe confere o pagamento e confirma a reserva pelo e-mail <b>{email}</b>. Sem o sinal até {hora}, as datas voltam a ficar disponíveis. O saldo de {saldo} é pago no check-in.": [
-  "After paying, send the payment receipt via WhatsApp. Our team verifies the payment and confirms your booking by email at <b>{email}</b>. If the deposit is not received by {hora}, the dates are released. The balance of {saldo} is due at check-in.",
-  "Después de pagar, envía el comprobante por WhatsApp. Nuestro equipo verifica el pago y confirma la reserva por correo a <b>{email}</b>. Si no recibimos el anticipo antes de las {hora}, las fechas se liberan. El saldo de {saldo} se paga en el check-in."
+ "Depois de pagar, envie o comprovante pelo WhatsApp. A equipe confere o pagamento e confirma a reserva pelo e-mail <b>{email}</b>. Sem o sinal até {hora}, as datas voltam a ficar disponíveis. ": [
+  "After paying, send the payment receipt via WhatsApp. Our team verifies the payment and confirms your booking by email at <b>{email}</b>. If the deposit is not received by {hora}, the dates are released. ",
+  "Después de pagar, envía el comprobante por WhatsApp. Nuestro equipo verifica el pago y confirma la reserva por correo a <b>{email}</b>. Si no recibimos el anticipo antes de las {hora}, las fechas se liberan. "
  ],
  "Enviar comprovante": [
   "Send receipt",

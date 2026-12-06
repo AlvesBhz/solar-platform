@@ -6,7 +6,7 @@ const { execFileSync } = require('node:child_process');
 const path = require('node:path');
 const R = path.resolve(__dirname, '../..');
 execFileSync('psql', ['-qd', 'postgres', '-c', 'drop database if exists site_e2e', '-c', 'create database site_e2e'], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
-for (const f of ['solar-inspect/database/simulado_supabase.sql', 'site/database/schema.sql', 'site/database/seed_exemplo.sql', 'solar-inspect/database/migracao_vistorias.sql', 'site/database/migracao_precos_gestao.sql', 'site/database/migracao_pacotes.sql', 'site/database/migracao_desconto_permanencia.sql'])
+for (const f of ['solar-inspect/database/simulado_supabase.sql', 'site/database/schema.sql', 'site/database/seed_exemplo.sql', 'solar-inspect/database/migracao_vistorias.sql', 'site/database/migracao_precos_gestao.sql', 'site/database/migracao_pacotes.sql', 'site/database/migracao_antissequestro.sql', 'site/database/migracao_desconto_permanencia.sql', 'site/database/migracao_desconto_avista.sql'])
   execFileSync('psql', ['-qd', 'site_e2e', '-v', 'ON_ERROR_STOP=1', '-f', path.join(R, f)], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' }, stdio: ['ignore', 'ignore', 'inherit'] });
 execFileSync('psql', ['-qd', 'site_e2e', '-c', `insert into "SE"."SIT_PACOTE" ("ID_UNIDADE", "NM_PACOTE", "DT_CHECKIN", "QTDE_NOITES", "VL_TOTAL")
   select "ID_UNIDADE", 'Natal 2026', '2026-12-24', n, v from "SE"."SIT_UNIDADE", (values (3, 2400), (4, 2900)) x(n, v) where "CD_UNIDADE" = 'casa-do-mirante';
@@ -82,6 +82,24 @@ function rpc(fn, corpo) {
   ok(/R\$\s?4\.675/.test(await p.locator('#rT').innerText()) && /−25% por permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: 3 noites de fim de semana comum mostram o desconto de 25% na última (R$ 5.100 − 425 = R$ 4.675)');
   await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-25&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
   ok(/R\$\s?3\.400/.test(await p.locator('#rT').innerText()) && !/permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: 2 noites seguem sem desconto (R$ 3.400)');
+  // desconto à vista de 10% (definido no sistema): 3 noites sex→seg com a permanência de 25% (R$ 4.675); 10% de R$ 5.100 = 510 > 425, vale só o à vista
+  execFileSync('psql', ['-qd', 'site_e2e', '-c', `update "SE"."SIT_PROPRIEDADE" set "VL_PERCENTUAL_DESCONTO_AVISTA" = 10`], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
+  await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-26&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
+  const tot = await p.locator('.tot').innerText();
+  ok(/Total \(cartão\)\s*R\$\s?4\.675/.test(tot) && /À vista, Pix ou dinheiro \(−10%\)\s*R\$\s?4\.590/.test(tot), 'reserva.html: total do cartão R$ 4.675 e à vista R$ 4.590 (−10%)');
+  ok(/Sinal por Pix \(50% do total à vista\)\s*R\$\s?2\.295/.test(tot) && /Saldo no check-in: Pix ou dinheiro\s*R\$\s?2\.295/.test(tot) && /Saldo no check-in: cartão\s*R\$\s?2\.380/.test(tot), 'reserva.html: sinal R$ 2.295 (já com desconto), saldo R$ 2.295 em Pix ou dinheiro e R$ 2.380 no cartão');
+  ok(/−25% por permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: a lista de noites é a do cartão (com a permanência); o total à vista é o outro, sem somar os dois');
+  // a consulta da página inicial mostra o mesmo (total do cartão, à vista, sinal e os dois saldos)
+  await p.goto(BASE + '/index.html'); await p.waitForTimeout(800);
+  await p.evaluate(() => openBkPopup(new Event('click'))); await p.waitForTimeout(300);
+  await p.evaluate(() => { const s = Booking.getState(); s.checkin = new Date(2027, 3, 23); s.checkout = new Date(2027, 3, 26); Booking.updateDisplays(); Disponibilidade.consultar(); });
+  await p.waitForTimeout(1500);
+  const wid = await p.locator('#bkResult').innerText();
+  ok(/Total \(cartão\)\s*R\$\s?4\.675/.test(wid) && /À vista, Pix ou dinheiro \(−10%\)\s*R\$\s?4\.590/.test(wid) && /Sinal por Pix \(50% do total à vista\)\s*R\$\s?2\.295/.test(wid) && /cartão\s*R\$\s?2\.380/.test(wid), 'página inicial: a consulta mostra total do cartão, à vista, sinal com desconto e os dois saldos');
+  // sem desconto à vista (0%): a tela volta ao que era
+  execFileSync('psql', ['-qd', 'site_e2e', '-c', `update "SE"."SIT_PROPRIEDADE" set "VL_PERCENTUAL_DESCONTO_AVISTA" = 0`], { env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
+  await p.goto(BASE + '/reserva.html?ci=2027-04-23&co=2027-04-26&a=2&c=0&m=0&b=0'); await p.waitForTimeout(1500);
+  ok(!(await p.locator('#rowAv').isVisible()) && /R\$\s?4\.675/.test(await p.locator('#rT').innerText()) && /permanência/.test(await p.locator('#rNoites').innerText()), 'reserva.html: com 0% some a linha à vista e volta a valer a permanência');
   await b.close();
   console.log(`${n - f}/${n} ok`); process.exit(f ? 1 : 0);
 })();

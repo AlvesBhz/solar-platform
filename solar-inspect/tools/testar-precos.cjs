@@ -23,7 +23,7 @@ const somar = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDa
 const psql = (args, input) => execFileSync('psql', ['-v', 'ON_ERROR_STOP=1', '-q', '-At', ...args], { input, encoding: 'utf8', env: { ...process.env, PGOPTIONS: '-c client_min_messages=warning' } });
 function montarBanco() {
   psql(['-d', 'postgres', '-c', `drop database if exists ${DB}`, '-c', `create database ${DB}`]);
-  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_desconto_permanencia.sql`]) psql(['-d', DB, '-f', f]);
+  for (const f of [`${INSPECT}/simulado_supabase.sql`, `${SITE}/schema.sql`, `${SITE}/seed_exemplo.sql`, `${INSPECT}/migracao_vistorias.sql`, `${SITE}/migracao_precos_gestao.sql`, `${SITE}/migracao_pacotes.sql`, `${SITE}/migracao_antissequestro.sql`, `${SITE}/migracao_desconto_permanencia.sql`, `${SITE}/migracao_desconto_avista.sql`]) psql(['-d', DB, '-f', f]);
   psql(['-d', DB], `
     insert into auth.users (id, email) values ('${UIDS.GESTOR}', 'g@x.invalid'), ('${UIDS.ADMIN}', 'a@x.invalid');
     insert into "SE"."VST_USUARIO" ("ID_USUARIO", "NM_USUARIO", "CD_LOGIN", "TP_PERFIL", "SG_ATIVO") values
@@ -32,7 +32,7 @@ function montarBanco() {
       select "ID_UNIDADE", (now() at time zone 'America/Sao_Paulo')::date + 3, (now() at time zone 'America/Sao_Paulo')::date + 5, 'MANUTENCAO' from "SE"."SIT_UNIDADE" where "CD_UNIDADE" = 'casa-do-mirante';`);
 }
 const lit = (v) => v === null || v === undefined ? 'NULL' : Array.isArray(v) ? `ARRAY[${v.map(lit).join(',')}]::${typeof v[0] === 'number' ? 'smallint' : 'date'}[]` : typeof v === 'number' || typeof v === 'boolean' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
-const TABELA = new Set(['prc_unidades', 'prc_tarifas', 'prc_ajustes', 'prc_ocupacao', 'prc_calcular', 'prc_pacotes', 'prc_idades', 'prc_descontos']);
+const TABELA = new Set(['prc_unidades', 'prc_tarifas', 'prc_ajustes', 'prc_ocupacao', 'prc_calcular', 'prc_pacotes', 'prc_idades', 'prc_descontos', 'prc_avista']);
 function chamarRpc(perfil, fn, corpo) {
   const args = Object.entries(corpo || {}).map(([k, v]) => `${k} => ${k === 'p_regras' ? `'${JSON.stringify(v).replace(/'/g, "''")}'::jsonb` : lit(v)}`).join(', ');
   const chamada = `"SE".${fn}(${args})`;
@@ -236,6 +236,28 @@ function servidor(page, perfil, perdidos, chamadas) {
   await datas.nth(0).fill('2027-12-25');
   txt = await resultado();
   ok(/não vende/.test(txt) && /só em pacote/.test(txt), 'simulador: estadia que não é um dos pacotes não é vendida');
+  // desconto à vista: percentual da pousada, definido no sistema, aparece no simulador (sobre o total, sinal e saldo)
+  await abrir(p, '/admin/tarifas');
+  const av = p.locator('[data-avista]');
+  ok(await av.isVisible() && await av.getByLabel('Percentual do desconto à vista').inputValue() === '0', 'tarifas: o desconto à vista aparece zerado (sem desconto)');
+  await av.getByLabel('Percentual do desconto à vista').fill('60');
+  ok(await av.getByRole('button', { name: 'Salvar desconto' }).isDisabled() && /vai de 0 a 50/.test(await av.innerText()), 'acima de 50%: avisa e bloqueia salvar');
+  await av.getByLabel('Percentual do desconto à vista').fill('10');
+  await av.getByRole('button', { name: 'Salvar desconto' }).click();
+  await p.waitForTimeout(700);
+  ok(sql(`select "VL_PERCENTUAL_DESCONTO_AVISTA"::numeric(5,0) from "SE"."SIT_PROPRIEDADE" limit 1`) === '10', 'o percentual fica gravado na pousada');
+  ok(/Desconto à vista de 10% salvo/.test(await av.innerText()), 'confirma que salvou');
+  await abrir(p, '/admin/simulador');
+  await datas.nth(0).fill('2027-12-24'); await datas.nth(1).fill('2027-12-27');
+  txt = await resultado();
+  ok(/À vista, Pix ou dinheiro \(−10%\)/.test(txt) && /R\$\s?2\.160/.test(txt) && /Total \(cartão\)/.test(txt) && /R\$\s?2\.400/.test(txt), 'simulador: pacote de R$ 2.400 com 10% à vista: R$ 2.160 (o total do cartão segue R$ 2.400)');
+  ok(/Sinal pelo Pix \(50% do total à vista\)/.test(txt) && /R\$\s?1\.080/.test(txt) && /Saldo no check-in: Pix ou dinheiro/.test(txt) && /Saldo no check-in: cartão/.test(txt) && /R\$\s?1\.320/.test(txt), 'simulador: sinal R$ 1.080 já com desconto; saldo R$ 1.080 em Pix ou dinheiro e R$ 1.320 no cartão');
+  await foto(p, 'T40-avista');
+  await abrir(p, '/admin/tarifas');
+  await p.locator('[data-avista]').getByLabel('Percentual do desconto à vista').fill('0');
+  await p.locator('[data-avista]').getByRole('button', { name: 'Salvar desconto' }).click();
+  await p.waitForTimeout(600);
+  ok(sql(`select "VL_PERCENTUAL_DESCONTO_AVISTA"::numeric(5,0) from "SE"."SIT_PROPRIEDADE" limit 1`) === '0', 'zerar desliga o desconto à vista');
   await abrir(p, '/admin/pacotes');
   for (let i = 0; i < 2; i++) { await p.locator('section[aria-label=Pacotes]').getByRole('button', { name: 'Desativar' }).first().click(); await p.waitForTimeout(600); }
   ok(Number(sql(`select count(*) from "SE"."SIT_PACOTE" where "SG_ATIVO"`)) === 0, 'Desativar tira os pacotes da venda');
