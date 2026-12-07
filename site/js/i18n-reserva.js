@@ -324,6 +324,10 @@ I18N.add({
   "The check-in date has already passed.",
   "La fecha de check-in ya pasó."
  ],
+ "Digite o valor do sinal:": [
+  "Enter the deposit amount:",
+  "Escriba el valor de la seña:"
+ ],
  "A estadia passa do máximo de noites permitido.": [
   "The stay exceeds the maximum number of nights.",
   "La estadía supera el máximo de noches permitido."
