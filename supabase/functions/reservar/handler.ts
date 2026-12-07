@@ -35,11 +35,11 @@ async function hash(texto: string): Promise<string> {
 }
 
 const CHALE = "casa-do-mirante";
-const MAX_NOITES = 7;
+const MAX_NOITES = 60;                          // teto de sanidade; o máximo de verdade (cadastro da propriedade) é conferido no banco
 const MOTIVOS: Record<string, string> = {
   datas_invalidas: "O check-out precisa ser depois do check-in.",
   data_passada: "A data de check-in já passou.",
-  estadia_longa: "A estadia passa do máximo de 7 noites.",
+  estadia_longa: "A estadia passa do máximo de noites permitido.",
   unidade_inativa: "O chalé não está disponível no momento.",
   capacidade: "O chalé recebe até 2 adultos e 2 crianças.",
   sem_tarifa: "A agenda ainda não está aberta para essas datas.",
@@ -82,7 +82,7 @@ export function validar(corpo: any): { pedido?: Pedido; erros: string[] } {
   const criancasMaiores = r.criancasMaiores === undefined ? 0 : inteiro(r.criancasMaiores); // 9 a 13 anos
   const totalVisto = Number.isFinite(Number(r.totalVisto)) && Number(r.totalVisto) > 0 ? Number(r.totalVisto) : null; // total que o hóspede viu na tela
   if (!checkin || !checkout || checkout <= checkin) erros.push("datas inválidas");
-  else if ((Date.parse(checkout) - Date.parse(checkin)) / 864e5 > MAX_NOITES) erros.push("estadia acima de 7 noites");
+  else if ((Date.parse(checkout) - Date.parse(checkin)) / 864e5 > MAX_NOITES) erros.push("estadia acima do máximo de noites");
   if (!(adultos >= 1 && adultos <= 2) || !(criancas >= 0) || !(bebes >= 0) || !(criancasMaiores >= 0) || criancas + criancasMaiores + bebes > 2) erros.push("hóspedes inválidos");
 
   const nome = texto(t.nome, 120), email = texto(t.email, 160).toLowerCase(), telefone = texto(t.telefone, 30);
