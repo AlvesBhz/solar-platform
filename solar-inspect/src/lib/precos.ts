@@ -189,6 +189,14 @@ export async function salvarSemana(unidade: number, v: Semana): Promise<Resultad
   const { error } = await supabase!.rpc('prc_salvar_semana', { p_id_unidade: unidade, p_so_uma: v.soUma, p_pc: v.pc, p_dias: [...new Set(v.dias)].sort() });
   return error ? falha(error) : { ok: true };
 }
+/** Máximo de noites por reserva (cadastro da propriedade; vale no site, no Pix e no simulador). */
+export async function salvarMaxNoites(unidade: number, noites: number): Promise<Resultado> {
+  if (!Number.isInteger(noites) || noites < 1 || noites > 60) return { ok: false, erro: 'O máximo vai de 1 a 60 noites.' };
+  if (!REAL) { if (unidade === DEMO_UNIDADE.id) DEMO_UNIDADE.maxNoites = noites; return espera({ ok: true }); }
+  const { error } = await supabase!.rpc('prc_salvar_max_noites', { p_id_unidade: unidade, p_noites: noites });
+  unidadesP = null;                                                  // a lista de chalés é guardada por 5 minutos: força reler
+  return error ? falha(error) : { ok: true };
+}
 /** Troca todas as regras do chalé de uma vez. */
 export async function salvarDescontos(unidade: number, ds: Desconto[]): Promise<Resultado> {
   const e = validarDescontos(ds);

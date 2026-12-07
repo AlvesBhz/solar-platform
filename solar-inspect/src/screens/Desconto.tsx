@@ -5,7 +5,7 @@ import { Dias, Seletor } from '../components/Filtros';
 import GestaoShell, { card } from '../components/GestaoShell';
 import { btnPrimary, btnSecondary } from '../components/ScreenShell';
 import { hoje } from '../lib/campo';
-import { brl, carregarSemana, DIAS_SEMANA_PADRAO, descontoDisponivel, rotuloDias, listarDescontos, salvarSemana, semanaDisponivel, listarTarifas, salvarDescontos, tarifaDe, validarDescontos, type Desconto, type Semana } from '../lib/precos';
+import { brl, carregarSemana, DIAS_SEMANA_PADRAO, descontoDisponivel, rotuloDias, listarDescontos, salvarSemana, salvarMaxNoites, semanaDisponivel, listarTarifas, salvarDescontos, tarifaDe, validarDescontos, type Desconto, type Semana } from '../lib/precos';
 import { usePerfilPermitido } from '../lib/useAdmin';
 import { useUnidades } from '../lib/usePrecos';
 import { AbasPrecos, AvisoPrototipo, Carregando, Falha, SemChale, num } from './Precos';
@@ -48,6 +48,31 @@ function DiasDeSemana({ uid, avisar }: { uid: number; avisar: (t: string, erro?:
           {sujo && <button type="button" className={`${btnSecondary} max-sm:flex-1 sm:!w-auto`} onClick={() => { setSoUma(orig.soUma); setPc(pcTxt(orig.pc)); setDias(orig.dias); }}>Desfazer</button>}
         </div>
       </>)}
+    </section>
+  );
+}
+
+/** Máximo de noites por reserva: acima disso o site e o Pix recusam (o simulador também). Só o ADMIN altera. */
+function MaximoNoites({ uid, atual, avisar, aoSalvar }: { uid: number; atual: number; avisar: (t: string, erro?: boolean) => void; aoSalvar: () => void }) {
+  const [v, setV] = useState(String(atual));
+  const [ocupado, setOcupado] = useState(false);
+  useEffect(() => { setV(String(atual)); }, [atual, uid]);
+  const n = Number(v);
+  const erro = !Number.isInteger(n) || n < 1 || n > 60 ? 'O máximo vai de 1 a 60 noites.' : '';
+  async function salvar() {
+    setOcupado(true); const r = await salvarMaxNoites(uid, n); setOcupado(false);
+    if (!r.ok) return avisar(r.erro, true);
+    avisar('Máximo de noites salvo. Já vale no site e no Pix.'); aoSalvar();
+  }
+  return (
+    <section className={`${card} flex max-w-3xl flex-col gap-3 p-4 sm:p-5`} aria-label="Máximo de noites" data-max-noites>
+      <h2 className="ui-secao">Máximo de noites por reserva</h2>
+      <p className="text-[0.8125rem] text-fg-2">Estadias acima disso são recusadas. Para vender Natal e Réveillon na mesma reserva, use ao menos 11 noites.</p>
+      <label className="ui-rotulo w-44">Noites<input inputMode="numeric" className="ui-campo" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} aria-label="Máximo de noites por reserva" /></label>
+      {erro && <p className="text-[0.8125rem] text-warning" role="alert">{erro}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={`${btnPrimary} max-sm:flex-1 sm:!w-auto`} disabled={n === atual || !!erro || ocupado} onClick={salvar}><Icon icon="solar:diskette-linear" width={18} aria-hidden="true" />{ocupado ? 'Salvando…' : 'Salvar máximo'}</button>
+      </div>
     </section>
   );
 }
@@ -140,6 +165,7 @@ export function T47Desconto() {
           )}
         </section>
         <DiasDeSemana uid={un.atual.id} avisar={(t, erro) => setAviso({ t, erro })} />
+        <MaximoNoites uid={un.atual.id} atual={un.atual.maxNoites} avisar={(t, erro) => setAviso({ t, erro })} aoSalvar={un.tentarDeNovo} />
       </>)}
     </GestaoShell>
   );

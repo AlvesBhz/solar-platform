@@ -324,9 +324,9 @@ I18N.add({
   "The check-in date has already passed.",
   "La fecha de check-in ya pasó."
  ],
- "A estadia passa do máximo de 7 noites.": [
-  "The stay exceeds the 7-night maximum.",
-  "La estadía supera el máximo de 7 noches."
+ "A estadia passa do máximo de noites permitido.": [
+  "The stay exceeds the maximum number of nights.",
+  "La estadía supera el máximo de noches permitido."
  ],
  "A agenda ainda não está aberta para essas datas.": [
   "Bookings are not yet open for these dates.",
