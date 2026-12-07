@@ -211,6 +211,8 @@ function resumoDescontos(l: any) {
     ? { percentual: pcAvista, valor_total_pix_ou_dinheiro: l.vl_total_avista, economia: l.vl_desconto_avista,
         regra: "desconto à vista (Pix ou dinheiro) sobre o total, no sinal e no saldo; substitui o desconto progressivo, que não soma" }
     : null;
+  if (l && l.disponivel === false) return { pacote, descontos: [], valor_total_descontos: 0, a_vista: null,
+    nota: "Datas indisponíveis: sem cálculo de valor nem de desconto. Para os descontos cadastrados, veja politicas_hospedagem." };
   return {
     pacote,
     descontos: itens,
