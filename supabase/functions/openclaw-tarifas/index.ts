@@ -57,6 +57,7 @@ const MOTIVOS: Record<string, string> = {
   sem_chegada: "Não há check-in nessa data.",
   sem_saida: "Não há check-out nessa data.",
   min_noites: "A estadia tem menos noites que o mínimo exigido para essas datas.",
+  pacote: "Essas datas usam noites de um pacote: a estadia precisa conter o pacote completo (ou ser exatamente ele) e não pode começar no meio dele. Ofereça o pacote ou datas que o contenham inteiro.",
   ocupado: "As datas já estão reservadas ou bloqueadas.",
 };
 
@@ -128,7 +129,7 @@ const FERRAMENTAS = [
     description:
       "Regras da casa cadastradas no banco do Solar do Espinhaço: horário de check-in e check-out, capacidade do chalé, " +
       "faixas de idade de bebês e crianças, máximo de noites por reserva online, percentual do sinal, tempo para pagar o sinal, " +
-      "taxa de limpeza, prazo de arrependimento e regras de remarcação. Use quando perguntarem sobre horários, quantas pessoas cabem, " +
+      "taxa de limpeza, regra de uma diária em dia de semana, descontos cadastrados (progressivo e à vista), prazo de arrependimento e regras de remarcação. Use quando perguntarem sobre horários, quantas pessoas cabem, " +
       "idade das crianças, sinal, cancelamento, desistência ou remarcação.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -166,6 +167,8 @@ async function consultarEstadia(a: Record<string, unknown>) {
     media_por_noite: l.vl_medio_noite,
     sinal_para_reservar: l.vl_sinal,
     noite_a_noite: (l.ds_detalhe ?? []).map((n: any) => ({ data: n.dt_ref, dia: diaSemana(n.dt_ref), tarifa: n.nm_tarifa, valor: n.vl_noite,
+      ...(n.nm_pacote ? { pacote: n.nm_pacote } : {}),
+      ...(Number(n.vl_acrescimo) > 0 ? { acrescimo_uma_diaria: n.vl_acrescimo, acrescimo_percentual: n.pc_acrescimo } : {}),
       ...(Number(n.vl_desconto) > 0 ? { desconto: n.vl_desconto, desconto_percentual: n.pc_desconto } : {}) })),
     ...resumoDescontos(l),
     regras_idade: (regras as any[])[0] ?? null,
@@ -194,19 +197,19 @@ async function calendarioTarifas(a: Record<string, unknown>) {
 }
 
 // descontos cadastrados no banco, sempre lidos de consultar_disponibilidade (mesma conta do site e do Inspect):
-// · por permanência (SIT_TARIFA_DESCONTO): % na última noite, já abatido do valor_total;
+// · progressivo (SIT_DESCONTO_PROGRESSIVO): % na última noite, se ela for de fim de semana, já abatido do valor_total;
 // · à vista, Pix ou dinheiro (SIT_PROPRIEDADE.VL_PERCENTUAL_DESCONTO_AVISTA): % sobre o total, vale no sinal e no saldo;
-//   não soma com o de permanência (vale o maior). Sem a migração aplicada, os campos vêm ausentes = sem desconto à vista.
+//   não soma com o progressivo (vale o maior). Sem a migração aplicada, os campos vêm ausentes = sem desconto à vista.
 function resumoDescontos(l: any) {
   const det = l?.ds_detalhe ?? [];
   const itens = det.filter((n: any) => Number(n.vl_desconto) > 0)
-    .map((n: any) => ({ data: n.dt_ref, percentual: n.pc_desconto, valor: n.vl_desconto, regra: "desconto por permanência (aplicado na última noite)" }));
+    .map((n: any) => ({ data: n.dt_ref, percentual: n.pc_desconto, valor: n.vl_desconto, regra: "desconto progressivo (aplicado na última noite)" }));
   const pacote = det.find((n: any) => n.nm_pacote)?.nm_pacote ?? null;
   const pcAvista = Number(l?.pc_avista ?? 0);
   const valeAvista = l?.tp_desconto === "AVISTA" && Number(l?.vl_desconto_avista) > 0;
   const a_vista = valeAvista
     ? { percentual: pcAvista, valor_total_pix_ou_dinheiro: l.vl_total_avista, economia: l.vl_desconto_avista,
-        regra: "desconto à vista (Pix ou dinheiro) sobre o total, no sinal e no saldo; substitui o desconto por permanência, que não soma" }
+        regra: "desconto à vista (Pix ou dinheiro) sobre o total, no sinal e no saldo; substitui o desconto progressivo, que não soma" }
     : null;
   return {
     pacote,
@@ -214,9 +217,9 @@ function resumoDescontos(l: any) {
     valor_total_descontos: itens.reduce((t: number, i: any) => t + Number(i.valor), 0),
     a_vista,
     nota: [
-      itens.length ? (valeAvista ? "Desconto por permanência já abatido do valor_total (pagamento no cartão)." : "Desconto por permanência já abatido do valor_total.") : "",
+      itens.length ? (valeAvista ? "Desconto progressivo já abatido do valor_total (pagamento no cartão)." : "Desconto progressivo já abatido do valor_total.") : "",
       valeAvista ? `Pagando em Pix ou dinheiro, vale o desconto à vista de ${pcAvista}%: total ${l.vl_total_avista} (sinal já calculado sobre esse total).`
-        : pcAvista > 0 ? `Há desconto à vista de ${pcAvista}% cadastrado, mas nesta estadia o desconto por permanência é maior e é o que vale.`
+        : pcAvista > 0 ? `Há desconto à vista de ${pcAvista}% cadastrado, mas nesta estadia o desconto progressivo é maior e é o que vale.`
         : "Não há desconto à vista (Pix ou dinheiro) cadastrado no momento.",
       !itens.length && !valeAvista ? "Nenhum desconto cadastrado se aplica a esta estadia." : "",
     ].filter(Boolean).join(" "),
@@ -226,11 +229,12 @@ function resumoDescontos(l: any) {
 const hora = (t: string | null) => (t ? t.slice(0, 5).replace(/^0/, "").replace(":00", "h").replace(":", "h") : null);
 
 async function politicasHospedagem() {
-  const [props, unids, regras] = await Promise.all([
+  const [props, unids, regras, progressivo] = await Promise.all([
     tabela("SIT_PROPRIEDADE", "HR_CHECKIN,HR_CHECKOUT,NO_IDADE_MAX_BEBE,NO_IDADE_MAX_CRIANCA_MENOR,NO_IDADE_MAX_CRIANCA," +
-      "QTDE_MAX_NOITES,VL_PERCENTUAL_SINAL,QTDE_MINUTOS_PRE_RESERVA,QTDE_DIAS_LIMITE_REMARCACAO,QTDE_MESES_VALIDADE_CREDITO,QTDE_DIAS_ARREPENDIMENTO", "&ID_PROPRIEDADE=eq.1"),
-    tabela("SIT_UNIDADE", "NM_UNIDADE,QTDE_MAX_HOSPEDES,QTDE_MAX_ADULTOS,QTDE_MAX_CRIANCAS,VL_TAXA_LIMPEZA", `&CD_UNIDADE=eq.${UNIDADE}`),
+      "QTDE_MAX_NOITES,VL_PERCENTUAL_SINAL,QTDE_MINUTOS_PRE_RESERVA,QTDE_DIAS_LIMITE_REMARCACAO,QTDE_MESES_VALIDADE_CREDITO,QTDE_DIAS_ARREPENDIMENTO,VL_PERCENTUAL_DESCONTO_AVISTA", "&ID_PROPRIEDADE=eq.1"),
+    tabela("SIT_UNIDADE", "ID_UNIDADE,NM_UNIDADE,QTDE_MAX_HOSPEDES,QTDE_MAX_ADULTOS,QTDE_MAX_CRIANCAS,VL_TAXA_LIMPEZA,SG_SEMANA_UMA_DIARIA,PC_ACRESCIMO_SEMANA,NO_DIAS_SEMANA", `&CD_UNIDADE=eq.${UNIDADE}`),
     rpc("consultar_regras_hospedes", { p_cd_unidade: UNIDADE }).catch(() => []),
+    tabela("SIT_DESCONTO_PROGRESSIVO", "ID_UNIDADE,QTDE_NOITES,PC_DESCONTO", "&order=QTDE_NOITES").catch(() => []),
   ]);
   const p = props[0], u = unids[0];
   if (!p || !u) return { erro: "Políticas não encontradas; encaminhar ao anfitrião." };
@@ -244,6 +248,16 @@ async function politicasHospedagem() {
     reserva: { max_noites_online: p.QTDE_MAX_NOITES, sinal_percentual: Number(p.VL_PERCENTUAL_SINAL),
       minutos_para_pagar_sinal: p.QTDE_MINUTOS_PRE_RESERVA, taxa_limpeza: Number(u.VL_TAXA_LIMPEZA),
       observacao: "O sinal garante as datas; o saldo e a forma de pagamento são combinados com o anfitrião. Estadia mais longa: anfitrião." },
+    dias_de_semana: { dias: (u.NO_DIAS_SEMANA ?? []).map((d: number) => ["", "seg", "ter", "qua", "qui", "sex", "sáb", "dom"][d]),
+      regra: u.SG_SEMANA_UMA_DIARIA
+        ? `A política é de 2 diárias. Uma diária só nesses dias de semana, com acréscimo de ${Number(u.PC_ACRESCIMO_SEMANA)}% sobre a noite (não vale em pacote nem em noite de valor fixado). Duas ou mais noites de semana pelo valor normal.`
+        : "Sem regra especial de uma diária em dia de semana." },
+    descontos: {
+      progressivo: progressivo.filter((d: any) => d.ID_UNIDADE === u.ID_UNIDADE).map((d: any) => ({ a_partir_de_noites: d.QTDE_NOITES, percentual_na_ultima_noite: Number(d.PC_DESCONTO) })),
+      progressivo_regra: "Percentual só na última noite, e só se ela for de fim de semana; não vale em pacote nem em noite de valor fixado.",
+      a_vista_percentual: Number(p.VL_PERCENTUAL_DESCONTO_AVISTA ?? 0),
+      a_vista_regra: "Pix ou dinheiro, sobre o total. Não soma com o progressivo: vale o maior. O valor exato de cada estadia sai de consultar_estadia.",
+    },
     desistencia: { dias_arrependimento: p.QTDE_DIAS_ARREPENDIMENTO,
       regra: `Desistência em até ${p.QTDE_DIAS_ARREPENDIMENTO} dias após a reserva, com reembolso integral (direito de arrependimento, CDC art. 49).` },
     remarcacao: { ate_dias_antes_do_checkin: p.QTDE_DIAS_LIMITE_REMARCACAO, credito_valido_meses: p.QTDE_MESES_VALIDADE_CREDITO,
