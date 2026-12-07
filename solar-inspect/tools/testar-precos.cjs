@@ -236,7 +236,7 @@ function servidor(page, perfil, perdidos, chamadas) {
   ok(/R\$\s?2\.900/.test(txt), 'simulador: 24 a 28/12 cobra o pacote de 4 noites, R$ 2.900');
   await datas.nth(0).fill('2027-12-25');
   txt = await resultado();
-  ok(/Venda liberada/.test(txt) && !/só em pacote/.test(txt), 'simulador: estadia que só toca o período do pacote é vendida pela tarifa (pacote opcional)');
+  ok(/vendidas só em pacote/.test(txt) && !/Venda liberada/.test(txt), 'simulador: estadia que começa no meio do pacote não é vendida (só em pacote)');
   // desconto à vista: percentual da pousada, definido no sistema, aparece no simulador (sobre o total, sinal e saldo)
   await abrir(p, '/admin/tarifas');
   const av = p.locator('[data-avista]');
@@ -355,15 +355,15 @@ function servidor(page, perfil, perdidos, chamadas) {
   sql(`delete from "SE"."SIT_DESCONTO_PROGRESSIVO"`);
 
   // dias de semana: só 1 diária com acréscimo (cadastro do chalé) e ordem pacote > progressivo > tarifa
-  await abrir(p, '/admin/desconto');
+  await abrir(p, '/admin/tarifas');
   const sm = p.locator('[data-semana]');
-  ok(await sm.isVisible() && await sm.getByLabel('Só 1 diária em dias de semana').isVisible() && await sm.getByLabel('Só 1 diária em dias de semana').isChecked() === false, 'a aba mostra "Dias de semana" começando desligado');
+  ok(await sm.isVisible() && await sm.getByLabel('Permitir 1 diária em dias de semana').isVisible() && await sm.getByLabel('Permitir 1 diária em dias de semana').isChecked() === false, 'a aba mostra "Dias de semana" começando desligado');
   ok(/1º pacote.*2º desconto progressivo.*3º tarifas normais/s.test(await sm.innerText()), 'a tela explica a ordem: pacote, desconto progressivo, tarifas normais');
-  await sm.getByLabel('Só 1 diária em dias de semana').check();
+  await sm.getByLabel('Permitir 1 diária em dias de semana').check();
   await sm.getByLabel('Acréscimo da diária de semana, em porcentagem').fill('30');
   await sm.getByRole('button', { name: 'Salvar regra' }).click(); await p.waitForTimeout(800);
   ok(sql(`select "SG_SEMANA_UMA_DIARIA" || ':' || "PC_ACRESCIMO_SEMANA"::numeric(5,0) from "SE"."SIT_UNIDADE" limit 1`) === 'true:30', 'a regra de semana fica gravada no banco (1 diária, 30%)');
-  ok(sql(`select count(*) from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-04-19', date '2027-04-21', 2) where motivo = 'semana_uma_diaria'`) === '1', 'o servidor recusa 2 noites só de semana');
+  ok(sql(`select count(*) from "SE".calcular_estadia((select "ID_UNIDADE" from "SE"."SIT_UNIDADE" limit 1), date '2027-04-19', date '2027-04-21', 2) where motivo = 'semana_uma_diaria'`) === '0', 'o servidor não recusa 2 noites só de semana (política de 2 diárias; só a 1 diária leva acréscimo)');
   sql(`update "SE"."SIT_UNIDADE" set "SG_SEMANA_UMA_DIARIA" = false, "PC_ACRESCIMO_SEMANA" = 0`);
 
   // canais (Booking/Airbnb) e datas fechadas

@@ -9,6 +9,8 @@ import { DIAS_PADRAO, IDADES_PADRAO, avistaDisponivel, carregarAvista, salvarAvi
 import { useUnidades } from '../lib/usePrecos';
 import { Dias } from '../components/Filtros';
 import { usePerfilPermitido } from '../lib/useAdmin';
+import { DiasDeSemana, MaximoNoites } from './RegrasChale';
+import AvisoFixo from '../components/AvisoFixo';
 import { AbasPrecos, AvisoPrototipo, Carregando, Falha, SemChale, campo, num, rot } from './Precos';
 
 type Filtro = 'todas' | 'ativas' | 'inativas';
@@ -59,6 +61,7 @@ export function T39Tarifas() {
   const [ts, setTs] = useState<Tarifa[] | null>(null);
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [erro, setErro] = useState('');
+  const [aviso, setAviso] = useState<{ t: string; erro?: boolean } | null>(null);
   const [falhou, setFalhou] = useState(false);
   const un = useUnidades(!!perfil);
   const uid = un.atual?.id;
@@ -83,6 +86,7 @@ export function T39Tarifas() {
     <GestaoShell eyebrow="Cadastros · Site" titulo="Preços"
       acoes={<Link to="/admin/tarifas/nova" className={`${btnPrimary} !w-auto`}><Icon icon="solar:add-circle-linear" width={18} aria-hidden="true" />Nova tarifa</Link>}>
       <AbasPrecos />
+      {aviso && <AvisoFixo texto={aviso.t} erro={aviso.erro} onFechar={() => setAviso(null)} />}
       <AvisoPrototipo />
       <p className="max-w-3xl text-[0.8125rem] text-fg-3">
         Cada tarifa vale para um período e define o valor da noite para o casal. Quando duas tarifas cobrem a mesma noite, vale a de <strong className="font-medium text-fg-2">maior prioridade</strong>.
@@ -95,6 +99,8 @@ export function T39Tarifas() {
       </div>
       {erro && <p role="alert" className="text-sm text-error">{erro}</p>}
       <DescontoAvista unidade={un.atual.id} />
+      <DiasDeSemana uid={un.atual.id} avisar={(t, erro) => setAviso({ t, erro })} />
+      <MaximoNoites uid={un.atual.id} atual={un.atual.maxNoites} avisar={(t, erro) => setAviso({ t, erro })} aoSalvar={un.tentarDeNovo} />
       {!ts ? <Carregando />
         : lista.length === 0 ? <p className="rounded-xl border border-dashed border-line-2 p-8 text-center text-[0.8125rem] text-fg-2">Nenhuma tarifa neste filtro.</p>
         : (
