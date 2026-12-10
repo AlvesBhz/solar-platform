@@ -20,7 +20,7 @@ COPY --from=build /repo/solar-inspect/dist/ ./
 COPY site/ ./site/
 COPY guia-do-hospede/ ./guia-do-hospede/
 # arquivos internos ficam só no repositório; o guia (em revisão) fica fora das buscas
-RUN rm -rf site/database site/claude "site/index - Copia.html" site/*.docx site/*.txt \
+RUN rm -rf site/database site/claude site/*.docx site/*.txt \
  && sed -i '0,/<head>/s//<head>\n<meta name="robots" content="noindex, nofollow">/' guia-do-hospede/index.html
 
 # ── 3. servidor

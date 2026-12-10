@@ -21,6 +21,7 @@ export default function ProtegeCampo({ children, perfis }: { children: ReactNode
       ultima = null;   // só guarda quando libera: um desvio (T03, T35, T04) tem de ser conferido de novo na volta
       if (a.estado === 'sem-sessao') navigate('/login', { replace: true });
       else if (a.estado === 'bloqueado') navigate(`/acesso-indisponivel?motivo=${a.motivo}`, { replace: true });
+      else if (a.mfa) navigate('/conta/2fa', { replace: true });
       else if (a.trocarSenha) navigate('/conta/senha', { replace: true });
       else if (perfis && !perfis.includes(a.perfil)) navigate('/acesso-indisponivel?motivo=sem-permissao', { replace: true });
       else if (!perfis && !a.aceiteLocalizacao) navigate(`/permissao-localizacao?volta=${encodeURIComponent(location.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '') || '/app/unidades')}`, { replace: true });

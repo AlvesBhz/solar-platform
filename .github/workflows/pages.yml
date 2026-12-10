@@ -43,7 +43,7 @@ jobs:
           mkdir -p _publicar/site _publicar/guia-do-hospede
           if [ -d docs ]; then cp -r docs/. _publicar/; fi
           cp -r site/. _publicar/site/
-          rm -rf _publicar/site/database _publicar/site/claude "_publicar/site/index - Copia.html"   # só ficam no repositório
+          rm -rf _publicar/site/database _publicar/site/claude   # só ficam no repositório
           rm -f _publicar/site/*.docx _publicar/site/*.txt
           cp -r guia-do-hospede/. _publicar/guia-do-hospede/                                         # o Guia precisa da pasta database dele (guide.json)
           # Guia em revisão: acessível só por link, fora das buscas (só na cópia publicada; o arquivo do repositório não muda)
