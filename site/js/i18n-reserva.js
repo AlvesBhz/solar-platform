@@ -216,6 +216,10 @@ I18N.add({
   "Please read before booking",
   "Lee antes de reservar"
  ],
+ "Ver todas as políticas da hospedagem (pagamento, crianças e animais)": [
+  "See all stay policies (payment, children and pets)",
+  "Ver todas las políticas del alojamiento (pago, niños y mascotas)"
+ ],
  "Só faça o pagamento do sinal se estiver de acordo com os itens acima.": [
   "Only pay the deposit if you agree with the terms above.",
   "Realiza el pago del anticipo solo si estás de acuerdo con los puntos anteriores."

@@ -2017,3 +2017,17 @@ body.promo-lock { overflow:hidden; }
 /* uma diária em dia de semana: nota do acréscimo */
 .bkr-nota-uma, .nota-uma { margin:.6rem 0 0; padding:.55rem .7rem; border-radius:10px; font-size:.72rem; line-height:1.45; color:#e3d6ae; background:rgba(201,169,110,.12); border:1px solid rgba(201,169,110,.28); }
 .nota-uma[hidden] { display:none; }
+
+/* ─── CTA: preço, pagamento e apoio ─── */
+.cta-oferta { margin-top: 2rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; color: rgba(255,255,255,.78); font-family: var(--font-sans); max-width: 620px; }
+.cta-preco { margin: 0; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; }
+.cta-preco b { font-family: var(--font-serif); font-size: 2.1rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: #fff; margin: 0 .25rem; }
+.cta-preco small { font-size: .75rem; letter-spacing: .04em; text-transform: none; }
+.cta-preco-fds, .cta-cap, .cta-pag { margin: 0; font-size: .82rem; line-height: 1.6; }
+.cta-botoes { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: .8rem 0 .2rem; }
+.cta-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .7rem 1.4rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.4); color: #fff; background: transparent; font: 500 .8rem var(--font-sans); letter-spacing: .04em; text-decoration: none; cursor: pointer; }
+.cta-btn--pri { background: #fff; color: var(--c-pine-deep, #1C2922); border-color: #fff; }
+.cta-btn:hover { opacity: .88; }
+.cta-pag a, .cta-google { color: #fff; text-underline-offset: 3px; }
+.cta-google { font-size: .8rem; letter-spacing: .06em; }
+@media (max-width: 480px) { .cta-preco span { display: block; margin-bottom: .2rem; } }

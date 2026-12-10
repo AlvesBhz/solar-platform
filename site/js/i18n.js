@@ -22,6 +22,18 @@
 window.I18N = (function () {
   /* 'português': ['english', 'español'] */
   var DICT = {
+    /* ── Bloco de preço e reserva (CTA final) ── */
+    'Diárias a partir de': ['Nightly rates from', 'Diarias desde'],
+    '/noite · seg a qui': ['/night · Mon to Thu', '/noche · lun a jue'],
+    'Fim de semana (sex a dom): R$ 1.500/noite · mínimo de 2 noites · pacotes de feriado com valor fechado': ['Weekends (Fri to Sun): R$ 1,500/night · 2-night minimum · holiday packages at a fixed price', 'Fin de semana (vie a dom): R$ 1.500/noche · mínimo 2 noches · paquetes de feriado con precio cerrado'],
+    'Até 4 pessoas: suíte com cama king size para 2 adultos e sofá-cama para até 2 crianças': ['Up to 4 guests: suite with a king-size bed for 2 adults and a sofa bed for up to 2 children', 'Hasta 4 personas: suite con cama king size para 2 adultos y sofá cama para hasta 2 niños'],
+    'Ver disponibilidade e reservar': ['Check availability and book', 'Ver disponibilidad y reservar'],
+    'Dúvidas? Fale no WhatsApp': ['Questions? Message us on WhatsApp', '¿Dudas? Escríbenos por WhatsApp'],
+    'Sinal de 50% via Pix na hora, com QR Code · saldo no check-in ·': ['50% deposit by Pix right away, with a QR code · balance at check-in ·', 'Seña del 50% por Pix al momento, con código QR · saldo en el check-in ·'],
+    'Políticas de cancelamento, crianças e pets': ['Cancellation, children and pet policies', 'Políticas de cancelación, niños y mascotas'],
+    'Ver avaliações no Google →': ['See reviews on Google →', 'Ver reseñas en Google →'],
+    'Políticas da hospedagem': ['Stay policies', 'Políticas del alojamiento'],
+    'Suíte — cama king size sob o telhado de madeira': ['Suite — king-size bed under the wooden roof', 'Suite — cama king size bajo el techo de madera'],
     /* ── Créditos das fotos (autor e licença não mudam) ── */
     'Foto: Clube Trekking Santa Maria · CC BY 2.0': ['Photo: Clube Trekking Santa Maria · CC BY 2.0', 'Foto: Clube Trekking Santa Maria · CC BY 2.0'],
     'Foto: Fábio M. Hayashi · CC BY-SA 3.0': ['Photo: Fábio M. Hayashi · CC BY-SA 3.0', 'Foto: Fábio M. Hayashi · CC BY-SA 3.0'],
@@ -273,7 +285,6 @@ window.I18N = (function () {
     'Piscina noturna — Solar do Espinhaço': ['Pool at night — Solar do Espinhaço', 'Piscina de noche — Solar do Espinhaço'],
     'Trilha pela Cordilheira do Espinhaço': ['Trail through the Cordilheira do Espinhaço', 'Sendero por la Cordilheira do Espinhaço'],
     'Lapinha da Serra ao entardecer': ['Lapinha da Serra at sunset', 'Lapinha da Serra al atardecer'],
-    'Suíte — cama de casal sob o telhado de madeira': ['Suite — double bed beneath the timber-beamed ceiling', 'Suite — cama de matrimonio bajo el techo de madera'],
     'Suíte — cama, closet e banheira': ['Suite — bed, dressing area and freestanding bathtub', 'Suite — cama, vestidor y bañera exenta'],
     'Suíte — banheiro com espelho iluminado e cuba em terracota': ['Suite — bathroom with backlit mirror and terracotta basin', 'Suite — baño con espejo retroiluminado y lavabo de terracota'],
     'Suíte — acesso ao banheiro pelo quarto': ['Suite — en-suite bathroom entrance', 'Suite — acceso al baño desde la habitación'],
