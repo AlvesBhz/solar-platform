@@ -81,8 +81,8 @@
   ]
 }
 </script>
-<script src="js/vendor/iconify-icon.min.js"></script>
-<script src="js/vendor/solar-icons.js?v=20261128c"></script>
+<script defer src="js/vendor/iconify-icon.min.js"></script>
+<script defer src="js/vendor/solar-icons.js?v=20261128c"></script>
 <!-- Tailwind 3.4.17 já compilado (antes vinha da "Play CDN", que monta o CSS
      dentro do navegador a cada mudança de classe — pesado no celular e não
      recomendado para produção). Para regenerar após mudar classes no HTML:
@@ -92,7 +92,7 @@
 <link rel="preload" href="assets/fonts/cormorant-garamond-normal-2fed1d1b.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css?v=20261128b">
 <link rel="stylesheet" href="css/tailwind.css?v=20261128b">
-<link rel="stylesheet" href="css/style.css?v=20261210a">
+<link rel="stylesheet" href="css/style.css?v=20261211a">
 </head>
 <body class="bg-stone-50 text-stone-600 antialiased">
 
@@ -125,7 +125,7 @@
     </div>
 
     <!-- Centro: logotipo tipográfico -->
-    <a href="#hero" aria-label="Ir para o início" id="navLogoGroup" data-acao="topo" style="display:flex; align-items:center; justify-content:center; white-space:nowrap; text-decoration:none; cursor:pointer; transition:opacity 0.3s ease;" onmouseenter="this.style.opacity='0.75'" onmouseleave="this.style.opacity='1'">
+    <a href="#hero" aria-label="Ir para o início" id="navLogoGroup" data-acao="topo" style="display:flex; align-items:center; justify-content:center; white-space:nowrap; text-decoration:none; cursor:pointer; transition:opacity 0.3s ease;">
       <!-- Ícone folha em disco -->
       <div id="navLogoDisc" style="position:relative; width:33px; height:33px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
         <div style="position:absolute; inset:0; border-radius:50%; border:1px solid rgba(255,255,255,0.48);"></div>
@@ -205,7 +205,7 @@
     <!-- Center block: transparent text hero (Jamaican Scape signature) -->
     <div class="flex flex-col lg:flex-row items-start lg:items-end gap-10">
       <div class="flex-1">
-        <div id="heroTitle" style="opacity:0;">
+        <div id="heroTitle" style="opacity:0.01;">
           <h1 class="hero-eyebrow block text-[10px] tracking-[0.32em] uppercase mb-5 pl-1"
                 style="font-family:var(--font-sans); font-weight:400; color:rgba(255,255,255,0.55); text-shadow:0 1px 8px rgba(0,0,0,0.7);">
             Chalé de luxo na Lapinha da Serra

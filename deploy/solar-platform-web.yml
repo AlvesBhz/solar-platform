@@ -1,0 +1,67 @@
+# Projeto solar-platform-web na VPS (Hostinger Docker Manager): site www.solardoespinhaco.com.br e guia www.ghospede.
+# A cada subida baixa a main do GitHub. O nginx do site usa deploy/site-nginx.conf (gzip e cache);
+# se esse arquivo tiver erro, volta sozinho para a configuração padrão do nginx, sem derrubar o site.
+services:
+  init-main:
+    image: alpine:3.20
+    restart: "no"
+    command: >-
+      sh -c "wget -q -O /tmp/repo.tar.gz https://codeload.github.com/AlvesBhz/solar-platform/tar.gz/refs/heads/main
+      && tar -xzf /tmp/repo.tar.gz -C /tmp
+      && rm -rf /usr/share/nginx/html/* /cfg/*
+      && cp -R /tmp/solar-platform-main/site/. /usr/share/nginx/html/
+      && rm -rf /usr/share/nginx/html/database
+      && cp /tmp/solar-platform-main/deploy/site-nginx.conf /cfg/site.conf
+      && touch /usr/share/nginx/html/.ready"
+    volumes:
+      - main_data:/usr/share/nginx/html
+      - main_cfg:/cfg
+  web-main:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on:
+      - init-main
+    command: >-
+      /bin/sh -c "while [ ! -f /usr/share/nginx/html/.ready ]; do sleep 1; done;
+      cp /etc/nginx/conf.d/default.conf /tmp/padrao.conf;
+      cp /cfg/site.conf /etc/nginx/conf.d/default.conf 2>/dev/null;
+      nginx -t || cp /tmp/padrao.conf /etc/nginx/conf.d/default.conf;
+      exec nginx -g 'daemon off;'"
+    volumes:
+      - main_data:/usr/share/nginx/html:ro
+      - main_cfg:/cfg:ro
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.solar-main.rule=Host(`www.solardoespinhaco.com.br`)
+      - traefik.http.routers.solar-main.entrypoints=websecure
+      - traefik.http.routers.solar-main.tls.certresolver=letsencrypt
+      - traefik.http.services.solar-main.loadbalancer.server.port=80
+  init-guia:
+    image: alpine:3.20
+    restart: "no"
+    command: >-
+      sh -c "wget -q -O /tmp/repo.tar.gz https://codeload.github.com/AlvesBhz/solar-platform/tar.gz/refs/heads/main
+      && tar -xzf /tmp/repo.tar.gz -C /tmp
+      && rm -rf /usr/share/nginx/html/*
+      && cp -R /tmp/solar-platform-main/guia-do-hospede/. /usr/share/nginx/html/
+      && touch /usr/share/nginx/html/.ready"
+    volumes:
+      - guia_data:/usr/share/nginx/html
+  web-guia:
+    image: nginx:alpine
+    depends_on:
+      - init-guia
+    command: >-
+      /bin/sh -c "while [ ! -f /usr/share/nginx/html/.ready ]; do sleep 1; done; exec nginx -g 'daemon off;'"
+    volumes:
+      - guia_data:/usr/share/nginx/html:ro
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.solar-guia.rule=Host(`www.ghospede.solardoespinhaco.com.br`)
+      - traefik.http.routers.solar-guia.entrypoints=websecure
+      - traefik.http.routers.solar-guia.tls.certresolver=letsencrypt
+      - traefik.http.services.solar-guia.loadbalancer.server.port=80
+volumes:
+  main_data:
+  main_cfg:
+  guia_data:
