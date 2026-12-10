@@ -5,6 +5,7 @@ import ScreenShell, { StateIcon, btnPrimary, btnSecondary } from '../components/
 import { type AcessoOk, type ErroSenha, destino, problemaSenha, sair, SENHA_MIN, trocarSenha, verificarAcesso } from '../lib/acesso';
 
 const ERROS: Record<ErroSenha, string> = {
+  codigo: 'Código do autenticador inválido ou vencido. Confira o app e digite o código atual.',
   atual_incorreta: 'A senha atual não confere.',
   fraca: 'A nova senha não atende às regras: misture letras e números e não use o seu usuário.',
   vazada: 'Essa senha já apareceu em vazamentos de dados na internet. Escolha outra.',
@@ -43,6 +44,7 @@ export default function T35TrocarSenha() {
   const [atual, setAtual] = useState('');
   const [nova, setNova] = useState('');
   const [conf, setConf] = useState('');
+  const [codigo, setCodigo] = useState('');
   const [tentou, setTentou] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export default function T35TrocarSenha() {
     verificarAcesso().then((a) => {
       if (a.estado === 'sem-sessao') return navigate('/login', { replace: true });
       if (a.estado === 'bloqueado') return navigate(`/acesso-indisponivel?motivo=${a.motivo}`, { replace: true });
+      if (a.mfa) return navigate('/conta/2fa', { replace: true });
       setAcesso(a);
     });
   }, [navigate]);
@@ -63,15 +66,15 @@ export default function T35TrocarSenha() {
     e.preventDefault();
     setTentou(true);
     setErro(null);
-    if (!atual || regra || !difere) return;
+    if (!atual || regra || !difere || (acesso?.temFator && !/^\d{6}$/.test(codigo))) return;
     setSalvando(true);
-    const r = await trocarSenha(atual, nova);
+    const r = await trocarSenha(atual, nova, acesso?.temFator ? codigo : undefined);
     setSalvando(false);
     if (!r.ok) {
       if (r.erro === 'sessao') { await sair(); return navigate('/login', { replace: true }); }
       return setErro(ERROS[r.erro]);
     }
-    setAtual(''); setNova(''); setConf('');
+    setAtual(''); setNova(''); setConf(''); setCodigo('');
     setFeito(true);
   }
 
@@ -110,6 +113,14 @@ export default function T35TrocarSenha() {
         </p>
         <CampoSenha id="senha-conf" rotulo="Confirme a nova senha" valor={conf} onChange={setConf} auto="new-password" erro={tentou && !difere} desc={tentou && !difere ? 'senha-conf-erro' : undefined} />
         {tentou && !difere && <p id="senha-conf-erro" className="-mt-3 text-xs text-error">As senhas não são iguais.</p>}
+        {acesso.temFator && (
+          <label className="flex flex-col gap-2" htmlFor="senha-codigo">
+            <span className="text-[0.8125rem] font-medium text-fg-2">Código do autenticador</span>
+            <input id="senha-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo}
+              onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} aria-invalid={tentou && !/^\d{6}$/.test(codigo)}
+              className={`min-h-12 w-full rounded-md border bg-white px-4 py-3 text-lg tracking-[0.4em] text-fg-1 shadow-sm focus:border-pine focus:outline-none ${tentou && !/^\d{6}$/.test(codigo) ? 'border-error' : 'border-line-2'}`} />
+          </label>
+        )}
         {erro && (
           <p role="alert" className="flex items-start gap-2 text-sm text-error">
             <Icon icon="solar:danger-circle-linear" width={18} className="mt-px shrink-0" aria-hidden="true" />{erro}

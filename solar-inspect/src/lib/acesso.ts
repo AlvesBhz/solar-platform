@@ -10,7 +10,9 @@ export const APP_VERSION = MODO_DEMO ? '0.2.0-demo' : '0.2.0';
 export type Perfil = 'ASSESSOR' | 'LIMPEZA' | 'MANUTENCAO' | 'GESTOR' | 'ADMIN';
 export type Motivo = 'sem-permissao' | 'inativo' | 'sessao-expirada' | 'offline' | 'sem-localizacao';
 // trocarSenha: a senha é provisória (criada ou redefinida pelo ADMIN) e precisa ser trocada antes de seguir
-export type AcessoOk = { estado: 'ok'; nome: string; perfil: Perfil; aceiteLocalizacao: boolean; offline: boolean; trocarSenha?: boolean };
+export type AcessoOk = { estado: 'ok'; nome: string; perfil: Perfil; aceiteLocalizacao: boolean; offline: boolean; trocarSenha?: boolean; mfa?: Mfa; temFator?: boolean };
+/** ADMIN sem o segundo fator nesta sessão: 'cadastrar' (ainda não tem autenticador) ou 'verificar' (tem, falta o código). */
+export type Mfa = 'cadastrar' | 'verificar';
 export type Acesso = { estado: 'sem-sessao' } | { estado: 'bloqueado'; motivo: Motivo } | AcessoOk;
 
 export const ehGestao = (p: Perfil) => p === 'GESTOR' || p === 'ADMIN';
@@ -106,12 +108,20 @@ export async function verificarAcesso(): Promise<Acesso> {
     if (ep || !count) { await sair(); return { estado: 'bloqueado', motivo: 'sem-permissao' }; }
   }
   const a: AcessoOk = { estado: 'ok', nome: eu2.NM_USUARIO, perfil, aceiteLocalizacao: !!eu2.DT_ACEITE_LGPD, offline: false, trocarSenha: !!eu2.SG_TROCAR_SENHA };
+  if (perfil === 'ADMIN') {
+    // o banco só trata como ADMIN a sessão que passou pelo segundo fator (aal2): sem ele, leva ao cadastro ou ao código
+    const { data: nivel, error: en } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (en) { if (ehFalhaDeRede(en)) return offline(uid); await sair(); return { estado: 'bloqueado', motivo: 'sessao-expirada' }; }
+    a.temFator = nivel.nextLevel === 'aal2';
+    if (nivel.currentLevel !== 'aal2') a.mfa = a.temFator ? 'verificar' : 'cadastrar';
+  }
   gravarCache({ uid, nome: a.nome, perfil, aceite: a.aceiteLocalizacao, trocar: a.trocarSenha, conferidoEm: Date.now() });
   return a;
 }
 
 /** Para onde ir depois de conferir o acesso. A equipe de campo aceita o uso da localização antes de tudo. */
 export function destino(a: AcessoOk): string {
+  if (a.mfa) return '/conta/2fa';
   if (a.trocarSenha) return '/conta/senha';
   if (ehGestao(a.perfil)) return '/gestao';
   if (!a.aceiteLocalizacao) return '/permissao-localizacao';
@@ -165,7 +175,7 @@ export async function registrarAceiteLocalizacao(): Promise<boolean> {
 }
 
 export const SENHA_MIN = 10;
-export type ErroSenha = 'atual_incorreta' | 'fraca' | 'vazada' | 'igual' | 'offline' | 'muitas_tentativas' | 'sessao' | 'indisponivel';
+export type ErroSenha = 'codigo' | 'atual_incorreta' | 'fraca' | 'vazada' | 'igual' | 'offline' | 'muitas_tentativas' | 'sessao' | 'indisponivel';
 
 /** A senha aparece em vazamentos conhecidos (Have I Been Pwned)? Consulta anônima: só os 5 primeiros caracteres do hash SHA-1
  *  saem do aparelho (k-anonimato). Sem internet ou se o serviço não responder em 4 s, não bloqueia (devolve false). */
@@ -190,7 +200,7 @@ export function problemaSenha(nova: string, login = ''): string | null {
 }
 
 /** T35: confere a senha atual, grava a nova, encerra as sessões dos outros aparelhos e desmarca a senha provisória. */
-export async function trocarSenha(atual: string, nova: string): Promise<{ ok: true } | { ok: false; erro: ErroSenha }> {
+export async function trocarSenha(atual: string, nova: string, codigo?: string): Promise<{ ok: true } | { ok: false; erro: ErroSenha }> {
   if (!navigator.onLine) return { ok: false, erro: 'offline' };
   if (atual === nova) return { ok: false, erro: 'igual' };
   if (problemaSenha(nova)) return { ok: false, erro: 'fraca' };
@@ -208,6 +218,14 @@ export async function trocarSenha(atual: string, nova: string): Promise<{ ok: tr
     if (ehFalhaDeRede(conf.error)) return { ok: false, erro: 'indisponivel' };
     return { ok: false, erro: conf.error.status === 429 ? 'muitas_tentativas' : 'atual_incorreta' };
   }
+  // quem tem autenticador: a reautenticação por senha volta a sessão a aal1; o código devolve o aal2 exigido para trocar a senha
+  const fatores = await supabase.auth.mfa.listFactors();
+  const totp = fatores.data?.totp?.[0];
+  if (totp) {
+    if (!codigo || !/^\d{6}$/.test(codigo)) return { ok: false, erro: 'codigo' };
+    const v = await supabase.auth.mfa.challengeAndVerify({ factorId: totp.id, code: codigo });
+    if (v.error) return { ok: false, erro: v.error.status === 429 ? 'muitas_tentativas' : 'codigo' };
+  }
   const up = await supabase.auth.updateUser({ password: nova });
   if (up.error) {
     const c = (up.error as { code?: string }).code;
@@ -220,5 +238,31 @@ export async function trocarSenha(atual: string, nova: string): Promise<{ ok: tr
   if (error) return { ok: false, erro: 'indisponivel' };
   const c = lerCache();
   if (c) gravarCache({ ...c, trocar: false });
+  return { ok: true };
+}
+
+/** Verificação em duas etapas (ADMIN): começa o cadastro do autenticador e devolve o QR Code e a chave para digitar. */
+export async function iniciarCadastroMfa(): Promise<{ ok: true; id: string; qr: string; chave: string } | { ok: false }> {
+  if (!supabase) return { ok: false };
+  // cadastros não concluídos de tentativas anteriores atrapalham um novo: remove os não verificados
+  const l = await supabase.auth.mfa.listFactors();
+  for (const f of l.data?.all ?? []) if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id }).catch(() => undefined);
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: `Inspect ${new Date().toISOString().slice(0, 10)}` });
+  if (error || !data) return { ok: false };
+  return { ok: true, id: data.id, qr: data.totp.qr_code, chave: data.totp.secret };
+}
+
+/** Confere o código de 6 dígitos do autenticador; com acerto a sessão passa a aal2. Sem factorId, usa o autenticador já cadastrado. */
+export async function confirmarCodigoMfa(codigo: string, factorId?: string): Promise<{ ok: true } | { ok: false; erro: 'codigo' | 'muitas_tentativas' | 'indisponivel' }> {
+  if (!supabase) return { ok: false, erro: 'indisponivel' };
+  if (!/^\d{6}$/.test(codigo)) return { ok: false, erro: 'codigo' };
+  let id = factorId;
+  if (!id) {
+    const l = await supabase.auth.mfa.listFactors();
+    id = l.data?.totp?.[0]?.id;
+    if (!id) return { ok: false, erro: 'indisponivel' };
+  }
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: id, code: codigo });
+  if (error) return { ok: false, erro: error.status === 429 ? 'muitas_tentativas' : (ehFalhaDeRede(error) ? 'indisponivel' : 'codigo') };
   return { ok: true };
 }

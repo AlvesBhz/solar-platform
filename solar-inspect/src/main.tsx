@@ -73,6 +73,7 @@ const T31Tipos = tela(() => import('./screens/T31Tipos'), 'T31Tipos');
 const T30Ambientes = tela(() => import('./screens/T30Ambientes'), 'T30Ambientes');
 const T33Presenca = tela(() => import('./screens/T33Presenca'), 'T33Presenca');
 const T35TrocarSenha = lazy(() => import('./screens/T35TrocarSenha'));
+const T49DoisFatores = lazy(() => import('./screens/T49DoisFatores'));
 const T36Ocorrencias = tela(() => import('./screens/T36Ocorrencias'), 'T36Ocorrencias');
 const T37TratarOcorrencia = tela(() => import('./screens/T36Ocorrencias'), 'T37TratarOcorrencia');
 import ProtegeCampo from './lib/ProtegeCampo';
@@ -179,6 +180,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/app/ocorrencias" element={<ProtegeCampo perfis={MANUTENCAO}><T36Ocorrencias /></ProtegeCampo>} />
         <Route path="/app/ocorrencias/:id" element={<ProtegeCampo perfis={MANUTENCAO}><T37TratarOcorrencia /></ProtegeCampo>} />
         <Route path="/conta/senha" element={<T35TrocarSenha />} />
+        <Route path="/conta/2fa" element={<T49DoisFatores />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </Suspense>
