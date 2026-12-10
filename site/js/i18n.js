@@ -55,9 +55,9 @@ window.I18N = (function () {
     'natureza que abraça': ['nature that embraces', 'naturaleza que abraza'],
 
     'Suíte': ['Suite', 'Suite'],
-    'A suíte é um refúgio de linhas serenas e materiais nobres, onde o desenho do espaço privilegia o descanso e a vista para a Serra do Espinhaço. Cada elemento foi selecionado para oferecer conforto duradouro e uma estadia em absoluta tranquilidade.': [
-      'The suite is a retreat of serene lines and noble materials, where the design of the space favors rest and the view of the Serra do Espinhaço. Every element was chosen to offer lasting comfort and a stay in absolute tranquility.',
-      'La suite es un refugio de líneas serenas y materiales nobles, donde el diseño del espacio privilegia el descanso y la vista a la Serra do Espinhaço. Cada elemento fue seleccionado para ofrecer un confort duradero y una estadía en absoluta tranquilidad.'],
+    'A suíte é um refúgio de linhas serenas e materiais nobres, onde o desenho do espaço privilegia o descanso e a vista para a Cordilheira do Espinhaço. Cada elemento foi selecionado para oferecer conforto duradouro e uma estadia em absoluta tranquilidade.': [
+      'The suite is a retreat of serene lines and noble materials, where the design of the space favors rest and the view of the Cordilheira do Espinhaço. Every element was chosen to offer lasting comfort and a stay in absolute tranquility.',
+      'La suite es un refugio de líneas serenas y materiales nobles, donde el diseño del espacio privilegia el descanso y la vista a la Cordilheira do Espinhaço. Cada elemento fue seleccionado para ofrecer un confort duradero y una estadía en absoluta tranquilidad.'],
     'O banheiro, revestido em pedra natural e com acabamentos precisos, traduz a atmosfera de um spa privativo. Um espaço concebido para transformar o banho em um momento de bem-estar e contemplação.': [
       'The bathroom, clad in natural stone and finished with precision, conveys the atmosphere of a private spa. A space conceived to turn bathing into a moment of well-being and contemplation.',
       'El baño, revestido en piedra natural y con acabados precisos, transmite la atmósfera de un spa privado. Un espacio concebido para transformar el baño en un momento de bienestar y contemplación.'],
@@ -128,9 +128,9 @@ window.I18N = (function () {
       'The most accessible and popular of Lapinha’s natural pools, just a fifteen-minute walk from the center. Its dark, crystal-clear waters, up to twenty meters deep, are embraced by a small stone gorge that forms a natural shower. Refreshing all year round, it is ideal for visitors of all ages.',
       'La más accesible y visitada de las pozas de Lapinha, a solo quince minutos a pie del centro. Sus aguas oscuras y cristalinas, de hasta veinte metros de profundidad, están abrazadas por un pequeño desfiladero de piedra que forma una ducha natural. Refrescante todo el año, es ideal para visitantes de todas las edades.'],
     'Travessia Lapinha – Tabuleiro': ['Lapinha – Tabuleiro Trek', 'Travesía Lapinha – Tabuleiro'],
-    'Uma das travessias mais clássicas do montanhismo brasileiro, percorre a Serra do Espinhaço ao longo de dois a três dias, com pernoites em meio à serra. Tem como destino a Cachoeira do Tabuleiro, a mais alta de Minas Gerais, com 273 metros de queda. Indicada a caminhantes preparados, é sempre realizada com guia credenciado.': [
-      'One of the classic treks of Brazilian mountaineering, it crosses the Serra do Espinhaço over two to three days, with nights spent in the mountains. Its destination is Cachoeira do Tabuleiro, the tallest waterfall in Minas Gerais, with a 273-meter drop. Recommended for well-prepared hikers, it is always undertaken with a licensed guide.',
-      'Una de las travesías más clásicas del montañismo brasileño, recorre la Serra do Espinhaço a lo largo de dos o tres días, con pernoctes en plena sierra. Su destino es la Cachoeira do Tabuleiro, la más alta de Minas Gerais, con 273 metros de caída. Indicada para caminantes preparados, se realiza siempre con guía acreditado.'],
+    'Uma das travessias mais clássicas do montanhismo brasileiro, percorre a Cordilheira do Espinhaço ao longo de dois a três dias, com pernoites em meio à serra. Tem como destino a Cachoeira do Tabuleiro, a mais alta de Minas Gerais, com 273 metros de queda. Indicada a caminhantes preparados, é sempre realizada com guia credenciado.': [
+      'One of the classic treks of Brazilian mountaineering, it crosses the Cordilheira do Espinhaço over two to three days, with nights spent in the mountains. Its destination is Cachoeira do Tabuleiro, the tallest waterfall in Minas Gerais, with a 273-meter drop. Recommended for well-prepared hikers, it is always undertaken with a licensed guide.',
+      'Una de las travesías más clásicas del montañismo brasileño, recorre la Cordilheira do Espinhaço a lo largo de dos o tres días, con pernoctes en plena sierra. Su destino es la Cachoeira do Tabuleiro, la más alta de Minas Gerais, con 273 metros de caída. Indicada para caminantes preparados, se realiza siempre con guía acreditado.'],
     'Pinturas Rupestres': ['Rock Paintings', 'Pinturas Rupestres'],
     'Ao pé do Pico do Breu, um paredão rochoso guarda pinturas rupestres de quase sete mil anos, produzidas com pigmentos naturais de ferro e manganês. Alcançado de barco ou por trilha, sempre com guia, é um patrimônio frágil e protegido — uma autêntica viagem no tempo, indicada a quem aprecia história, cultura e a dimensão ancestral da serra.': [
       'At the foot of Pico do Breu, a rock wall holds cave paintings almost seven thousand years old, made with natural iron and manganese pigments. Reached by boat or by trail, always with a guide, it is a fragile and protected heritage site — a true journey through time, for those who appreciate history, culture and the ancestral dimension of the mountains.',
@@ -152,9 +152,9 @@ window.I18N = (function () {
     'O Solar do Espinhaço reserva para você um espaço onde o tempo desacelera e a natureza volta a fazer sentido.': [
       'Solar do Espinhaço holds a place for you where time slows down and nature makes sense again.',
       'Solar do Espinhaço reserva para ti un espacio donde el tiempo se desacelera y la naturaleza vuelve a tener sentido.'],
-    'Uma pousada boutique na Serra do Espinhaço. Silêncio, paisagem e hospitalidade em Lapinha da Serra.': [
-      'A boutique inn in the Serra do Espinhaço. Silence, scenery and hospitality in Lapinha da Serra.',
-      'Una posada boutique en la Serra do Espinhaço. Silencio, paisaje y hospitalidad en Lapinha da Serra.'],
+    'Um chalé boutique na Cordilheira do Espinhaço. Silêncio, paisagem e hospitalidade em Lapinha da Serra.': [
+      'A boutique chalet in the Cordilheira do Espinhaço. Silence, scenery and hospitality in Lapinha da Serra.',
+      'Un chalé boutique en la Cordilheira do Espinhaço. Silencio, paisaje y hospitalidad en Lapinha da Serra.'],
     'Telefone · +55 31 9 9755-5245': ['Phone · +55 31 9 9755-5245', 'Teléfono · +55 31 9 9755-5245'],
     'Localização': ['Location', 'Ubicación'],
     'Ver no mapa →': ['View on map →', 'Ver en el mapa →'],
@@ -271,7 +271,7 @@ window.I18N = (function () {
     'Sala 2 — Solar do Espinhaço': ['Living room 2 — Solar do Espinhaço', 'Sala 2 — Solar do Espinhaço'],
     'Piscina — Solar do Espinhaço': ['Pool — Solar do Espinhaço', 'Piscina — Solar do Espinhaço'],
     'Piscina noturna — Solar do Espinhaço': ['Pool at night — Solar do Espinhaço', 'Piscina de noche — Solar do Espinhaço'],
-    'Trilha pela Serra do Espinhaço': ['Trail through the Serra do Espinhaço', 'Sendero por la Serra do Espinhaço'],
+    'Trilha pela Cordilheira do Espinhaço': ['Trail through the Cordilheira do Espinhaço', 'Sendero por la Cordilheira do Espinhaço'],
     'Lapinha da Serra ao entardecer': ['Lapinha da Serra at sunset', 'Lapinha da Serra al atardecer'],
     'Suíte — cama de casal sob o telhado de madeira': ['Suite — double bed beneath the timber-beamed ceiling', 'Suite — cama de matrimonio bajo el techo de madera'],
     'Suíte — cama, closet e banheira': ['Suite — bed, dressing area and freestanding bathtub', 'Suite — cama, vestidor y bañera exenta'],
