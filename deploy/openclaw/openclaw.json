@@ -62,7 +62,8 @@
         "solar-tarifas__consultar_estadia",
         "solar-tarifas__calendario_tarifas",
         "solar-tarifas__propor_estadias",
-        "solar-tarifas__politicas_hospedagem"
+        "solar-tarifas__politicas_hospedagem",
+        "solar-tarifas__dados_solar"
       ]
     }
   },

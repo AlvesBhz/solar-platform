@@ -1,7 +1,7 @@
 // Servidor MCP (Streamable HTTP, sem sessão) usado pelo agente WhatsApp do OpenClaw.
 // Só LÊ tarifas, mínimo de noites, disponibilidade e as políticas da casa, pelas mesmas funções públicas que o site
 // usa (schema "SE": consultar_disponibilidade, consultar_precos, consultar_pacotes,
-// consultar_regras_hospedes). Tarifas pela chave pública (publishable); políticas por leitura fixa de colunas de SIT_PROPRIEDADE/SIT_UNIDADE. Não grava nada.
+// consultar_regras_hospedes, consultar_dados_propriedade). Tarifas pela chave pública (publishable); políticas por leitura fixa de colunas de SIT_PROPRIEDADE/SIT_UNIDADE. Não grava nada.
 // Por isso não exige JWT: devolve apenas o que o site já mostra a qualquer visitante.
 
 const URL_BASE = Deno.env.get("SUPABASE_URL") ?? "https://tnjpyjbqcjrowzjfnuln.supabase.co";
@@ -131,6 +131,15 @@ const FERRAMENTAS = [
       "faixas de idade de bebês e crianças, máximo de noites por reserva online, percentual do sinal, tempo para pagar o sinal, " +
       "taxa de limpeza, regra de uma diária em dia de semana, descontos cadastrados (progressivo e à vista), prazo de arrependimento e regras de remarcação. Use quando perguntarem sobre horários, quantas pessoas cabem, " +
       "idade das crianças, sinal, cancelamento, desistência ou remarcação.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "dados_solar",
+    description:
+      "Dados cadastrados no banco do Solar do Espinhaço, os mesmos do site: nome, endereço, link do mapa, site, WhatsApp de atendimento, " +
+      "e-mail, Instagram, telefone do anfitrião para emergência e a chave Pix para o sinal (chave, titular e cidade). " +
+      "Use sempre que for citar qualquer um desses dados; nunca os escreva de memória.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
@@ -265,6 +274,28 @@ async function politicasHospedagem() {
     remarcacao: { ate_dias_antes_do_checkin: p.QTDE_DIAS_LIMITE_REMARCACAO, credito_valido_meses: p.QTDE_MESES_VALIDADE_CREDITO,
       situacao: "proposta ainda não aprovada pelo Solar: não prometa; diga que remarcação e cancelamento fora do prazo de arrependimento são tratados pelo anfitrião." },
     moeda: "BRL",
+  };
+}
+
+// Contato, endereço e chave Pix: SIT_PROPRIEDADE pela função pública consultar_dados_propriedade (a mesma do site).
+const telefone = (n: string | null) => {
+  const d = (n ?? "").replace(/\D/g, "");
+  const m = d.match(/^55(\d{2})(\d{4,5})(\d{4})$/);
+  return m ? `+55 ${m[1]} ${m[2]}-${m[3]}` : (d ? `+${d}` : null);
+};
+async function dadosSolar() {
+  const l = await rpc("consultar_dados_propriedade", {}) as any[];
+  const x = l?.[0];
+  if (!x) return { erro: "Dados não encontrados no banco; encaminhar ao anfitrião." };
+  return {
+    nome: x.nm_propriedade,
+    endereco: x.ds_endereco, mapa: x.ds_link_mapa, site: x.ds_site,
+    whatsapp_atendimento: telefone(x.nr_whatsapp),
+    whatsapp_link: x.nr_whatsapp ? `https://wa.me/${String(x.nr_whatsapp).replace(/\D/g, "")}` : null,
+    email: x.ds_email, instagram: x.ds_instagram ? `@${x.ds_instagram}` : null,
+    telefone_anfitriao_emergencia: telefone(x.nr_telefone_anfitriao),
+    pix: x.ds_chave_pix ? { chave: x.ds_chave_pix, titular: x.nm_titular_pix, cidade: x.nm_cidade_pix,
+      uso: "Só para o sinal ou saldo de uma estadia já cotada; o valor sai de consultar_estadia. O anfitrião confere o comprovante e confirma a reserva." } : null,
   };
 }
 
@@ -409,6 +440,7 @@ async function tratar(msg: any): Promise<any | null> {
         else if (nome === "calendario_tarifas") r = await calendarioTarifas(args);
         else if (nome === "propor_estadias") r = await proporEstadias(args);
         else if (nome === "politicas_hospedagem") r = await politicasHospedagem();
+        else if (nome === "dados_solar") r = await dadosSolar();
         else return erro(-32602, `ferramenta desconhecida: ${nome}`);
         return ok({ content: [{ type: "text", text: JSON.stringify(r) }], structuredContent: r });
       } catch (e) {
