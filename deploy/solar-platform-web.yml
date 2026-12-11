@@ -1,6 +1,7 @@
 # Projeto solar-platform-web na VPS (Hostinger Docker Manager): site www.solardoespinhaco.com.br e guia www.ghospede.
 # A cada subida baixa a main do GitHub. O nginx do site usa deploy/site-nginx.conf (gzip e cache);
 # se esse arquivo tiver erro, volta sozinho para a configuração padrão do nginx, sem derrubar o site.
+# O web-main espera o init-main copiar a configuração desta subida (até 90 s; se o GitHub falhar, sobe com a anterior).
 services:
   init-main:
     image: alpine:3.20
@@ -22,7 +23,9 @@ services:
     depends_on:
       - init-main
     command: >-
-      /bin/sh -c "while [ ! -f /usr/share/nginx/html/.ready ]; do sleep 1; done;
+      /bin/sh -c "touch /tmp/inicio; n=0;
+      while [ $$n -lt 90 ] && { [ ! -f /cfg/site.conf ] || [ /cfg/site.conf -ot /tmp/inicio ]; }; do sleep 1; n=$$((n+1)); done;
+      while [ ! -f /usr/share/nginx/html/.ready ]; do sleep 1; done;
       cp /etc/nginx/conf.d/default.conf /tmp/padrao.conf;
       cp /cfg/site.conf /etc/nginx/conf.d/default.conf 2>/dev/null;
       nginx -t || cp /tmp/padrao.conf /etc/nginx/conf.d/default.conf;
