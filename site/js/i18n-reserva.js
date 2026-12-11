@@ -88,6 +88,26 @@ I18N.add({
   "Fully equipped kitchen",
   "Cocina equipada"
  ],
+ "Um chalé boutique em Lapinha da Serra (MG), construído com materiais nobres e acabamento preciso, de frente para a Serra do Espinhaço.": [
+  "A boutique chalet in Lapinha da Serra (MG), built with fine materials and precise finishes, facing the Serra do Espinhaço.",
+  "Un chalé boutique en Lapinha da Serra (MG), construido con materiales nobles y acabados precisos, frente a la Serra do Espinhaço."
+ ],
+ "Suíte de 28 m²: cama king com roupa de cama de 600 fios, toalhas de algodão egípcio, closet e roupão. O banheiro em pedra natural tem banheira de imersão, ducha dupla e box até o teto.": [
+  "28 m² suite: king bed with 600-thread-count linens, Egyptian cotton towels, walk-in closet and bathrobe. The natural-stone bathroom has a soaking tub, double shower and floor-to-ceiling glass enclosure.",
+  "Suite de 28 m²: cama king con ropa de cama de 600 hilos, toallas de algodón egipcio, vestidor y albornoz. El baño en piedra natural tiene bañera de inmersión, ducha doble y mampara hasta el techo."
+ ],
+ "Sala de 26 m² conjugada com cozinha completa: marcenaria sob medida em madeiras nobres e portas de correr que abrem o ambiente por inteiro para a serra.": [
+  "26 m² living room with a fully equipped open kitchen: custom joinery in fine woods and sliding doors that open the whole space to the mountains.",
+  "Sala de 26 m² integrada con cocina equipada: carpintería a medida en maderas nobles y puertas correderas que abren todo el ambiente hacia la sierra."
+ ],
+ "Área externa privativa: deck em cumaru sob pergolado envidraçado e piscina de borda infinita aquecida, com hidromassagem.": [
+  "Private outdoor area: cumaru wood deck under a glass-covered pergola and a heated infinity pool with hydromassage.",
+  "Área exterior privada: deck de cumarú bajo pérgola acristalada y piscina infinita climatizada, con hidromasaje."
+ ],
+ "Ideal para um casal com duas crianças.": [
+  "Ideal for a couple with two children.",
+  "Ideal para una pareja con dos niños."
+ ],
  "Sofá-cama": [
   "Sofa bed",
   "Sofá cama"
