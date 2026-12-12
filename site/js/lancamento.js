@@ -8,7 +8,7 @@ var LANCAMENTO = { reservasAbertas: false };
     en: ['Coming soon', 'Online booking opens soon. To reach our team, write to', 'Close', 'Back to the site'],
     es: ['Próximamente', 'Las reservas en el sitio abren pronto. Para hablar con nuestro equipo, escriba a', 'Cerrar', 'Volver al sitio']
   };
-  var MAIL = 'reservas@solardoespinhaco.com.br';
+  var MAIL = 'solardoespinhaco@gmail.com';
   function t() { var l = (window.I18N && I18N.lang && I18N.lang()) || 'pt'; return TXT[l] || TXT.pt; }
   function corpo(x) {
     return '<h2>' + x[0] + '</h2><p>' + x[1] + ' <a href="mailto:' + MAIL + '">' + MAIL + '</a>.</p>';
