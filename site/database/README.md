@@ -94,6 +94,9 @@ A unidade fica **indisponível** quando ocorre qualquer um destes motivos, que v
 | `fechado` | Alguma noite marcada como fechada |
 | `sem_chegada` / `sem_saida` | Check-in ou check-out numa data que não permite |
 | `min_noites` | Menos noites que o mínimo. Vale o **maior** mínimo entre as noites da estadia: quem entra antes do Réveillon e atravessa a virada também cumpre o mínimo do Réveillon |
+| `pendente_em_aberto` | (só na reserva) o hóspede ou o IP já segura uma pré-reserva sem sinal |
+
+**Pacotes (06/12/2026):** estadia igual a um pacote (mesmo check-in e mesmas noites) paga o valor fechado; as demais combinações que toquem o período valem pela tarifa e pelos ajustes de cada dia. O pacote é uma opção, não obrigação (o motivo `pacote` não existe mais).
 | `ocupado` | Sobrepõe reserva confirmada, pré-reserva ainda válida ou bloqueio |
 
 ## Como o site usa
@@ -159,6 +162,14 @@ O chalé também é vendido nesses canais, então os três calendários precisam
 - **Saída:** uma Edge Function publica um iCal com as reservas confirmadas e os bloqueios manuais, para ser importado no Airbnb e no Booking (o site estático não gera esse arquivo sozinho).
 
 O iCal tem atraso de minutos a horas, então ainda existe um risco pequeno de vender a mesma data em dois canais nesse intervalo. Eliminar esse risco por completo exige um channel manager (integração por API).
+
+## Preço sempre atual na reserva (06/12/2026)
+
+- O calendário e o pop-up de ofertas guardam os preços por 15 segundos.
+- A função `reservar` recebe o total que o hóspede viu (`totalVisto`) e o compara com `consultar_disponibilidade` antes de segurar as datas. Se a tarifa mudou, responde `409 preco_mudou` com o valor atual, sem criar a pré-reserva. Exige `migracao_preco_conferido.sql` (libera a leitura ao `service_role`); sem ela a conferência é pulada.
+- Um IP e um hóspede só seguram uma pré-reserva sem sinal por vez (`migracao_antissequestro.sql`).
+
+Regras completas do site: `documentacao/SITE-REQUISITOS-E-REGRAS.md`.
 
 ## Garantias contra overbooking
 
