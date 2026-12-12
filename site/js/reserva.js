@@ -4,10 +4,19 @@
   var API = { url: 'https://tnjpyjbqcjrowzjfnuln.supabase.co', chave: 'sb_publishable_VJqLlw2XZu8v5GSAWWfOfw_qUYdyXDF', schema: 'SE' };
   var ENDPOINT = API.url + '/functions/v1/reservar';   /* função do Supabase; se ainda não estiver publicada, o envio cai no e-mail */
   var TURNSTILE_SITEKEY = '';  /* chave pública do captcha Cloudflare Turnstile (opcional) */
+  /* contato e chave Pix vêm do banco (SIT_PROPRIEDADE, função consultar_dados_propriedade); os valores abaixo só valem se o banco não responder */
   var CONTATO = 'reservas@solardoespinhaco.com.br';
   var WHATSAPP = '5531981209792';
   var WA_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.2.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.5-.3Z"/></svg>';
-  var PIX = { chave: 'solardoespinhaco@gmail.com', nome: 'Cristian Arlan Alves', cidade: 'SAO PAULO' }; // nome até 25 e cidade até 15 caracteres
+  var PIX = null; // { chave, nome (até 25), cidade (até 15) }, lido do banco; sem ele, mostra o QR fixo da chave
+  fetch(API.url + '/rest/v1/rpc/consultar_dados_propriedade', { method: 'POST', headers: { apikey: API.chave, 'Content-Type': 'application/json', 'Content-Profile': API.schema }, body: '{}' })
+    .then(function (r) { return r.ok ? r.json() : []; })
+    .then(function (l) {
+      var x = l && l[0]; if (!x) return;
+      if (x.ds_chave_pix && x.nm_titular_pix && x.nm_cidade_pix) PIX = { chave: x.ds_chave_pix, nome: x.nm_titular_pix, cidade: x.nm_cidade_pix };
+      if (x.nr_whatsapp) WHATSAPP = String(x.nr_whatsapp).replace(/\D/g, '');
+      if (x.ds_email) CONTATO = x.ds_email;
+    }).catch(function () {});
   function pixCampo(id, v) { return id + String(v.length).padStart(2, '0') + v; }
   function pixCrc(s) { // CRC16-CCITT (0x1021, início 0xFFFF)
     var c = 0xFFFF;
@@ -15,6 +24,7 @@
     return c.toString(16).toUpperCase().padStart(4, '0');
   }
   function pixCodigo(valor, txid) {
+    if (!PIX) return '';
     var s = pixCampo('00', '01') +
       pixCampo('26', pixCampo('00', 'br.gov.bcb.pix') + pixCampo('01', PIX.chave)) +
       pixCampo('52', '0000') + pixCampo('53', '986') + pixCampo('54', Number(valor).toFixed(2)) + pixCampo('58', 'BR') +
@@ -268,7 +278,7 @@
     var codigo = pixCodigo(j.vl_sinal, j.cd_reserva);
     var wa = 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent('Olá! Paguei o sinal de ' + brl(j.vl_sinal) + ' da reserva ' + j.cd_reserva + ' (' + dataExt(P.ci) + ' a ' + dataExt(P.co) + '). Segue o comprovante.');
     var qr = '';
-    try { var q = window.qrcode(0, 'M'); q.addData(codigo); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { qr = ''; }
+    try { if (!codigo) throw 0; var q = window.qrcode(0, 'M'); q.addData(codigo); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { qr = ''; }
     /* reserva: se o QR do valor exato não puder ser gerado, mostra o QR da chave (sem valor): o hóspede digita o sinal */
     var qrFixo = !qr;
     if (qrFixo) qr = '<img src="assets/images/pix-qrcode.png" width="220" height="220" alt="QR Code da chave Pix" style="width:220px;height:220px;max-width:62vw;max-height:62vw">';
