@@ -68,6 +68,7 @@ const T25Ocorrencias = tela(() => import('./screens/Gestao'), 'T25Ocorrencias');
 const T26Tratamento = tela(() => import('./screens/Gestao'), 'T26Tratamento');
 const T27Relatorio = tela(() => import('./screens/Gestao'), 'T27Relatorio');
 const T45Agenda = tela(() => import('./screens/Agenda'), 'T45Agenda');
+const T50Manutencao = tela(() => import('./screens/Manutencao'), 'T50Manutencao');
 const T34Auditoria = tela(() => import('./screens/Admin'), 'T34Auditoria');
 const T31Tipos = tela(() => import('./screens/T31Tipos'), 'T31Tipos');
 const T30Ambientes = tela(() => import('./screens/T30Ambientes'), 'T30Ambientes');
@@ -162,6 +163,7 @@ createRoot(document.getElementById('root')!).render(
         <Route path="/gestao/vistorias/:id" element={<ProtegeCampo perfis={GESTAO}><T24DetalheVistoria /></ProtegeCampo>} />
         <Route path="/gestao/vistorias/:id/relatorio" element={<ProtegeCampo perfis={GESTAO}><T27Relatorio /></ProtegeCampo>} />
         <Route path="/gestao/agenda" element={<ProtegeCampo perfis={GESTAO}><T45Agenda /></ProtegeCampo>} />
+        <Route path="/gestao/manutencao" element={<ProtegeCampo perfis={GESTAO}><T50Manutencao /></ProtegeCampo>} />
         <Route path="/gestao/ocorrencias" element={<ProtegeCampo perfis={GESTAO}><T25Ocorrencias /></ProtegeCampo>} />
         <Route path="/gestao/ocorrencias/:id" element={<ProtegeCampo perfis={GESTAO}><T26Tratamento /></ProtegeCampo>} />
         <Route path="/admin/propriedades" element={<T28Propriedades />} />
