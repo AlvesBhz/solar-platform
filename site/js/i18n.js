@@ -45,7 +45,7 @@ window.I18N = (function () {
     'Slide 3': ['Slide 3', 'Imagen 3'],
 
     /* ── Hero ── */
-    'Chalé de luxo na Lapinha da Serra': ['Luxury chalet in Lapinha da Serra', 'Chalé de lujo en Lapinha da Serra'],
+    'Chalé Boutique · Lapinha da Serra · Minas Gerais': ['Boutique Chalet · Lapinha da Serra · Minas Gerais', 'Chalet Boutique · Lapinha da Serra · Minas Gerais'],
     'O espinhaço te conecta com a natureza.': ['The Espinhaço connects you with nature.', 'El Espinhaço te conecta con la naturaleza.'],
     'Explorar': ['Explore', 'Explorar'],
 
