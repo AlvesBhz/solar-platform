@@ -1,5 +1,6 @@
 /* Reserva (reserva.html): consulta, formulário e envio. Fora do HTML para a CSP não precisar de 'unsafe-inline'. */
 (function () {
+  if (window.LANCAMENTO && !LANCAMENTO.reservasAbertas) return;   /* reservas ainda fechadas: lancamento.js mostra o aviso */
   var API = { url: 'https://tnjpyjbqcjrowzjfnuln.supabase.co', chave: 'sb_publishable_VJqLlw2XZu8v5GSAWWfOfw_qUYdyXDF', schema: 'SE' };
   var ENDPOINT = API.url + '/functions/v1/reservar';   /* função do Supabase; se ainda não estiver publicada, o envio cai no e-mail */
   var TURNSTILE_SITEKEY = '';  /* chave pública do captcha Cloudflare Turnstile (opcional) */

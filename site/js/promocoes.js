@@ -16,7 +16,7 @@ var Promocoes = (function () {
   }
   var cache = null;
   function buscar() {
-    if (!cache && window.Disponibilidade && Disponibilidade.ofertas) {
+    if (!cache && window.Disponibilidade && Disponibilidade.ofertas && !(window.LANCAMENTO && !LANCAMENTO.reservasAbertas)) {
       var m = mesAlvo();
       cache = Disponibilidade.ofertas(m.ano, m.mes0).then(function (o) { o.ano = m.ano; o.mes0 = m.mes0; return o; })
         .catch(function () { cache = null; return null; });
