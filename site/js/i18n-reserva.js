@@ -208,6 +208,10 @@ I18N.add({
   "not allowed",
   "no se admiten"
  ],
+ "sob consulta, conforme o porte": [
+  "on request, depending on size",
+  "bajo consulta, según el tamaño"
+ ],
  "Política de cancelamento": [
   "Cancellation policy",
   "Política de cancelación"

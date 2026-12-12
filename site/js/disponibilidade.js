@@ -10,7 +10,7 @@ window.Disponibilidade = (function () {
     url:    'https://tnjpyjbqcjrowzjfnuln.supabase.co',
     chave:  'sb_publishable_VJqLlw2XZu8v5GSAWWfOfw_qUYdyXDF',
     schema: 'SE',
-    contato: 'reservas@solardoespinhaco.com.br'
+    contato: 'solardoespinhaco@gmail.com'
   };
 
   var ultimo = null;      /* { chave, resposta } da última consulta exibida */
