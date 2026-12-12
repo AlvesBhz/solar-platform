@@ -60,6 +60,16 @@ function servidor(page, cen) {
       if (rpc === 'vst_recorrencias') return cen.semRec ? json(404, { code: 'PGRST202', message: 'Could not find the function SE.vst_recorrencias' })
         : json(200, [{ id_recorrencia: 9, id_unidade: 7, nm_unidade: 'Casa do Mirante', cd_tipo_vistoria: 'MANUTENCAO', nm_tipo_vistoria: 'Manutenção', id_usuario: null, nm_usuario: null,
           tp_repeticao: 'MENSAL', qtde_intervalo: 1, no_dias_semana: null, no_dia_mes: 10, dt_inicio: HOJE, dt_fim: null, sg_ativa: true, ds_instrucao: 'Limpar o filtro do ar-condicionado', dt_proxima: HOJE }]);
+      if (rpc === 'vst_manutencoes') {
+        const d = (n) => { const x = new Date(HOJE + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+        return json(200, [
+          { id_manutencao: 31, id_unidade: 7, nm_unidade: 'Casa do Mirante', nm_titulo: 'Trocar o telhado', ds_descricao: 'Telhado do quarto', dt_ini: d(0), dt_fim: d(5), tp_status: 'EM_ANDAMENTO', sg_bloqueia_venda: true, id_responsavel: null, nm_responsavel: null, id_ocorrencia: null, id_vistoria_conferencia: null, dt_conclusao: null, tem_bloqueio: true },
+          { id_manutencao: 32, id_unidade: 8, nm_unidade: 'Casa da Serra', nm_titulo: 'Pintar a varanda', ds_descricao: null, dt_ini: d(10), dt_fim: null, tp_status: 'PLANEJADA', sg_bloqueia_venda: true, id_responsavel: null, nm_responsavel: null, id_ocorrencia: null, id_vistoria_conferencia: null, dt_conclusao: null, tem_bloqueio: true }]);
+      }
+      if (rpc === 'vst_mnt_conflitos') return json(200, [{ cd_reserva: 'SE-0001', dt_checkin: HOJE, dt_checkout: HOJE, tp_status: 'CONFIRMADA' }]);
+      if (rpc === 'vst_criar_manutencao') return a.p_confirmar_conflito ? json(200, 33) : json(400, { code: 'P0001', message: 'ha_reserva' });
+      if (rpc === 'vst_concluir_manutencao') return json(200, 'b0000000-0000-4000-8000-000000000009');
+      if (rpc === 'vst_cancelar_manutencao') return json(200, null);
       if (rpc === 'vst_gerar_agenda') return json(200, 0);
       if (rpc === 'vst_checklist') return json(200, [
         { id_ambiente: 1, nm_ambiente: 'Banheiro', ds_foto_referencia: null, id_item: 101, nm_item: 'Chuveiro', ds_orientacao: null, sg_critico: true, sg_foto_obrigatoria: false, qtde_esperada: null },
@@ -349,6 +359,33 @@ const ver = (page, t, o = {}) => page.getByText(t, o).first().waitFor({ timeout:
       'banco sem a agenda recorrente: avulsa funciona, recorrência fica oculta com aviso');
     await page.getByRole('button', { name: 'Agendar vistoria' }).click();
     ok(await page.getByLabel('O que deve ser feito').count() === 0, 'banco antigo: avulsa sem o campo (ainda não há onde gravar)');
+    await ctx.close();
+  });
+  console.log('── T50 Manutenção');
+  await T('t50', async () => {
+    const cen = {};
+    const { ctx, page } = await abrir(browser, cen, '/gestao/manutencao');
+    ok(await ver(page, 'Em curso e planejadas') && await ver(page, 'Trocar o telhado') && await ver(page, 'Pintar a varanda'), 'lista manutenções em andamento e planejadas');
+    ok(await page.locator('nav a[href="/gestao/manutencao"]').count() >= 1, 'Manutenção aparece no menu da gestão');
+    ok(await ver(page, 'sem previsão de fim', { exact: false }), 'manutenção sem fim mostra "sem previsão"');
+    ok(await page.locator('[data-dia]').count() >= 30, 'linha do tempo dos próximos 30 dias por chalé');
+    await page.getByRole('button', { name: 'Nova manutenção' }).click();
+    const f = page.locator('[data-form="manutencao"]');
+    ok(await f.getByRole('button', { name: 'Salvar' }).isDisabled(), 'sem chalé e título não salva');
+    await f.getByRole('button', { name: /^Chalé/ }).click(); await page.getByRole('option', { name: 'Casa do Mirante' }).click();
+    await f.getByPlaceholder(/telhado/).fill('Trocar piso');
+    await f.getByRole('button', { name: 'Salvar' }).click();
+    ok(await ver(page, 'Há reserva nesse período') && await ver(page, 'SE-0001', { exact: false }), 'reserva no período avisa antes de fechar as datas');
+    await f.getByRole('button', { name: 'Salvar mesmo assim' }).click();
+    ok(await esperar(() => cen.rpc.vst_criar_manutencao?.length === 2 && cen.rpc.vst_criar_manutencao[1].p_confirmar_conflito === true && cen.rpc.vst_criar_manutencao[1].p_sg_bloqueia === true), 'confirmando, grava com bloqueio de venda ligado por padrão');
+    ok(await ver(page, 'Manutenção cadastrada', { exact: false }), 'avisa que as datas já estão fechadas no site');
+    const art = page.locator('[data-manutencao="31"]');
+    await art.getByRole('button', { name: 'Concluir' }).click();
+    await art.getByRole('button', { name: 'Concluir', exact: true }).last().click();
+    ok(await esperar(() => cen.rpc.vst_concluir_manutencao?.[0]?.p_id === 31 && cen.rpc.vst_concluir_manutencao[0].p_pedir_conferencia === true), 'concluir pede a vistoria de conferência');
+    await page.locator('[data-manutencao="32"]').getByRole('button', { name: 'Cancelar' }).click();
+    ok(await esperar(() => cen.rpc.vst_cancelar_manutencao?.[0]?.p_id === 32), 'cancelar libera as datas');
+    ok(await page.locator('[data-manutencao="32"]').getByRole('button', { name: 'Concluir' }).count() === 0, 'planejada que ainda não começou não tem Concluir');
     await ctx.close();
   });
   await T('t42-agenda', async () => {

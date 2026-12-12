@@ -214,6 +214,23 @@ Problema encontrado que precisa de tratamento; se o item é crítico, tira o cha
 | `ID_RESPONSAVEL` | `uuid` | não | FK | Quem cuida do tratamento (a gestão define pela T26). | 00000000-0000-4000-8000-0000000000a1 |
 | `DT_PRAZO` | `date` | não | — | Até quando resolver. | 28/12/2026 |
 
+## `VST_MANUTENCAO` (OPERAÇÃO)
+Manutenção de um chalé: um **período** (a vistoria é um dia só). Criada pela gestão (`vst_criar_manutencao`), pela ocorrência crítica ou ao marcar o chalé em MANUTENCAO. Só as funções `vst_*` gravam; o app lê pela RLS (`vst_pode_gerir_unidade`).
+
+| Coluna | Tipo | Descrição |
+|---|---|---|
+| `ID_MANUTENCAO` | bigint (identity) | Chave. |
+| `ID_UNIDADE` | bigint | Chalé (FK `SIT_UNIDADE`). |
+| `NM_TITULO` / `DS_DESCRICAO` | text | Título (3–120) e o que será feito (até 1000, opcional). |
+| `DT_INI` / `DT_FIM` | date | Primeira noite fechada e dia seguinte à última noite (igual ao `SIT_BLOQUEIO`). `DT_FIM` vazio = sem previsão (fecha 1 ano até concluir). |
+| `TP_STATUS` | text | `PLANEJADA`, `EM_ANDAMENTO`, `CONCLUIDA`, `CANCELADA`. |
+| `SG_BLOQUEIA_VENDA` | boolean | Padrão `true`: fecha as datas no site; `false` = só registro. |
+| `ID_BLOQUEIO` | bigint | `SIT_BLOQUEIO` mantido pela manutenção (criado, estendido, encurtado e apagado sozinho). |
+| `ID_RESPONSAVEL` / `ID_OCORRENCIA` / `ID_VISTORIA_CONFERENCIA` | uuid / bigint / uuid | Responsável, ocorrência de origem e vistoria criada ao concluir. |
+| `DT_CONCLUSAO` | timestamptz | Preenchida só quando `CONCLUIDA`. |
+
+Regras: concluir encurta o período para terminar amanhã (o bloqueio fica como histórico) e devolve o chalé a LIBERADO se não houver ocorrência crítica aberta; cancelar apaga o bloqueio; reserva confirmada ou pré-reserva no período exige confirmação (`ha_reserva`).
+
 ## `VST_FOTO` (OPERAÇÃO)
 
 Evidência de uma resposta: guarda o caminho do arquivo no Storage, com local e horário da câmera.

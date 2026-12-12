@@ -36,6 +36,12 @@ echo "ok  migração da agenda aplicada duas vezes (idempotente)"
 SAIDA=$($P -f "$AQUI/database/testes_agenda.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR): +/\1 /') || true
 echo "$SAIDA" | grep -E "^(NOTICE ok|──|TODOS)|FALHOU|ERROR" | sed 's/^NOTICE //'
 echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || exit 1
+$P -f "$AQUI/database/migracao_manutencao.sql" >/dev/null
+$P -f "$AQUI/database/migracao_manutencao.sql" >/dev/null
+echo "ok  migração da manutenção aplicada duas vezes (idempotente)"
+SAIDA=$($P -f "$AQUI/database/testes_manutencao.sql" 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR): +/\1 /') || true
+echo "$SAIDA" | grep -E "^(NOTICE ok|──|TODOS)|FALHOU|ERROR" | sed 's/^NOTICE //'
+echo "$SAIDA" | grep -q "TODOS OS TESTES PASSARAM" || exit 1
 if command -v node >/dev/null; then
   node --experimental-strip-types --no-warnings "$AQUI/supabase/functions/teste.mjs" 2>&1 | grep -E "FALHOU|TODAS|FALHA"
 fi

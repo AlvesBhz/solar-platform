@@ -7,6 +7,7 @@ Tabelas do projeto Vistorias começam com **`VST_`**; as do site, com **`SIT_`**
 |---|---|
 | `migracao_vistorias.sql` | A migração. Roda sobre o banco atual, sem alterar nem apagar nada do site; pode ser rodada de novo; tudo numa transação. |
 | `migracao_agenda.sql` | Agenda recorrente (VST_RECORRENCIA): manutenção preventiva, limpeza e rotina que se repetem por chalé; gera as vistorias dos próximos 30 dias e repõe todo dia (pg_cron, quando houver). Rodar depois de `migracao_vistorias.sql`. Testes: `testes_agenda.sql`. |
+| `migracao_manutencao.sql` | Manutenção como cadastro próprio (VST_MANUTENCAO): período com início e fim, status, responsável, ocorrência de origem; cria, estende, encurta e libera sozinha o bloqueio (SIT_BLOQUEIO, motivo MANUTENCAO) no site; avisa de reservas no período; conclui com vistoria de conferência; a situação MANUTENCAO do chalé passa a ser calculada pela manutenção ativa. Roda por último, depois de `migracao_vistorias.sql` e `migracao_agenda.sql`; idempotente. Testes em `testes_manutencao.sql`. |
 | `testes_vistorias.sql` | 167 verificações (estrutura, contrato com o site, permissões, isolamento, fluxo do app, perfis, login e cadastro, Storage, auditoria). |
 | `../supabase/functions/` | Edge Functions `login-vistoria` e `criar-usuario` (44 verificações em `teste.mjs`). |
 | `simulado_supabase.sql` | Só para teste local: simula papéis, `auth.users`, `auth.uid()` e Storage. **Não rodar no Supabase.** |
